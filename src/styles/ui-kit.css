@@ -24,19 +24,31 @@
 .g4 > .glass:hover, .g3 > .glass:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .muted { color: var(--muted); }
 
+/* ---------- SVG & Icon Global Visibility ---------- */
+svg.lucide,
+.btn svg,
+.nav svg,
+.tab svg,
+.menu-item svg {
+  flex-shrink: 0;
+}
+
 /* ---------- buttons ---------- */
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; border: 1px solid transparent; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s, background 0.2s; color: var(--text); background: transparent; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; border: 1px solid transparent; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s, background 0.2s, border-color 0.2s; color: var(--text); background: transparent; }
 .btn:hover { transform: translateY(-1px); }
 .btn:focus-visible, .inp:focus-visible, .tab:focus-visible, .nav:focus-visible, .th-sort:focus-visible, .crumb-link:focus-visible, .cal-day:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .btn-primary { background: var(--brand); color: var(--on-brand); box-shadow: var(--shadow-brand); }
 .btn-grad { background: var(--grad); color: var(--on-brand); box-shadow: var(--shadow-grad); }
-.btn-sec { background: var(--glass); border-color: var(--line); box-shadow: var(--shadow-sm); }
+.btn-sec { background: var(--glass); border-color: var(--line); box-shadow: var(--shadow-sm); color: var(--text); }
+.btn-sec:hover { background: var(--glass-strong); border-color: rgba(79, 109, 245, 0.4); color: var(--text); }
+.dark .btn-sec:hover { background: rgba(67, 84, 112, 0.75); border-color: rgba(139, 174, 255, 0.4); color: var(--text); }
 .btn-outline { background: transparent; border-color: var(--brand); color: var(--brand); }
 .btn-outline:hover { background: var(--b-info-bg); }
 .btn-ghost { background: transparent; color: var(--text); }
-.btn-ghost:hover { background: var(--glass-strong); }
+.btn-ghost:hover { background: var(--glass-strong); color: var(--text); }
 .btn-danger { background: var(--err); color: var(--on-err); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn-icon { display: inline-flex; align-items: center; justify-content: center; aspect-ratio: 1; padding: 0 !important; flex-shrink: 0; }
 
 /* ---------- form ---------- */
 .inp { width: 100%; padding: 10px 14px; border-radius: 12px; background: var(--glass-strong); border: 1px solid var(--line); color: var(--text); font-size: 14px; font-family: inherit; }

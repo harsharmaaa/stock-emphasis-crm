@@ -336,7 +336,7 @@ export function Modal({
               <button
                 type="button"
                 aria-label="Close dialog"
-                className="btn btn-sec shrink-0 p-1.5 h-8 w-8 rounded-lg inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+                className="btn btn-sec shrink-0 p-0 h-8 w-8 rounded-lg inline-flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] cursor-pointer"
                 onClick={onClose}
               >
                 <Icon name="X" size={16} />

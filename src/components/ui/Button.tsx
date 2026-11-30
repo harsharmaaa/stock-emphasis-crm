@@ -16,6 +16,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   rightIcon?: IconName;
   /** Backwards compatibility with UI Kit's icon prop */
   icon?: IconName;
+  /** Whether the button is an icon-only square button */
+  iconOnly?: boolean;
   loadingText?: string;
   children?: ReactNode;
 }
@@ -24,6 +26,12 @@ const sizeClasses: Record<ButtonSize, string> = {
   sm: "text-xs px-3 py-1.5 h-8 gap-1.5 rounded-[10px]",
   md: "text-sm px-4 py-2 h-10 gap-2 rounded-xl",
   lg: "text-base px-5 py-2.5 h-12 gap-2.5 rounded-[14px]",
+};
+
+const iconSizeClasses: Record<ButtonSize, string> = {
+  sm: "text-xs h-8 w-8 min-w-[32px] p-0 rounded-[10px] inline-flex items-center justify-center shrink-0",
+  md: "text-sm h-10 w-10 min-w-[40px] p-0 rounded-xl inline-flex items-center justify-center shrink-0",
+  lg: "text-base h-12 w-12 min-w-[48px] p-0 rounded-[14px] inline-flex items-center justify-center shrink-0",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -36,6 +44,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     leftIcon,
     rightIcon,
     icon,
+    iconOnly,
     loadingText,
     className,
     type = "button",
@@ -47,6 +56,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const effectiveVariant = variant === "secondary" ? "sec" : variant;
   const effectiveLeftIcon = leftIcon || icon;
   const isDisabled = disabled || loading;
+  const isIconBtn = Boolean(
+    iconOnly ||
+    (!children && Boolean(effectiveLeftIcon || rightIcon)) ||
+    (className && /(?:^|\s)(?:p-0|p-1|p-1\.5|size-\d+|w-\d+\s+h-\d+|h-\d+\s+w-\d+)(?:$|\s)/.test(className))
+  );
 
   return (
     <button
@@ -58,9 +72,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={cn(
         "btn",
         `btn-${effectiveVariant}`,
-        sizeClasses[size],
+        isIconBtn ? iconSizeClasses[size] : sizeClasses[size],
         fullWidth && "w-full justify-center",
-        isDisabled && "opacity-50 cursor-not-allowed pointer-events-none",
+        isDisabled && "cursor-not-allowed pointer-events-none",
         className
       )}
       {...rest}

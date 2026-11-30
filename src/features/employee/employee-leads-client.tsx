@@ -44,7 +44,6 @@ import {
   Eye,
   X,
   Tag,
-  MessageSquare,
   MessageCircle,
   RotateCcw,
   SlidersHorizontal,
@@ -61,6 +60,15 @@ import {
   BarChart2,
   Filter,
 } from "lucide-react";
+import { Card } from "@/src/components/ui/Card";
+import { Button } from "@/src/components/ui/Button";
+import { Badge } from "@/src/components/ui/Badge";
+import { Input, Select } from "@/src/components/ui/Field";
+import { Tabs } from "@/src/components/ui/Tabs";
+import { ConfirmDialog } from "@/src/components/ui/ConfirmDialog";
+import { EmptyState } from "@/src/components/ui/EmptyState";
+import { useToast } from "@/src/components/ui/Toast";
+import { cn } from "@/src/lib/utils";
 
 export interface EmployeeLeadFiltersState {
   lastUpdateDateType?: string;
@@ -171,6 +179,7 @@ export function EmployeeLeadsClient({
 }: EmployeeLeadsClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { success: toastSuccess, error: toastError } = useToast();
 
   const [leads, setLeads] = useState<EmployeeLeadItem[]>(initialLeads);
   const [activeStatus, setActiveStatus] = useState<string>(initialStatus || "ALL");
@@ -249,70 +258,68 @@ export function EmployeeLeadsClient({
   // Client-side filtering across active tab, modal selections, & search
   const filteredLeads = useMemo(() => {
     return leads.filter((lead) => {
-      const leadStatusUpper = (lead.status || "").toUpperCase();
-      const normalizedLeadResp = normalizeClientResponse(lead.leadResponse);
-
-      // Modal multi-selection filter across stages and call responses
-      if (modalSelectedStages.length > 0 || modalSelectedResponses.length > 0) {
-        const stageMatch = modalSelectedStages.some((stage) => {
-          if (stage === "UNREAD") return leadStatusUpper === "UNREAD" || leadStatusUpper === "UNFOLLOWED";
-          if (stage === "FOLLOW_UP") return leadStatusUpper === "FOLLOW_UP" || leadStatusUpper === "FOLLOWUPS";
-          if (stage === "TRIAL") return leadStatusUpper === "TRIAL" || leadStatusUpper === "TRIALS";
-          if (stage === "CLIENT") return leadStatusUpper === "CLIENT" || leadStatusUpper === "CLIENTS";
-          if (stage === "DISPOSED") return leadStatusUpper === "DISPOSED";
-          return leadStatusUpper === stage;
+      // 1. Stage filter (Tab or Modal stage selection)
+      if (modalSelectedStages.length > 0) {
+        const leadStatusNorm = (lead.status || "").toUpperCase();
+        const matchesStage = modalSelectedStages.some((stage) => {
+          const st = stage.toUpperCase();
+          if (st === "ALL") return true;
+          if (st === "UNREAD" || st === "UNFOLLOWED")
+            return leadStatusNorm === "UNREAD" || leadStatusNorm === "UNFOLLOWED";
+          if (st === "READ") return leadStatusNorm === "READ";
+          if (st === "FOLLOW_UP" || st === "FOLLOWUPS")
+            return leadStatusNorm === "FOLLOW_UP" || leadStatusNorm === "FOLLOWUPS";
+          if (st === "TRIAL" || st === "TRIALS")
+            return leadStatusNorm === "TRIAL" || leadStatusNorm === "TRIALS";
+          if (st === "CLIENT" || st === "CLIENTS")
+            return leadStatusNorm === "CLIENT" || leadStatusNorm === "CLIENTS";
+          if (st === "DISPOSED") return leadStatusNorm === "DISPOSED";
+          return leadStatusNorm === st;
         });
-
-        const respMatch = modalSelectedResponses.some((resp) => {
-          const normalizedSelected = normalizeClientResponse(resp);
-          return (
-            normalizedSelected === normalizedLeadResp ||
-            resp.trim().toLowerCase() === (lead.leadResponse || "").trim().toLowerCase()
-          );
-        });
-
-        if (modalSelectedStages.length > 0 && modalSelectedResponses.length > 0) {
-          if (!stageMatch && !respMatch) return false;
-        } else if (modalSelectedStages.length > 0) {
-          if (!stageMatch) return false;
-        } else if (modalSelectedResponses.length > 0) {
-          if (!respMatch) return false;
-        }
+        if (!matchesStage) return false;
       } else if (activeStatus !== "ALL") {
-        if (activeStatus === "UNREAD") {
-          if (leadStatusUpper !== "UNREAD" && leadStatusUpper !== "UNFOLLOWED") return false;
-        } else if (activeStatus === "TRIAL") {
-          if (leadStatusUpper !== "TRIAL" && leadStatusUpper !== "TRIALS") return false;
-        } else if (activeStatus === "CLIENT") {
-          if (leadStatusUpper !== "CLIENT" && leadStatusUpper !== "CLIENTS") return false;
-        } else if (activeStatus === "FOLLOW_UP") {
-          if (leadStatusUpper !== "FOLLOW_UP" && leadStatusUpper !== "FOLLOWUPS") return false;
-        } else if (activeStatus === "DISPOSED") {
-          if (leadStatusUpper !== "DISPOSED") return false;
-        } else if (leadStatusUpper !== activeStatus) {
+        const leadStatusNorm = (lead.status || "").toUpperCase();
+        if (activeStatus === "UNREAD" && leadStatusNorm !== "UNREAD" && leadStatusNorm !== "UNFOLLOWED") {
+          return false;
+        }
+        if (activeStatus === "READ" && leadStatusNorm !== "READ") {
+          return false;
+        }
+        if (activeStatus === "FOLLOW_UP" && leadStatusNorm !== "FOLLOW_UP" && leadStatusNorm !== "FOLLOWUPS") {
+          return false;
+        }
+        if (activeStatus === "TRIAL" && leadStatusNorm !== "TRIAL" && leadStatusNorm !== "TRIALS") {
+          return false;
+        }
+        if (activeStatus === "CLIENT" && leadStatusNorm !== "CLIENT" && leadStatusNorm !== "CLIENTS") {
+          return false;
+        }
+        if (activeStatus === "DISPOSED" && leadStatusNorm !== "DISPOSED") {
           return false;
         }
       }
 
+      // 2. Response filter (Modal multi-select)
+      if (modalSelectedResponses.length > 0) {
+        const leadCanonicalResp = normalizeClientResponse(lead.leadResponse);
+        const matchesResp = modalSelectedResponses.some((r) => {
+          const filterCanonical = normalizeClientResponse(r);
+          return leadCanonicalResp === filterCanonical;
+        });
+        if (!matchesResp) return false;
+      }
+
+      // 3. Search query filter
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
-        const nameMatch = lead.name.toLowerCase().includes(q);
-        const mobileMatch = lead.mobile.includes(q);
-        const emailMatch = lead.email ? lead.email.toLowerCase().includes(q) : false;
-        const cityMatch = lead.city ? lead.city.toLowerCase().includes(q) : false;
-        const stateMatch = lead.state ? lead.state.toLowerCase().includes(q) : false;
-        const sourceMatch = lead.leadSource ? lead.leadSource.toLowerCase().includes(q) : false;
-        const responseMatch = lead.leadResponse ? lead.leadResponse.toLowerCase().includes(q) : false;
-
-        return (
-          nameMatch ||
-          mobileMatch ||
-          emailMatch ||
-          cityMatch ||
-          stateMatch ||
-          sourceMatch ||
-          responseMatch
-        );
+        const nameMatch = (lead.name || "").toLowerCase().includes(q);
+        const mobileMatch = (lead.mobile || "").includes(q);
+        const emailMatch = (lead.email || "").toLowerCase().includes(q);
+        const cityMatch = (lead.city || "").toLowerCase().includes(q);
+        const idMatch = (lead.id || "").toLowerCase().includes(q);
+        if (!nameMatch && !mobileMatch && !emailMatch && !cityMatch && !idMatch) {
+          return false;
+        }
       }
 
       return true;
@@ -323,52 +330,52 @@ export function EmployeeLeadsClient({
   const sortedLeads = useMemo(() => {
     return [...filteredLeads].sort((a, b) => {
       let comparison = 0;
+
       switch (sortKey) {
-        case "assigned": {
-          const nameA = a.assignedTo?.name || "";
-          const nameB = b.assignedTo?.name || "";
-          comparison = nameA.localeCompare(nameB);
+        case "assigned":
+          comparison = (a.assignedTo?.name || "").localeCompare(b.assignedTo?.name || "");
           break;
-        }
-        case "id": {
+        case "id":
           comparison = a.id.localeCompare(b.id);
           break;
-        }
-        case "name": {
-          comparison = a.name.localeCompare(b.name);
+        case "name":
+          comparison = (a.name || "").localeCompare(b.name || "");
           break;
-        }
         case "callback": {
-          const timeA = a.callbackDate ? new Date(a.callbackDate).getTime() : 0;
-          const timeB = b.callbackDate ? new Date(b.callbackDate).getTime() : 0;
-          comparison = timeA - timeB;
+          const dateA = a.callbackDate ? new Date(a.callbackDate).getTime() : 0;
+          const dateB = b.callbackDate ? new Date(b.callbackDate).getTime() : 0;
+          comparison = dateA - dateB;
           break;
         }
-        case "response": {
-          const respA = a.leadResponse || "";
-          const respB = b.leadResponse || "";
-          comparison = respA.localeCompare(respB);
+        case "response":
+          comparison = (a.leadResponse || "").localeCompare(b.leadResponse || "");
           break;
-        }
-        case "source": {
-          const srcA = a.leadSource || "";
-          const srcB = b.leadSource || "";
-          comparison = srcA.localeCompare(srcB);
+        case "source":
+          comparison = (a.leadSource || "").localeCompare(b.leadSource || "");
           break;
-        }
         case "lastUpdate":
         default: {
-          const timeA = new Date(a.updatedAt || a.createdAt).getTime();
-          const timeB = new Date(b.updatedAt || b.createdAt).getTime();
-          comparison = timeA - timeB;
+          const dateA = a.updatedAt
+            ? new Date(a.updatedAt).getTime()
+            : a.createdAt
+            ? new Date(a.createdAt).getTime()
+            : 0;
+          const dateB = b.updatedAt
+            ? new Date(b.updatedAt).getTime()
+            : b.createdAt
+            ? new Date(b.createdAt).getTime()
+            : 0;
+          comparison = dateA - dateB;
           break;
         }
       }
+
       return sortOrder === "asc" ? comparison : -comparison;
     });
   }, [filteredLeads, sortKey, sortOrder]);
 
-  const totalPages = Math.max(1, Math.ceil(sortedLeads.length / pageSize));
+  // Client-side pagination
+  const totalPages = Math.ceil(sortedLeads.length / pageSize) || 1;
   const paginatedLeads = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize;
     return sortedLeads.slice(startIndex, startIndex + pageSize);
@@ -449,51 +456,27 @@ export function EmployeeLeadsClient({
     }
     router.replace(`/employee/leads?${params.toString()}`, { scroll: false });
 
-    // Sync quick filters into state
-    const updatedFilters: EmployeeLeadFiltersState = {
-      lastUpdateDateType: payload.lastUpdateDateType || "",
-      lastUpdateDate: payload.lastUpdateDate || "",
-      startDate: payload.startDate || "",
-      endDate: payload.endDate || "",
-      leadSource: payload.leadSource || "",
-      leadResponse: payload.leadResponse || "",
-      trialStatus: payload.trialStatus || "",
-      serviceStatus: payload.serviceStatus || "",
-      serviceId: payload.serviceId || "",
-      createdById: payload.createdById || "",
-      leadAssignment: payload.leadAssignment || "",
-      paidRange: payload.paidRange || "",
-      recycleCount: payload.leadRecycleCount || "",
-      mobile: payload.mobile || "",
-    };
-
-    setFilterState(updatedFilters);
-    setAppliedFilters(updatedFilters);
-
     startTransition(async () => {
       const res = await getEmployeeLeadsAction({
-        status: hasSpecificStage ? newStatus : undefined,
+        status: newStatus !== "ALL" ? newStatus : undefined,
         statusIn: payload.selectedStages.length > 0 ? payload.selectedStages : undefined,
         leadResponseIn:
           payload.selectedResponses.length > 0 ? payload.selectedResponses : undefined,
         search: searchQuery || undefined,
         pageSize: 100,
-        lastUpdateDateType: payload.lastUpdateDateType || undefined,
-        lastUpdateDate: payload.lastUpdateDate || undefined,
-        startDate: payload.startDate || undefined,
-        endDate: payload.endDate || undefined,
-        leadSource: payload.leadSource || undefined,
-        leadResponse: payload.leadResponse || undefined,
-        trialStatus: payload.trialStatus || undefined,
-        serviceStatus: payload.serviceStatus || undefined,
-        serviceId: payload.serviceId || undefined,
-        createdById: payload.createdById || undefined,
-        leadAssignment: payload.leadAssignment || undefined,
-        paidRange: payload.paidRange || undefined,
-        recycleCount: payload.leadRecycleCount || undefined,
-        mobile: payload.mobile || undefined,
+        lastUpdateDate: appliedFilters.lastUpdateDate || undefined,
+        startDate: appliedFilters.startDate || undefined,
+        endDate: appliedFilters.endDate || undefined,
+        leadSource: appliedFilters.leadSource || undefined,
+        leadResponse: appliedFilters.leadResponse || undefined,
+        trialStatus: appliedFilters.trialStatus || undefined,
+        serviceStatus: appliedFilters.serviceStatus || undefined,
+        serviceId: appliedFilters.serviceId || undefined,
+        createdById: appliedFilters.createdById || undefined,
+        paidRange: appliedFilters.paidRange || undefined,
+        recycleCount: appliedFilters.recycleCount || undefined,
+        mobile: appliedFilters.mobile || undefined,
       });
-
       if (res.success && res.leads) {
         setLeads(res.leads);
         if (res.statusCounts) {
@@ -607,12 +590,13 @@ export function EmployeeLeadsClient({
         );
         setConfirmDisposeLead(null);
         setDisposeReason("");
+        toastSuccess(`Lead "${leadToDispose.name}" marked as disposed.`);
         handleRefreshLeads();
       } else {
-        alert(res.error || "Failed to mark lead as disposed");
+        toastError(res.error || "Failed to mark lead as disposed");
       }
     } catch {
-      alert("An unexpected error occurred while disposing the lead");
+      toastError("An unexpected error occurred while disposing the lead");
     } finally {
       setIsDisposingId(null);
     }
@@ -632,12 +616,13 @@ export function EmployeeLeadsClient({
         setLeads((prev) =>
           prev.map((l) => (l.id === leadToRestore.id ? { ...l, status: targetStatus } : l))
         );
+        toastSuccess(`Lead "${leadToRestore.name}" restored to pipeline.`);
         handleRefreshLeads();
       } else {
-        alert(res.error || "Failed to restore lead");
+        toastError(res.error || "Failed to restore lead");
       }
     } catch {
-      alert("An unexpected error occurred while restoring the lead");
+      toastError("An unexpected error occurred while restoring the lead");
     } finally {
       setIsRestoringId(null);
     }
@@ -658,6 +643,34 @@ export function EmployeeLeadsClient({
     }
   };
 
+  // Status tabs items definition for universal Tabs component
+  const statusTabItems = useMemo(
+    () =>
+      STATUS_TABS.map((tab) => {
+        const isActive = activeStatus === tab.value;
+        const count = statusCounts[tab.value as keyof typeof statusCounts] ?? 0;
+        return {
+          id: tab.value,
+          label: (
+            <span className="inline-flex items-center gap-1.5">
+              <span>{tab.label}</span>
+              <span
+                className={cn(
+                  "px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold transition-colors",
+                  isActive
+                    ? "bg-[#4F6DF5]/15 text-[#4F6DF5] dark:bg-[#4F6DF5]/30 dark:text-[#60A5FA]"
+                    : "bg-slate-200/70 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300"
+                )}
+              >
+                {count}
+              </span>
+            </span>
+          ),
+        };
+      }),
+    [activeStatus, statusCounts]
+  );
+
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16 animate-in fade-in duration-200">
       {/* 1. TOP ACTION & STATUS FILTER BAR */}
@@ -666,108 +679,83 @@ export function EmployeeLeadsClient({
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none flex-wrap sm:flex-nowrap">
           <Link
             href="/employee/leads/add"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 shadow-md shadow-cyan-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all shrink-0 cursor-pointer"
+            className="btn btn-primary text-xs px-3.5 py-1.5 h-8 rounded-xl font-bold inline-flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all shrink-0 cursor-pointer"
           >
             <Plus className="size-3.5 stroke-[3]" />
             <span>Add</span>
           </Link>
 
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
-            {STATUS_TABS.map((tab) => {
-              const isActive = activeStatus === tab.value;
-              const count = statusCounts[tab.value as keyof typeof statusCounts] ?? 0;
-
-              return (
-                <button
-                  key={tab.value}
-                  type="button"
-                  onClick={() => handleTabChange(tab.value)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? "bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-xs font-bold"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-white/[0.05]"
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
-                      isActive
-                        ? "bg-white/25 text-white"
-                        : "bg-slate-200/70 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <Tabs
+            mode="filter"
+            items={statusTabItems}
+            value={activeStatus}
+            onChange={handleTabChange}
+            className="rounded-2xl"
+          />
         </div>
 
         {/* Right Action Buttons: Filters, Fetch & Live Refresh */}
         <div className="flex items-center gap-2 self-end lg:self-center shrink-0">
-          <button
-            type="button"
+          <Button
+            variant={isFiltersOpen ? "primary" : "sec"}
+            size="sm"
             onClick={() => setIsFiltersOpen((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs ${
-              isFiltersOpen
-                ? "bg-blue-700 text-white ring-2 ring-blue-500/50 shadow-sm"
-                : "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white hover:scale-[1.02] active:scale-[0.98]"
-            }`}
+            className="rounded-xl font-bold text-xs"
             title="Toggle Filters Panel"
           >
-            <Filter className="size-3.5 stroke-[2.5]" />
+            <Filter className="size-3.5" />
             <span>Filters</span>
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => setIsFetchModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-xs hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
+            className="rounded-xl font-bold text-xs bg-[#4F6DF5] hover:bg-[#3b5bd9]"
             title="Open Select Source to claim leads"
           >
-            <Download className="size-3.5 stroke-[2.5]" />
+            <Download className="size-3.5" />
             <span>Fetch</span>
-          </button>
+          </Button>
 
           <button
             type="button"
             onClick={handleRefreshLeads}
             disabled={isPending}
-            className="size-8 rounded-xl flex items-center justify-center bg-white/80 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.1] shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+            className="btn btn-sec size-8 p-0 rounded-xl inline-flex items-center justify-center shrink-0 disabled:opacity-50 cursor-pointer"
             title="Refresh my leads list"
           >
-            <RotateCcw className={`size-3.5 ${isPending ? "animate-spin text-cyan-500" : ""}`} />
+            <RotateCcw className={cn("size-3.5", isPending && "animate-spin text-[#4F6DF5]")} />
           </button>
         </div>
       </div>
 
-      {/* COLLAPSIBLE FILTERS PANEL (Matching image_4ad5e8.png) */}
+      {/* COLLAPSIBLE FILTERS PANEL */}
       {isFiltersOpen && (
-        <div className="p-4 rounded-2xl bg-white/90 dark:bg-[#0c1220]/90 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-3 animate-in fade-in slide-in-from-top-2 duration-150">
+        <Card className="p-4 rounded-2xl shadow-sm space-y-3 animate-in fade-in slide-in-from-top-2 duration-150">
           {/* Row 1: Last Update Date, Source, Call Response, Trial Status, Service Status, Service */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
             {/* 1. Last Update Date */}
             <div>
-              <input
+              <Input
                 type="date"
                 value={filterState.lastUpdateDate}
                 onChange={(e) =>
                   setFilterState((prev) => ({ ...prev, lastUpdateDate: e.target.value }))
                 }
                 title="Last Update Date"
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+                className="text-xs"
               />
             </div>
 
             {/* 2. Source */}
             <div>
-              <select
+              <Select
                 value={filterState.leadSource}
                 onChange={(e) =>
                   setFilterState((prev) => ({ ...prev, leadSource: e.target.value }))
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 cursor-pointer"
+                className="text-xs"
               >
                 <option value="">-- Source --</option>
                 {filterOptions.sources.map((s) => (
@@ -775,17 +763,17 @@ export function EmployeeLeadsClient({
                     {s}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* 3. Call Response */}
             <div>
-              <select
+              <Select
                 value={filterState.leadResponse}
                 onChange={(e) =>
                   setFilterState((prev) => ({ ...prev, leadResponse: e.target.value }))
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 cursor-pointer"
+                className="text-xs"
               >
                 <option value="">-- Call Response --</option>
                 {filterOptions.responses.map((r) => (
@@ -793,51 +781,51 @@ export function EmployeeLeadsClient({
                     {r}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* 4. Trial Status */}
             <div>
-              <select
+              <Select
                 value={filterState.trialStatus}
                 onChange={(e) =>
                   setFilterState((prev) => ({ ...prev, trialStatus: e.target.value }))
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 cursor-pointer"
+                className="text-xs"
               >
                 <option value="">-- Trial Status --</option>
                 <option value="ACTIVE">ACTIVE</option>
                 <option value="EXPIRED">EXPIRED</option>
                 <option value="CONVERTED">CONVERTED</option>
                 <option value="CANCELLED">CANCELLED</option>
-              </select>
+              </Select>
             </div>
 
             {/* 5. Service Status */}
             <div>
-              <select
+              <Select
                 value={filterState.serviceStatus}
                 onChange={(e) =>
                   setFilterState((prev) => ({ ...prev, serviceStatus: e.target.value }))
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 cursor-pointer"
+                className="text-xs"
               >
                 <option value="">-- Service Status --</option>
                 <option value="ACTIVE">ACTIVE</option>
                 <option value="EXPIRED">EXPIRED</option>
                 <option value="PENDING">PENDING</option>
                 <option value="CANCELLED">CANCELLED</option>
-              </select>
+              </Select>
             </div>
 
             {/* 6. Service (Product) */}
             <div>
-              <select
+              <Select
                 value={filterState.serviceId}
                 onChange={(e) =>
                   setFilterState((prev) => ({ ...prev, serviceId: e.target.value }))
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 cursor-pointer"
+                className="text-xs"
               >
                 <option value="">-- Service --</option>
                 {filterOptions.products.map((p) => (
@@ -845,7 +833,7 @@ export function EmployeeLeadsClient({
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -853,7 +841,7 @@ export function EmployeeLeadsClient({
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
             {/* 1. Date Range (From - To) */}
             <div className="flex items-center gap-1">
-              <input
+              <Input
                 type="date"
                 value={filterState.startDate}
                 onChange={(e) =>
@@ -861,9 +849,9 @@ export function EmployeeLeadsClient({
                 }
                 title="Date Range (From)"
                 placeholder="From"
-                className="w-1/2 px-2 py-2 text-[11px] rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+                className="w-1/2 text-[11px]"
               />
-              <input
+              <Input
                 type="date"
                 value={filterState.endDate}
                 onChange={(e) =>
@@ -871,18 +859,18 @@ export function EmployeeLeadsClient({
                 }
                 title="Date Range (To)"
                 placeholder="To"
-                className="w-1/2 px-2 py-2 text-[11px] rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+                className="w-1/2 text-[11px]"
               />
             </div>
 
             {/* 2. Lead Added By */}
             <div>
-              <select
+              <Select
                 value={filterState.createdById}
                 onChange={(e) =>
                   setFilterState((prev) => ({ ...prev, createdById: e.target.value }))
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 cursor-pointer"
+                className="text-xs"
               >
                 <option value="">-- Lead Added By --</option>
                 {filterOptions.creators.map((c) => (
@@ -890,48 +878,56 @@ export function EmployeeLeadsClient({
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* 3. Lead Owner (Locked to Self) */}
             <div>
-              <select
+              <Select
                 disabled
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 opacity-70 cursor-not-allowed"
+                className="text-xs opacity-70 cursor-not-allowed"
                 title="Locked to logged-in employee"
               >
-                <option>{filterOptions.employeeName ? `Owner: ${filterOptions.employeeName}` : "-- Lead Owner (Me) --"}</option>
-              </select>
+                <option>
+                  {filterOptions.employeeName
+                    ? `Owner: ${filterOptions.employeeName}`
+                    : "-- Lead Owner (Me) --"}
+                </option>
+              </Select>
             </div>
 
             {/* 4. Team (Locked to Self's Team) */}
             <div>
-              <select
+              <Select
                 disabled
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 opacity-70 cursor-not-allowed"
+                className="text-xs opacity-70 cursor-not-allowed"
                 title="Locked to employee's team"
               >
-                <option>{filterOptions.employeeTeamName ? `Team: ${filterOptions.employeeTeamName}` : "-- Team (My Team) --"}</option>
-              </select>
+                <option>
+                  {filterOptions.employeeTeamName
+                    ? `Team: ${filterOptions.employeeTeamName}`
+                    : "-- Team (My Team) --"}
+                </option>
+              </Select>
             </div>
 
             {/* 5. Paid Range */}
             <div className="relative">
               <span className="absolute left-3 top-2 text-xs font-semibold text-slate-400">₹</span>
-              <input
+              <Input
                 type="text"
                 value={filterState.paidRange}
                 onChange={(e) =>
                   setFilterState((prev) => ({ ...prev, paidRange: e.target.value }))
                 }
                 placeholder="Paid Ex: 500-1000"
-                className="w-full pl-7 pr-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+                className="pl-7 text-xs"
               />
             </div>
 
             {/* 6. Recycle Count */}
             <div>
-              <input
+              <Input
                 type="number"
                 min="0"
                 value={filterState.recycleCount}
@@ -939,7 +935,7 @@ export function EmployeeLeadsClient({
                   setFilterState((prev) => ({ ...prev, recycleCount: e.target.value }))
                 }
                 placeholder="Recycle Count"
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+                className="text-xs"
               />
             </div>
           </div>
@@ -948,64 +944,63 @@ export function EmployeeLeadsClient({
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full sm:w-auto sm:max-w-md">
               {/* Lead Assignment */}
-              <select
+              <Select
                 disabled
-                className="w-full px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 opacity-70 cursor-not-allowed"
+                className="text-xs opacity-70 cursor-not-allowed"
                 title="Locked to logged-in employee"
               >
                 <option>-- Lead Assignment (Assigned to Me) --</option>
-              </select>
+              </Select>
 
               {/* Mobile */}
               <div className="relative">
                 <Phone className="size-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
-                <input
+                <Input
                   type="text"
                   value={filterState.mobile}
                   onChange={(e) =>
                     setFilterState((prev) => ({ ...prev, mobile: e.target.value }))
                   }
                   placeholder="Mobile"
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+                  className="pl-9 text-xs"
                 />
               </div>
             </div>
 
             {/* Action Buttons: Search & Reset Filters */}
             <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={handleApplyFilters}
                 disabled={isPending}
-                className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-xs hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                loading={isPending}
+                className="rounded-xl font-bold bg-[#4F6DF5] hover:bg-[#3b5bd9]"
               >
-                {isPending ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Search className="size-3.5" />
-                )}
+                <Search className="size-3.5" />
                 <span>Search</span>
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="sec"
+                size="sm"
                 onClick={handleResetFilters}
                 disabled={isPending}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-white/[0.08] shadow-2xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                className="rounded-xl font-semibold"
               >
-                <RotateCcw className="size-3.5 text-slate-400" />
+                <RotateCcw className="size-3.5 text-slate-600 dark:text-slate-300" />
                 <span>Reset Filters</span>
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* 2. SEARCH & PAGE SIZE BAR */}
-      <div className="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
+      <Card className="flex items-center justify-between gap-3 p-2.5 rounded-2xl shadow-xs">
         <div className="relative flex-1 max-w-lg">
-          <Search className="size-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
-          <input
+          <Search className="size-4 text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+          <Input
             type="text"
             value={searchQuery}
             onChange={(e) => {
@@ -1013,7 +1008,7 @@ export function EmployeeLeadsClient({
               setCurrentPage(1);
             }}
             placeholder="Search for name, phone, city..."
-            className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+            className="pl-9 pr-8 text-xs rounded-xl"
           />
           {searchQuery && (
             <button
@@ -1022,7 +1017,7 @@ export function EmployeeLeadsClient({
                 setSearchQuery("");
                 setCurrentPage(1);
               }}
-              className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white cursor-pointer"
             >
               <X className="size-3.5" />
             </button>
@@ -1030,28 +1025,28 @@ export function EmployeeLeadsClient({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] text-slate-400 hidden sm:inline">Per page:</span>
-          <select
+          <span className="text-[11px] text-slate-400 hidden sm:inline font-medium">Per page:</span>
+          <Select
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
               setCurrentPage(1);
             }}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 cursor-pointer"
+            className="px-2.5 py-1 text-xs font-semibold rounded-xl w-auto"
           >
             <option value={10}>10</option>
             <option value={25}>25</option>
             <option value={50}>50</option>
             <option value={100}>100</option>
-          </select>
+          </Select>
         </div>
-      </div>
+      </Card>
 
       {/* 3. SORTING PILLS BAR */}
-      <div className="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs overflow-x-auto scrollbar-none">
+      <Card className="flex items-center justify-between gap-3 p-2.5 rounded-2xl shadow-xs overflow-x-auto scrollbar-none">
         <div className="flex items-center gap-1.5 flex-wrap">
           <div className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-slate-600 dark:text-slate-400 shrink-0">
-            <SlidersHorizontal className="size-3.5 text-cyan-500" />
+            <SlidersHorizontal className="size-3.5 text-[#4F6DF5]" />
             <span>Sorting</span>
           </div>
 
@@ -1063,18 +1058,19 @@ export function EmployeeLeadsClient({
                 key={opt.key}
                 type="button"
                 onClick={() => handleSortChange(opt.key)}
-                className={`inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs transition-all cursor-pointer ${
+                className={cn(
+                  "inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs transition-all cursor-pointer",
                   isActive
-                    ? "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 font-bold shadow-2xs"
+                    ? "bg-[#4F6DF5]/15 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/30 font-bold shadow-2xs"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent hover:bg-slate-100/70 dark:hover:bg-white/[0.04]"
-                }`}
+                )}
               >
                 <span>{opt.label}</span>
                 {isActive && (
                   sortOrder === "asc" ? (
-                    <ArrowUp className="size-3 text-cyan-600 dark:text-cyan-400" />
+                    <ArrowUp className="size-3 text-[#4F6DF5] dark:text-[#60A5FA]" />
                   ) : (
-                    <ArrowDown className="size-3 text-cyan-600 dark:text-cyan-400" />
+                    <ArrowDown className="size-3 text-[#4F6DF5] dark:text-[#60A5FA]" />
                   )
                 )}
               </button>
@@ -1083,17 +1079,18 @@ export function EmployeeLeadsClient({
         </div>
 
         <div className="shrink-0">
-          <button
-            type="button"
+          <Button
+            variant="sec"
+            size="sm"
             onClick={() => setIsCountModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border border-rose-300 dark:border-rose-800 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 shadow-2xs transition-all cursor-pointer active:scale-95"
+            className="rounded-xl text-xs font-bold border border-rose-300 dark:border-rose-800 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 shadow-2xs"
             title="Open ALL Lead Count Modal"
           >
             <BarChart2 className="size-3.5" />
             <span>Count</span>
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* 4. STRUCTURED LEAD ROW-CARD LIST */}
       <div className="space-y-3">
@@ -1103,9 +1100,9 @@ export function EmployeeLeadsClient({
             const isTrial = (lead.status || "").toUpperCase().includes("TRIAL");
 
             return (
-              <div
+              <Card
                 key={lead.id}
-                className="group rounded-2xl p-4 sm:p-5 bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] hover:border-cyan-400/40 dark:hover:border-cyan-500/40 hover:shadow-lg transition-all duration-200 shadow-xs"
+                className="group p-4 sm:p-5 rounded-2xl hover:border-[#4F6DF5]/40 dark:hover:border-[#60A5FA]/40 hover:shadow-md transition-all duration-200"
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
                   {/* COL 1: Metadata & Assignment */}
@@ -1126,7 +1123,7 @@ export function EmployeeLeadsClient({
                     </div>
 
                     <div className="text-xs flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                      <Users className="size-3.5 text-cyan-500 shrink-0" />
+                      <Users className="size-3.5 text-[#4F6DF5] shrink-0" />
                       <span className="truncate">
                         {lead.team?.name || "General Team"}
                       </span>
@@ -1141,17 +1138,17 @@ export function EmployeeLeadsClient({
                   {/* COL 2: Client Information */}
                   <div className="lg:col-span-3 space-y-1.5 border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-white/[0.06] pb-3 lg:pb-0 lg:pr-4">
                     <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <User className="size-3.5 text-cyan-500 shrink-0" />
+                      <User className="size-3.5 text-[#4F6DF5] shrink-0" />
                       <span className="truncate">{lead.name}</span>
                     </div>
 
                     <div className="text-xs font-medium">
                       <a
                         href={`tel:${lead.mobile}`}
-                        className="inline-flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400 hover:underline font-mono"
+                        className="inline-flex items-center gap-1.5 text-[#4F6DF5] dark:text-[#60A5FA] hover:underline font-mono"
                         title="Click to call"
                       >
-                        <Phone className="size-3.5 shrink-0 text-cyan-500" />
+                        <Phone className="size-3.5 shrink-0 text-[#4F6DF5]" />
                         <span>{lead.mobile}</span>
                       </a>
                     </div>
@@ -1185,10 +1182,9 @@ export function EmployeeLeadsClient({
                   {/* COL 3: Status & Interaction */}
                   <div className="lg:col-span-3 space-y-1.5 border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-white/[0.06] pb-3 lg:pb-0 lg:pr-4">
                     <div className="text-xs flex items-center gap-1.5">
-                      <MessageSquare className="size-3.5 text-purple-500 shrink-0" />
-                      <span className="px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50 text-[11px] font-bold">
+                      <Badge tone="info" dot>
                         {lead.leadResponse || "Interested"}
-                      </span>
+                      </Badge>
                     </div>
 
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
@@ -1207,21 +1203,21 @@ export function EmployeeLeadsClient({
 
                     <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
                       <Tag className="size-3 text-slate-400 shrink-0" />
-                      <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium border border-slate-250 dark:border-slate-700">
+                      <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium border border-slate-200 dark:border-slate-700">
                         {lead.leadSource || "DIRECT"}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap pt-0.5">
                       {isClient && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50">
+                        <Badge tone="ok">
                           Client converted {formatDate(lead.updatedAt)}
-                        </span>
+                        </Badge>
                       )}
                       {isTrial && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800/50">
+                        <Badge tone="info">
                           Active Trial
-                        </span>
+                        </Badge>
                       )}
                       {lead.investment && (
                         <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -1242,7 +1238,7 @@ export function EmployeeLeadsClient({
                             type="button"
                             title="Actions"
                             aria-label="Actions"
-                            className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                            className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
                           >
                             <SlidersHorizontal className="size-3.5" />
                           </button>
@@ -1261,7 +1257,7 @@ export function EmployeeLeadsClient({
                                 type="button"
                                 onClick={() => setAddTrialModalLead(lead)}
                                 title="Add Free Trial"
-                                className="p-1 rounded-md hover:bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 transition-colors cursor-pointer"
+                                className="p-1 rounded-md hover:bg-blue-500/15 text-[#4F6DF5] dark:text-[#60A5FA] transition-colors cursor-pointer"
                               >
                                 <Plus className="size-3.5 stroke-[2.5]" />
                               </button>
@@ -1312,7 +1308,7 @@ export function EmployeeLeadsClient({
                         type="button"
                         onClick={() => setDetailsModalLead(lead)}
                         title="View Full Lead Details"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
                       >
                         <Eye className="size-3.5" />
                       </button>
@@ -1332,7 +1328,7 @@ export function EmployeeLeadsClient({
                         type="button"
                         onClick={() => setCallUpdateModalLead(lead)}
                         title="Add Call Update / Disposition"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
                       >
                         <CheckCircle2 className="size-3.5" />
                       </button>
@@ -1392,7 +1388,7 @@ export function EmployeeLeadsClient({
                         type="button"
                         onClick={() => setTimelineModalLead(lead)}
                         title="View Activity History"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
                       >
                         <Clock className="size-3.5" />
                       </button>
@@ -1406,71 +1402,70 @@ export function EmployeeLeadsClient({
 
                     {/* Status badges */}
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800/40">
+                      <Badge tone="info">
                         @{lead.status || "Lead"}
-                      </span>
+                      </Badge>
                       {isClient && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">
+                        <Badge tone="ok">
                           Service Active
-                        </span>
+                        </Badge>
                       )}
                     </div>
                   </div>
                 </div>
-              </div>
+              </Card>
             );
           })
         ) : (
-          <div className="p-12 text-center rounded-2xl bg-white/60 dark:bg-[#0c1220]/60 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
-            <div className="size-12 rounded-2xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center mx-auto mb-3">
-              <Search className="size-6" />
-            </div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              No leads found
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-              No assigned prospective records match the current status filter or search parameters.
-            </p>
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="mt-3 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-100 transition-colors cursor-pointer"
-              >
-                Clear Search
-              </button>
-            )}
-          </div>
+          <EmptyState
+            icon="Search"
+            title="No leads found"
+            description="No assigned prospective records match the current status filter or search parameters."
+            actionLabel={searchQuery ? "Clear Search" : undefined}
+            actionIcon="X"
+            onAction={
+              searchQuery
+                ? () => {
+                    setSearchQuery("");
+                    setCurrentPage(1);
+                  }
+                : undefined
+            }
+          />
         )}
       </div>
 
       {/* 5. PAGINATION FOOTER */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between p-3 rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
+        <Card className="flex items-center justify-between p-3 rounded-2xl shadow-xs">
+          <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
             Page <span className="font-semibold text-slate-800 dark:text-slate-200">{currentPage}</span> of{" "}
             <span className="font-semibold text-slate-800 dark:text-slate-200">{totalPages}</span>
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
+            <Button
+              variant="sec"
+              size="sm"
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="p-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              className="p-1.5 h-8 w-8 rounded-xl inline-flex items-center justify-center"
+              aria-label="Previous page"
             >
               <ChevronLeft className="size-4" />
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="sec"
+              size="sm"
               disabled={currentPage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="p-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              className="p-1.5 h-8 w-8 rounded-xl inline-flex items-center justify-center"
+              aria-label="Next page"
             >
               <ChevronRight className="size-4" />
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* MODALS & DRAWERS */}
@@ -1570,47 +1565,31 @@ export function EmployeeLeadsClient({
       />
 
       {/* 6. Confirm Dispose Dialog */}
-      {confirmDisposeLead && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-150"
-          onClick={() => setConfirmDisposeLead(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0c1220] border border-slate-200 dark:border-white/[0.08] p-6 space-y-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Mark Lead as Disposed
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Are you sure you want to dispose &quot;{confirmDisposeLead.name}&quot; ({confirmDisposeLead.mobile})? You can restore it later from the Disposed tab.
-            </p>
-            <input
-              type="text"
-              placeholder="Reason (e.g. wrong number, invalid contact)..."
-              value={disposeReason}
-              onChange={(e) => setDisposeReason(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-rose-500"
-            />
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDisposeLead(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDisposeLead(confirmDisposeLead)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition-colors"
-              >
-                Dispose Lead
-              </button>
-            </div>
-          </div>
+      <ConfirmDialog
+        open={Boolean(confirmDisposeLead)}
+        onClose={() => setConfirmDisposeLead(null)}
+        onConfirm={() => confirmDisposeLead && handleDisposeLead(confirmDisposeLead)}
+        title="Mark Lead as Disposed"
+        description={
+          confirmDisposeLead
+            ? `Are you sure you want to dispose "${confirmDisposeLead.name}" (${confirmDisposeLead.mobile})? You can restore it later from the Disposed tab.`
+            : undefined
+        }
+        confirmText="Dispose Lead"
+        cancelText="Cancel"
+        tone="danger"
+        loading={Boolean(isDisposingId)}
+      >
+        <div className="pt-2">
+          <Input
+            type="text"
+            placeholder="Reason (e.g. wrong number, invalid contact)..."
+            value={disposeReason}
+            onChange={(e) => setDisposeReason(e.target.value)}
+            className="w-full text-xs"
+          />
         </div>
-      )}
+      </ConfirmDialog>
     </div>
   );
 }

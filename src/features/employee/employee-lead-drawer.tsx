@@ -36,6 +36,11 @@ import {
   AddPaymentModal,
   ViewPaymentModal,
 } from "@/src/features/payments/payment-modals";
+import { Button } from "@/src/components/ui/Button";
+import { Badge } from "@/src/components/ui/Badge";
+import { Field, Input, Select, Textarea } from "@/src/components/ui/Field";
+import { useToast } from "@/src/components/ui/Toast";
+import { cn } from "@/src/lib/utils";
 
 type ActiveTab = "basic" | "address" | "other" | "investment";
 
@@ -124,6 +129,7 @@ function EmployeeLeadDrawerContent({
   const [isViewTrialModalOpen, setIsViewTrialModalOpen] = useState(false);
   const [isAddPaymentModalOpen, setIsAddPaymentModalOpen] = useState(false);
   const [isViewPaymentModalOpen, setIsViewPaymentModalOpen] = useState(false);
+  const { success: toastSuccess, error: toastError } = useToast();
 
   // Form states across tabs
   const [name, setName] = useState<string>("");
@@ -273,6 +279,7 @@ function EmployeeLeadDrawerContent({
             window.dispatchEvent(new CustomEvent("employee:callback-updated"));
           }
           setSaveSuccess("Lead details updated successfully.");
+          toastSuccess("Lead details updated successfully.");
           onLeadUpdated();
 
           if (advanceToNext && nextLeadId && onNavigateLead) {
@@ -281,10 +288,14 @@ function EmployeeLeadDrawerContent({
             setTimeout(() => setSaveSuccess(null), 3000);
           }
         } else {
-          setSaveError(res.error || "Failed to save lead updates.");
+          const errMsg = res.error || "Failed to save lead updates.";
+          setSaveError(errMsg);
+          toastError(errMsg);
         }
       } catch {
-        setSaveError("An unexpected error occurred while saving.");
+        const errMsg = "An unexpected error occurred while saving.";
+        setSaveError(errMsg);
+        toastError(errMsg);
       }
     });
   };
@@ -299,12 +310,17 @@ function EmployeeLeadDrawerContent({
       if (res.success) {
         setIsConfirmingDispose(false);
         setLeadStatus("DISPOSED");
+        toastSuccess("Lead marked as disposed.");
         onLeadUpdated();
       } else {
-        setSaveError(res.error || "Failed to mark lead as disposed.");
+        const errMsg = res.error || "Failed to mark lead as disposed.";
+        setSaveError(errMsg);
+        toastError(errMsg);
       }
     } catch {
-      setSaveError("Error disposing lead.");
+      const errMsg = "Error disposing lead.";
+      setSaveError(errMsg);
+      toastError(errMsg);
     } finally {
       setIsDisposing(false);
     }
@@ -319,12 +335,17 @@ function EmployeeLeadDrawerContent({
       });
       if (res.success) {
         setLeadStatus("READ");
+        toastSuccess("Lead restored to pipeline.");
         onLeadUpdated();
       } else {
-        setSaveError(res.error || "Failed to restore lead.");
+        const errMsg = res.error || "Failed to restore lead.";
+        setSaveError(errMsg);
+        toastError(errMsg);
       }
     } catch {
-      setSaveError("Error restoring lead.");
+      const errMsg = "Error restoring lead.";
+      setSaveError(errMsg);
+      toastError(errMsg);
     } finally {
       setIsDisposing(false);
     }
@@ -332,7 +353,7 @@ function EmployeeLeadDrawerContent({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 flex justify-center p-3 sm:p-6 overflow-y-auto"
       onClick={(e) => e.stopPropagation()}
     >
       {/* Backdrop */}
@@ -341,36 +362,42 @@ function EmployeeLeadDrawerContent({
         onClick={onClose}
       />
 
-      {/* Main Container matching Image 2 */}
-      <div className="relative w-full max-w-5xl rounded-2xl bg-white dark:bg-[#0c1220] border border-slate-200/90 dark:border-white/[0.1] shadow-2xl overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[92vh]">
+      {/* Main Drawer Container */}
+      <div className="relative w-full max-w-5xl rounded-2xl bg-white dark:bg-[#0c1220] border border-slate-200/90 dark:border-white/[0.1] shadow-2xl overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[92vh] my-auto">
         {/* TOP QUICK ACTION BUTTONS ROW */}
         <div className="px-5 pt-4 pb-3 flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-slate-900/40 flex-wrap">
           <div className="flex items-center gap-1.5 flex-wrap">
             {/* Previous Lead Button */}
-            <button
-              type="button"
+            <Button
+              variant="sec"
+              size="sm"
+              iconOnly
               disabled={!prevLeadId || !onNavigateLead}
               onClick={() => prevLeadId && onNavigateLead && onNavigateLead(prevLeadId)}
-              className="p-1.5 rounded-lg bg-[#ff7043] hover:bg-[#f4511e] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white"
               title="Previous Lead"
+              aria-label="Previous Lead"
             >
               <ChevronLeft className="size-4 stroke-[2.5]" />
-            </button>
+            </Button>
 
-            {/* Trial Dropdown Button */}
+            {/* Trial Dropdown Button (Compound Popover Preserved) */}
             <div className="relative">
-              <button
-                type="button"
+              <Button
+                variant="sec"
+                size="sm"
                 onClick={() => {
                   setIsTrialMenuOpen((prev) => !prev);
                   setIsPaymentMenuOpen(false);
                   setIsInvoiceMenuOpen(false);
                 }}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#00bcd4] hover:bg-[#00acc1] transition-colors cursor-pointer shadow-2xs"
+                className="gap-1 rounded-lg text-xs font-semibold"
               >
                 <span>Trial</span>
-                <ChevronDown className={`size-3.5 transition-transform ${isTrialMenuOpen ? "rotate-180" : ""}`} />
-              </button>
+                <ChevronDown
+                  className={cn("size-3.5 transition-transform", isTrialMenuOpen && "rotate-180")}
+                />
+              </Button>
 
               {isTrialMenuOpen && (
                 <div
@@ -385,9 +412,9 @@ function EmployeeLeadDrawerContent({
                         else setIsAddTrialModalOpen(true);
                       }
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-cyan-500/10 hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors text-left cursor-pointer"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-500/10 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] transition-colors text-left cursor-pointer"
                   >
-                    <Plus className="size-3.5 text-cyan-600 dark:text-cyan-400 stroke-[2.5]" />
+                    <Plus className="size-3.5 text-[#4F6DF5] dark:text-[#60A5FA] stroke-[2.5]" />
                     <span>Add Free Trial</span>
                   </button>
 
@@ -399,7 +426,7 @@ function EmployeeLeadDrawerContent({
                         else setIsViewTrialModalOpen(true);
                       }
                     }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-500/10 hover:text-blue-700 dark:hover:text-blue-300 transition-colors text-left cursor-pointer"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-500/10 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] transition-colors text-left cursor-pointer"
                   >
                     <Eye className="size-3.5 text-blue-600 dark:text-blue-400" />
                     <span>View Trial</span>
@@ -408,20 +435,23 @@ function EmployeeLeadDrawerContent({
               )}
             </div>
 
-            {/* Payment Dropdown Button */}
+            {/* Payment Dropdown Button (Compound Popover Preserved) */}
             <div className="relative">
-              <button
-                type="button"
+              <Button
+                variant="sec"
+                size="sm"
                 onClick={() => {
                   setIsPaymentMenuOpen((prev) => !prev);
                   setIsTrialMenuOpen(false);
                   setIsInvoiceMenuOpen(false);
                 }}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#00bcd4] hover:bg-[#00acc1] transition-colors cursor-pointer shadow-2xs"
+                className="gap-1 rounded-lg text-xs font-semibold"
               >
                 <span>Payment</span>
-                <ChevronDown className={`size-3.5 transition-transform ${isPaymentMenuOpen ? "rotate-180" : ""}`} />
-              </button>
+                <ChevronDown
+                  className={cn("size-3.5 transition-transform", isPaymentMenuOpen && "rotate-180")}
+                />
+              </Button>
 
               {isPaymentMenuOpen && (
                 <div
@@ -460,18 +490,21 @@ function EmployeeLeadDrawerContent({
 
             {/* Invoice Dropdown Button */}
             <div className="relative">
-              <button
-                type="button"
+              <Button
+                variant="sec"
+                size="sm"
                 onClick={() => {
                   setIsInvoiceMenuOpen((prev) => !prev);
                   setIsTrialMenuOpen(false);
                   setIsPaymentMenuOpen(false);
                 }}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#00bcd4] hover:bg-[#00acc1] transition-colors cursor-pointer shadow-2xs"
+                className="gap-1 rounded-lg text-xs font-semibold"
               >
                 <span>Invoice</span>
-                <ChevronDown className={`size-3.5 transition-transform ${isInvoiceMenuOpen ? "rotate-180" : ""}`} />
-              </button>
+                <ChevronDown
+                  className={cn("size-3.5 transition-transform", isInvoiceMenuOpen && "rotate-180")}
+                />
+              </Button>
 
               {isInvoiceMenuOpen && (
                 <div
@@ -490,84 +523,97 @@ function EmployeeLeadDrawerContent({
 
             {/* SMS Dropdown Button */}
             <div className="relative">
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#00bcd4] hover:bg-[#00acc1] transition-colors cursor-pointer shadow-2xs"
+              <Button
+                variant="sec"
+                size="sm"
+                className="gap-1 rounded-lg text-xs font-semibold"
               >
                 <span>SMS</span>
                 <ChevronDown className="size-3.5" />
-              </button>
+              </Button>
             </div>
 
             {/* Calls Button */}
-            <button
-              type="button"
+            <Button
+              variant="sec"
+              size="sm"
               onClick={() => lead && onOpenCallModal && onOpenCallModal(lead)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] transition-colors cursor-pointer shadow-2xs"
+              className="gap-1 rounded-lg text-xs font-semibold"
             >
-              <PhoneCall className="size-3.5" />
+              <PhoneCall className="size-3.5 text-[#4F6DF5]" />
               <span>Calls</span>
-            </button>
+            </Button>
 
             {/* Timeline Button */}
-            <button
-              type="button"
+            <Button
+              variant="sec"
+              size="sm"
               onClick={() => lead && onOpenTimelineModal && onOpenTimelineModal(lead)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] transition-colors cursor-pointer shadow-2xs"
+              className="gap-1 rounded-lg text-xs font-semibold"
             >
-              <History className="size-3.5" />
+              <History className="size-3.5 text-[#4F6DF5]" />
               <span>Timeline</span>
-            </button>
+            </Button>
           </div>
 
           {/* Right Action Icons: Dispose, Go Back, Next */}
           <div className="flex items-center gap-1.5">
             {leadStatus === "DISPOSED" ? (
-              <button
-                type="button"
+              <Button
+                variant="sec"
+                size="sm"
+                iconOnly
                 disabled={isDisposing}
                 onClick={handleRestore}
-                className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shadow-2xs"
+                className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300"
                 title="Restore Lead"
+                aria-label="Restore Lead"
               >
                 <RotateCcw className="size-4" />
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="sec"
+                size="sm"
+                iconOnly
                 onClick={() => setIsConfirmingDispose((prev) => !prev)}
-                className="p-1.5 rounded-lg bg-[#00bcd4] hover:bg-[#00acc1] text-white transition-colors cursor-pointer shadow-2xs"
+                className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300"
                 title="Dispose Lead"
+                aria-label="Dispose Lead"
               >
                 <CircleOff className="size-4" />
-              </button>
+              </Button>
             )}
 
             {/* Go Back Button */}
-            <button
-              type="button"
+            <Button
+              variant="sec"
+              size="sm"
               onClick={onClose}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#ff7043] hover:bg-[#f4511e] transition-colors cursor-pointer shadow-2xs"
+              className="gap-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white"
             >
               <CornerUpLeft className="size-3.5" />
               <span>Go Back</span>
-            </button>
+            </Button>
 
             {/* Next Lead Button */}
-            <button
-              type="button"
+            <Button
+              variant="sec"
+              size="sm"
+              iconOnly
               disabled={!nextLeadId || !onNavigateLead}
               onClick={() => nextLeadId && onNavigateLead && onNavigateLead(nextLeadId)}
-              className="p-1.5 rounded-lg bg-[#ff7043] hover:bg-[#f4511e] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white"
               title="Next Lead"
+              aria-label="Next Lead"
             >
               <ChevronRight className="size-4 stroke-[2.5]" />
-            </button>
+            </Button>
           </div>
         </div>
 
-        {/* METADATA STRIP (Matching Image 2) */}
-        <div className="px-6 py-3 bg-[#f8fafc] dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between flex-wrap gap-3">
+        {/* METADATA STRIP */}
+        <div className="px-6 py-3 bg-slate-50/70 dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between flex-wrap gap-3">
           <div className="space-y-1">
             <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <span className="text-slate-400 font-normal">@</span>
@@ -585,60 +631,63 @@ function EmployeeLeadDrawerContent({
           </div>
 
           <div className="flex flex-col items-end gap-1.5">
-            <div className="text-xs font-mono text-cyan-600 dark:text-cyan-400 font-bold">
-              Lead Id: #{lead ? lead.id.slice(-7) : "..."}
+            <div className="text-xs font-mono text-[#4F6DF5] dark:text-[#60A5FA] font-bold">
+              Lead Id: #{lead ? (lead.id.length > 8 ? lead.id.slice(-8).toUpperCase() : lead.id) : "..."}
             </div>
             <div className="text-[11px] text-slate-400 font-medium">
               Last Updated: {formatLastUpdated(lead?.updatedAt || lead?.createdAt)}
             </div>
             <div className="flex items-center gap-2 pt-0.5">
-              <button
-                type="button"
+              <Button
+                variant="sec"
+                size="sm"
                 onClick={() => lead && onOpenCallModal && onOpenCallModal(lead)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-blue-600 dark:text-blue-400 border border-blue-400/80 dark:border-blue-500/70 hover:bg-blue-50/70 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
+                className="gap-1 px-2.5 py-1 h-7 text-xs font-medium text-[#4F6DF5] dark:text-[#60A5FA]"
               >
                 <Plus className="size-3 stroke-[2.5]" />
                 <span>Add to Followup</span>
-              </button>
+              </Button>
 
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/50">
+              <Badge tone="info" dot>
                 @{leadStatus}
-              </span>
+              </Badge>
             </div>
           </div>
         </div>
 
         {/* Dispose confirmation bar if triggered */}
         {isConfirmingDispose && (
-          <div className="px-6 py-2.5 bg-rose-500/10 border-b border-rose-500/20 flex items-center justify-between gap-3">
+          <div className="px-6 py-2.5 bg-rose-500/10 border-b border-rose-500/20 flex items-center justify-between gap-3 animate-in fade-in duration-150">
             <div className="flex items-center gap-2 flex-1">
-              <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
+              <span className="text-xs font-bold text-rose-600 dark:text-rose-400 shrink-0">
                 Disposal reason:
               </span>
-              <input
+              <Input
                 type="text"
                 placeholder="Optional disposal reason..."
                 value={disposeReason}
                 onChange={(e) => setDisposeReason(e.target.value)}
-                className="px-2.5 py-1 rounded-lg text-xs bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 text-slate-800 dark:text-slate-200 flex-1 max-w-md focus:outline-none"
+                className="text-xs flex-1 max-w-md h-8"
               />
             </div>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="danger"
+                size="sm"
                 disabled={isDisposing}
                 onClick={handleDispose}
-                className="px-3 py-1 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer"
+                className="text-xs font-bold h-8 px-3"
               >
                 {isDisposing ? "Disposing..." : "Confirm Dispose"}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setIsConfirmingDispose(false)}
-                className="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                className="text-xs font-medium h-8 px-2.5"
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -647,7 +696,7 @@ function EmployeeLeadDrawerContent({
         <div className="flex-1 overflow-y-auto p-6 flex flex-col md:flex-row gap-6">
           {loading ? (
             <div className="py-24 w-full flex flex-col items-center justify-center gap-2 text-slate-400 text-xs">
-              <Loader2 className="size-8 animate-spin text-cyan-500" />
+              <Loader2 className="size-8 animate-spin text-[#4F6DF5]" />
               <span>Loading lead details...</span>
             </div>
           ) : fetchError ? (
@@ -657,113 +706,83 @@ function EmployeeLeadDrawerContent({
             </div>
           ) : (
             <>
-              {/* Left Vertical Tabs (Matching Image 2) */}
+              {/* Left Vertical Tabs */}
               <div className="w-full md:w-56 shrink-0 flex flex-row md:flex-col gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("basic")}
-                  className={`w-full px-4 py-2.5 rounded-xl text-xs font-semibold text-left transition-all cursor-pointer ${
-                    activeTab === "basic"
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
-                  }`}
-                >
-                  Basic Details
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("address")}
-                  className={`w-full px-4 py-2.5 rounded-xl text-xs font-semibold text-left transition-all cursor-pointer ${
-                    activeTab === "address"
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
-                  }`}
-                >
-                  Address
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("other")}
-                  className={`w-full px-4 py-2.5 rounded-xl text-xs font-semibold text-left transition-all cursor-pointer ${
-                    activeTab === "other"
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
-                  }`}
-                >
-                  Other
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("investment")}
-                  className={`w-full px-4 py-2.5 rounded-xl text-xs font-semibold text-left transition-all cursor-pointer ${
-                    activeTab === "investment"
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
-                  }`}
-                >
-                  Investment
-                </button>
+                {[
+                  { id: "basic", label: "Basic Details" },
+                  { id: "address", label: "Address" },
+                  { id: "other", label: "Other" },
+                  { id: "investment", label: "Investment" },
+                ].map((t) => {
+                  const isActive = activeTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setActiveTab(t.id as ActiveTab)}
+                      className={cn(
+                        "w-full px-4 py-2.5 rounded-xl text-xs font-semibold text-left transition-all cursor-pointer",
+                        isActive
+                          ? "bg-[#4F6DF5] text-white shadow-sm font-bold"
+                          : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
+                      )}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Right Panel Forms */}
               <div className="flex-1 space-y-4">
                 {saveSuccess && (
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2 animate-in fade-in duration-150">
                     <CheckCircle2 className="size-4 shrink-0" />
                     <span>{saveSuccess}</span>
                   </div>
                 )}
 
                 {saveError && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs flex items-center gap-2">
+                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs flex items-center gap-2 animate-in fade-in duration-150">
                     <AlertCircle className="size-4 shrink-0" />
                     <span>{saveError}</span>
                   </div>
                 )}
 
-                {/* 1. INVESTMENT TAB PANEL (Matching Image 2) */}
+                {/* 1. INVESTMENT TAB PANEL */}
                 {activeTab === "investment" && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 pt-2">
                     {/* Segment */}
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Segment
-                      </label>
-                      <input
+                    <Field label="Segment">
+                      <Input
                         type="text"
                         value={segment}
                         onChange={(e) => setSegment(e.target.value)}
                         placeholder="e.g. Cash, Futures, Options"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="text-xs"
                       />
-                    </div>
+                    </Field>
 
                     {/* Investment */}
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Investment
-                      </label>
-                      <input
-                        type="text"
-                        value={investment}
-                        onChange={(e) => setInvestment(e.target.value)}
-                        placeholder="investmnet"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      />
-                    </div>
+                    <Field label="Investment">
+                      <div className="relative">
+                        <span className="absolute left-3 top-2.5 text-xs font-semibold text-slate-400">₹</span>
+                        <Input
+                          type="text"
+                          value={investment}
+                          onChange={(e) => setInvestment(e.target.value)}
+                          placeholder="Investment amount"
+                          className="pl-7 text-xs font-mono"
+                        />
+                      </div>
+                    </Field>
 
                     {/* Profile */}
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Profile
-                      </label>
-                      <select
+                    <Field label="Profile">
+                      <Select
                         value={profile}
                         onChange={(e) => setProfile(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                        className="text-xs"
                       >
                         <option value="">Select Profile</option>
                         {LEAD_PROFILE_OPTIONS.map((p) => (
@@ -771,18 +790,15 @@ function EmployeeLeadDrawerContent({
                             {p}
                           </option>
                         ))}
-                      </select>
-                    </div>
+                      </Select>
+                    </Field>
 
                     {/* Experience */}
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Experience
-                      </label>
-                      <select
+                    <Field label="Experience">
+                      <Select
                         value={experience}
                         onChange={(e) => setExperience(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                        className="text-xs"
                       >
                         <option value="">Not Started</option>
                         {LEAD_EXPERIENCE_OPTIONS.map((exp) => (
@@ -790,186 +806,147 @@ function EmployeeLeadDrawerContent({
                             {exp}
                           </option>
                         ))}
-                      </select>
-                    </div>
+                      </Select>
+                    </Field>
                   </div>
                 )}
 
                 {/* 2. BASIC DETAILS TAB PANEL */}
                 {activeTab === "basic" && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 pt-2">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Full Name
-                      </label>
-                      <input
+                    <Field label="Full Name">
+                      <Input
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Client full name"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="text-xs"
                       />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Mobile Number
-                      </label>
-                      <input
+                    <Field label="Mobile Number">
+                      <Input
                         type="text"
                         readOnly
                         value={lead?.mobile || ""}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-500 cursor-not-allowed select-none"
+                        className="text-xs font-mono opacity-70 cursor-not-allowed select-none bg-slate-100 dark:bg-slate-900/80"
                       />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Email Address
-                      </label>
-                      <input
+                    <Field label="Email Address">
+                      <Input
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="client@example.com"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="text-xs"
                       />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Alternate Mobile
-                      </label>
-                      <input
+                    <Field label="Alternate Mobile">
+                      <Input
                         type="text"
                         value={altMobile}
                         onChange={(e) => setAltMobile(e.target.value)}
                         placeholder="Secondary contact number"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="text-xs font-mono"
                       />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Date of Birth
-                      </label>
-                      <input
+                    <Field label="Date of Birth">
+                      <Input
                         type="date"
                         value={dob}
                         onChange={(e) => setDob(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                        className="text-xs"
                       />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Father&apos;s Name
-                      </label>
-                      <input
+                    <Field label="Father's Name">
+                      <Input
                         type="text"
                         value={fatherName}
                         onChange={(e) => setFatherName(e.target.value)}
                         placeholder="Father's full name"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="text-xs"
                       />
-                    </div>
+                    </Field>
                   </div>
                 )}
 
                 {/* 3. ADDRESS TAB PANEL */}
                 {activeTab === "address" && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 pt-2">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        City
-                      </label>
-                      <input
+                    <Field label="City">
+                      <Input
                         type="text"
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
                         placeholder="City"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="text-xs"
                       />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        State
-                      </label>
-                      <input
+                    <Field label="State">
+                      <Input
                         type="text"
                         value={state}
                         onChange={(e) => setState(e.target.value)}
                         placeholder="State"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="text-xs"
                       />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        District
-                      </label>
-                      <input
+                    <Field label="District">
+                      <Input
                         type="text"
                         value={district}
                         onChange={(e) => setDistrict(e.target.value)}
                         placeholder="District"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="text-xs"
                       />
-                    </div>
+                    </Field>
                   </div>
                 )}
 
                 {/* 4. OTHER TAB PANEL */}
                 {activeTab === "other" && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 pt-2">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        PAN
-                      </label>
-                      <input
+                    <Field label="PAN">
+                      <Input
                         type="text"
                         value={pan}
                         onChange={(e) => setPan(e.target.value.toUpperCase())}
                         placeholder="ABCDE1234F"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 uppercase"
+                        className="text-xs font-mono uppercase"
                       />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        GSTIN
-                      </label>
-                      <input
+                    <Field label="GSTIN">
+                      <Input
                         type="text"
                         value={gstin}
                         onChange={(e) => setGstin(e.target.value.toUpperCase())}
                         placeholder="22AAAAA0000A1Z5"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 uppercase"
+                        className="text-xs font-mono uppercase"
                       />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Occupation
-                      </label>
-                      <input
+                    <Field label="Occupation">
+                      <Input
                         type="text"
                         value={occupation}
                         onChange={(e) => setOccupation(e.target.value)}
                         placeholder="Business / Salaried / Professional"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="text-xs"
                       />
-                    </div>
+                    </Field>
 
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Call Response
-                      </label>
-                      <select
+                    <Field label="Call Response">
+                      <Select
                         value={leadResponse}
                         onChange={(e) => setLeadResponse(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                        className="text-xs"
                       >
                         <option value="">Select Response</option>
                         {activeResponses.map((r) => (
@@ -977,21 +954,18 @@ function EmployeeLeadDrawerContent({
                             {r}
                           </option>
                         ))}
-                      </select>
-                    </div>
+                      </Select>
+                    </Field>
 
-                    <div className="sm:col-span-2 space-y-1">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                        Notes / Description
-                      </label>
-                      <textarea
+                    <Field label="Notes / Description" className="sm:col-span-2">
+                      <Textarea
                         rows={3}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder="Additional notes about lead preferences, discussion details..."
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
+                        className="text-xs resize-none"
                       />
-                    </div>
+                    </Field>
                   </div>
                 )}
               </div>
@@ -999,28 +973,30 @@ function EmployeeLeadDrawerContent({
           )}
         </div>
 
-        {/* BOTTOM ACTION BUTTONS & FOOTER (Matching Image 2) */}
+        {/* BOTTOM ACTION BUTTONS & FOOTER */}
         <div className="px-6 py-4 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/40 dark:bg-slate-900/30 flex flex-col items-center justify-center gap-2">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="md"
               disabled={isPending || loading}
+              loading={isPending}
               onClick={() => handleSave(false)}
-              className="inline-flex items-center justify-center px-6 py-2 rounded-lg text-xs font-bold text-white bg-[#00b4a7] hover:bg-[#009688] active:scale-95 transition-all shadow-xs cursor-pointer disabled:opacity-50"
+              className="px-6 rounded-xl font-bold bg-[#4F6DF5] hover:bg-[#3b5bd9]"
             >
-              {isPending && <Loader2 className="size-3.5 animate-spin mr-1.5" />}
-              <span>Save</span>
-            </button>
+              Save
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="sec"
+              size="md"
               disabled={isPending || loading}
+              loading={isPending}
               onClick={() => handleSave(true)}
-              className="inline-flex items-center justify-center px-6 py-2 rounded-lg text-xs font-bold text-white bg-[#00b4a7] hover:bg-[#009688] active:scale-95 transition-all shadow-xs cursor-pointer disabled:opacity-50"
+              className="px-6 rounded-xl font-bold"
             >
-              {isPending && <Loader2 className="size-3.5 animate-spin mr-1.5" />}
-              <span>Save & Next</span>
-            </button>
+              Save & Next
+            </Button>
           </div>
 
           <div className="text-[11px] text-slate-400 font-medium">

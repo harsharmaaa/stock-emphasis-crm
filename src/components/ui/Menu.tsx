@@ -49,7 +49,7 @@ export function Menu({
       <button
         ref={btn}
         type="button"
-        className={cn("btn btn-sec", triggerClassName)}
+        className={cn("btn btn-sec text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white", triggerClassName)}
         style={{ padding: "8px 10px" }}
         aria-haspopup="true"
         aria-expanded={open}

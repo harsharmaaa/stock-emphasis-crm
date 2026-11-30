@@ -1,22 +1,32 @@
 "use client";
 
-import { useState, useRef, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { EmployeeNav } from "./employee-nav";
-import { SignOutButton } from "@/src/components/shared/sign-out-button";
 import {
   Menu,
   Boxes,
   Search,
+  Sun,
+  Moon,
+  LogOut,
+  Loader2,
   ChevronDown,
   UserPlus,
+  Smile,
   EyeOff,
   Eye,
   CalendarClock,
   ScrollText,
   Contact,
+  History,
+  CheckSquare,
+  Layers,
+  User,
 } from "lucide-react";
+import { Badge } from "@/src/components/ui/Badge";
 import {
   EmployeeCallbackProvider,
   EmployeeCallbackBell,
@@ -25,7 +35,35 @@ import {
 interface EmployeeShellProps {
   employeeName: string;
   employeeEmail: string;
+  employeeRole?: string;
   children: React.ReactNode;
+}
+
+// External store for theme management to prevent hydration mismatches and cascading re-renders
+const themeListeners = new Set<() => void>();
+
+function subscribeTheme(callback: () => void) {
+  themeListeners.add(callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    themeListeners.delete(callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getThemeSnapshot(): "dark" | "light" {
+  if (typeof window === "undefined") return "dark";
+  try {
+    const stored = localStorage.getItem("theme");
+    if (stored === "light" || stored === "dark") return stored;
+    return "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+function getServerThemeSnapshot(): "dark" | "light" {
+  return "dark";
 }
 
 function EmployeeSearchInput() {
@@ -66,9 +104,9 @@ function EmployeeSearchInput() {
 
   return (
     <form onSubmit={handleHeaderSearchSubmit} className="relative shrink-0">
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100/70 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 focus-within:border-cyan-500 focus-within:ring-1 focus-within:ring-cyan-500 w-36 sm:w-52 text-xs transition-all shadow-xs">
+      <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100/70 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 focus-within:border-[#4F6DF5] focus-within:ring-1 focus-within:ring-[#4F6DF5] w-28 sm:w-36 md:w-40 lg:w-48 xl:w-56 focus-within:w-36 sm:focus-within:w-48 md:focus-within:w-56 lg:focus-within:w-64 text-xs transition-all duration-200 shadow-xs">
         <button type="submit" className="focus:outline-none cursor-pointer" aria-label="Submit search">
-          <Search className="size-3.5 text-slate-400 hover:text-cyan-500 transition-colors shrink-0" />
+          <Search className="size-3.5 text-slate-400 hover:text-[#4F6DF5] transition-colors shrink-0" />
         </button>
         <input
           ref={headerSearchInputRef}
@@ -78,7 +116,7 @@ function EmployeeSearchInput() {
           placeholder="Search leads..."
           className="w-full bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
         />
-        <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded">
+        <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
           ⌘K
         </kbd>
       </div>
@@ -89,13 +127,83 @@ function EmployeeSearchInput() {
 export function EmployeeShell({
   employeeName,
   employeeEmail,
+  employeeRole = "EMPLOYEE",
   children,
 }: EmployeeShellProps) {
   const pathname = usePathname();
+
+  // Mobile drawer state
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Leads mega menu hover state
+  // Desktop sidebar independent states: pinned vs hover expansion
+  const [isPinned, setIsPinned] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Desktop effective collapsed state: true only when neither pinned nor hovered
+  const isDesktopCollapsed = !isPinned && !isHovered;
+
+  const sidebarRef = useRef<HTMLElement | null>(null);
+  const hamburgerRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleSidebarMouseEnter = () => {
+    if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+      if (hoverTimeoutRef.current) {
+        clearTimeout(hoverTimeoutRef.current);
+        hoverTimeoutRef.current = null;
+      }
+      if (!isPinned) {
+        setIsHovered(true);
+      }
+    }
+  };
+
+  const handleSidebarMouseLeave = () => {
+    if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+      if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+      if (!isPinned) {
+        hoverTimeoutRef.current = setTimeout(() => {
+          setIsHovered(false);
+        }, 300);
+      }
+    }
+  };
+
+  // Unified collapse/expand toggle for desktop controls
+  const handleToggleCollapse = () => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+    if (!isDesktopCollapsed) {
+      // Currently expanded (either explicitly pinned or temporarily hovered) -> collapse completely
+      setIsPinned(false);
+      setIsHovered(false);
+    } else {
+      // Currently collapsed -> expand and explicitly pin
+      setIsPinned(true);
+      setIsHovered(false);
+    }
+  };
+
+  const handleHamburgerClick = () => {
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setSidebarOpen((prev) => !prev);
+    } else {
+      handleToggleCollapse();
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    };
+  }, []);
+
+  // Leads mega menu accessibility state
   const [isLeadsMenuOpen, setIsLeadsMenuOpen] = useState(false);
+  const leadsContainerRef = useRef<HTMLDivElement>(null);
+  const leadsTriggerRef = useRef<HTMLAnchorElement>(null);
   const leadsMenuTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleLeadsMouseEnter = () => {
@@ -106,32 +214,196 @@ export function EmployeeShell({
   const handleLeadsMouseLeave = () => {
     leadsMenuTimeoutRef.current = setTimeout(() => {
       setIsLeadsMenuOpen(false);
-    }, 220);
+    }, 180);
+  };
+
+  const handleLeadsContainerBlur = (e: React.FocusEvent<HTMLDivElement>) => {
+    if (!leadsContainerRef.current?.contains(e.relatedTarget as Node)) {
+      setIsLeadsMenuOpen(false);
+    }
+  };
+
+  const handleLeadsTriggerKeyDown = (e: React.KeyboardEvent<HTMLAnchorElement>) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setIsLeadsMenuOpen(true);
+      setTimeout(() => {
+        const firstItem = leadsContainerRef.current?.querySelector<HTMLAnchorElement>('[role="menuitem"]');
+        firstItem?.focus();
+      }, 50);
+    } else if (e.key === "Escape") {
+      if (isLeadsMenuOpen) {
+        e.preventDefault();
+        setIsLeadsMenuOpen(false);
+        leadsTriggerRef.current?.focus();
+      }
+    }
+  };
+
+  const handleLeadsMenuItemKeyDown = (e: React.KeyboardEvent<HTMLAnchorElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      setIsLeadsMenuOpen(false);
+      leadsTriggerRef.current?.focus();
+    }
+  };
+
+  // Profile dropdown state
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  // Sign out states
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  // Safe external theme store
+  const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
+
+  // Synchronize document dark class with external theme store
+  useEffect(() => {
+    if (theme === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, [theme]);
+
+  // Theme toggle handler
+  const handleToggleTheme = () => {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    try {
+      localStorage.setItem("theme", nextTheme);
+    } catch {
+      // Ignore localStorage errors
+    }
+    themeListeners.forEach((listener) => listener());
+  };
+
+  // Global Escape key listener: closes dropdowns and cancels temporary hover expansion
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsProfileOpen(false);
+        setIsLeadsMenuOpen(false);
+        setSidebarOpen(false);
+        // Only unhover if not pinned (pinned sidebar requires explicit toggle)
+        if (!isPinned && isHovered) {
+          setIsHovered(false);
+          if (hoverTimeoutRef.current) {
+            clearTimeout(hoverTimeoutRef.current);
+            hoverTimeoutRef.current = null;
+          }
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isPinned, isHovered]);
+
+  // Click outside listener: closes dropdowns, preserves explicitly pinned sidebar
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (profileRef.current && !profileRef.current.contains(target)) {
+        setIsProfileOpen(false);
+      }
+      if (leadsContainerRef.current && !leadsContainerRef.current.contains(target)) {
+        setIsLeadsMenuOpen(false);
+      }
+      if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+        const isInsideSidebar = sidebarRef.current && sidebarRef.current.contains(target);
+        const isInsideHamburger = hamburgerRef.current && hamburgerRef.current.contains(target);
+        if (!isInsideSidebar && !isInsideHamburger) {
+          // A pinned sidebar must remain expanded when clicking the main content area!
+          // Only temporary hover expansion collapses when clicking outside:
+          if (!isPinned && isHovered) {
+            setIsHovered(false);
+            if (hoverTimeoutRef.current) {
+              clearTimeout(hoverTimeoutRef.current);
+              hoverTimeoutRef.current = null;
+            }
+          }
+        }
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isPinned, isHovered]);
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    setSignOutError(null);
+    try {
+      await signOut({ callbackUrl: "/login" });
+    } catch (err) {
+      console.error("Sign-out error:", err);
+      setIsSigningOut(false);
+      setSignOutError("Sign out failed. Please try again.");
+    }
   };
 
   return (
     <EmployeeCallbackProvider>
-      <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-100 flex relative">
+      <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-100 flex transition-colors duration-200 relative">
         {/* Sidebar Navigation */}
-        <EmployeeNav
-          isOpen={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-          employeeName={employeeName}
-          employeeEmail={employeeEmail}
-        />
+        <Suspense fallback={null}>
+          <EmployeeNav
+            asideRef={sidebarRef}
+            isOpen={sidebarOpen}
+            onClose={() => {
+              setSidebarOpen(false);
+              if (isHovered) {
+                setIsHovered(false);
+              }
+            }}
+            employeeName={employeeName}
+            employeeEmail={employeeEmail}
+            employeeRole={employeeRole}
+            isCollapsed={isDesktopCollapsed}
+            isPinned={isPinned}
+            onToggleCollapse={handleToggleCollapse}
+            onMouseEnter={handleSidebarMouseEnter}
+            onMouseLeave={handleSidebarMouseLeave}
+          />
+        </Suspense>
 
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Top Header Bar */}
-          <header className="sticky top-0 z-20 h-14 border-b border-slate-200/70 dark:border-white/[0.08] bg-white/70 dark:bg-[#090e1c]/75 backdrop-blur-xl px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4 transition-colors duration-200 shadow-xs">
+          <header className="sticky top-0 z-20 h-14 border-b border-slate-200/80 dark:border-white/[0.08] bg-white/75 dark:bg-[#090e1c]/80 backdrop-blur-xl px-2.5 sm:px-4 md:px-5 flex items-center justify-between gap-1.5 sm:gap-3 transition-colors duration-200 shadow-xs">
             {/* Left section: Hamburger, Search capsule, Leads dropdown */}
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              {/* Mobile Hamburger Menu Toggle */}
+            <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+              {/* Hamburger menu button (desktop & mobile) */}
               <button
-                onClick={() => setSidebarOpen(true)}
-                className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
-                aria-label="Open sidebar menu"
-                title="Open sidebar navigation"
+                ref={hamburgerRef}
+                onClick={handleHamburgerClick}
+                onMouseEnter={() => {
+                  if (typeof window !== "undefined" && window.innerWidth >= 1024 && !isPinned) {
+                    handleSidebarMouseEnter();
+                  }
+                }}
+                onMouseLeave={() => {
+                  if (typeof window !== "undefined" && window.innerWidth >= 1024 && !isPinned) {
+                    handleSidebarMouseLeave();
+                  }
+                }}
+                className="p-1.5 rounded-lg text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] cursor-pointer"
+                aria-label={
+                  sidebarOpen || !isDesktopCollapsed
+                    ? "Close sidebar navigation"
+                    : "Open sidebar navigation"
+                }
+                aria-expanded={sidebarOpen || !isDesktopCollapsed}
+                title={
+                  isPinned
+                    ? "Unpin sidebar navigation"
+                    : !isDesktopCollapsed
+                    ? "Collapse sidebar navigation"
+                    : "Expand and pin sidebar navigation"
+                }
               >
                 <Menu className="size-4.5" />
               </button>
@@ -141,223 +413,366 @@ export function EmployeeShell({
                 <EmployeeSearchInput />
               </Suspense>
 
-              {/* Leads Dropdown Button + Hover Mega Menu */}
+              {/* Leads Dropdown Button + Hover Mega Menu (with Keyboard Focus & Accessible Toggle) */}
               <div
-                className="relative"
+                ref={leadsContainerRef}
+                className="relative hidden sm:block"
                 onMouseEnter={handleLeadsMouseEnter}
                 onMouseLeave={handleLeadsMouseLeave}
+                onBlur={handleLeadsContainerBlur}
               >
-                <Link
-                  href="/employee/leads"
-                  prefetch={true}
-                  onClick={() => {
-                    if (leadsMenuTimeoutRef.current) clearTimeout(leadsMenuTimeoutRef.current);
-                    setIsLeadsMenuOpen(false);
-                  }}
-                  className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-2xs cursor-pointer ${
-                    pathname.startsWith("/employee/leads") || isLeadsMenuOpen
-                      ? "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-white/[0.06] border border-transparent"
-                  }`}
-                  aria-expanded={isLeadsMenuOpen}
-                  aria-haspopup="true"
-                  title="Click for Leads, Hover for options"
-                >
-                  <span>Leads</span>
-                  <ChevronDown
-                    className={`size-3 transition-transform duration-150 ${
-                      isLeadsMenuOpen ? "rotate-180" : ""
+                <div className="flex items-center rounded-lg border border-transparent focus-within:border-[#4F6DF5]/40 transition-colors">
+                  <Link
+                    ref={leadsTriggerRef}
+                    href="/employee/leads"
+                    prefetch={true}
+                    onClick={() => {
+                      if (leadsMenuTimeoutRef.current) clearTimeout(leadsMenuTimeoutRef.current);
+                      setIsLeadsMenuOpen(false);
+                    }}
+                    onKeyDown={handleLeadsTriggerKeyDown}
+                    className={`flex items-center gap-1 pl-2 sm:pl-2.5 pr-1 py-1.5 rounded-l-lg text-xs font-semibold transition-all shadow-2xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] ${
+                      pathname.startsWith("/employee/leads") || isLeadsMenuOpen
+                        ? "bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] font-semibold"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-white/[0.06]"
                     }`}
-                  />
-                </Link>
+                    aria-haspopup="true"
+                    aria-expanded={isLeadsMenuOpen}
+                    title="Leads — Click for Leads Desk, ArrowDown or click arrow for options"
+                  >
+                    <Smile className="size-3.5 shrink-0 text-[#4F6DF5] dark:text-[#60A5FA]" />
+                    <span className="hidden md:inline">Leads</span>
+                  </Link>
 
-                {/* Leads Hover Mega Dropdown Menu */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (leadsMenuTimeoutRef.current) clearTimeout(leadsMenuTimeoutRef.current);
+                      setIsLeadsMenuOpen((prev) => !prev);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        setIsLeadsMenuOpen(true);
+                        setTimeout(() => {
+                          const firstItem = leadsContainerRef.current?.querySelector<HTMLAnchorElement>('[role="menuitem"]');
+                          firstItem?.focus();
+                        }, 50);
+                      } else if (e.key === "Escape") {
+                        if (isLeadsMenuOpen) {
+                          e.preventDefault();
+                          setIsLeadsMenuOpen(false);
+                          leadsTriggerRef.current?.focus();
+                        }
+                      }
+                    }}
+                    aria-label={isLeadsMenuOpen ? "Close leads submenu" : "Open leads submenu"}
+                    aria-haspopup="true"
+                    aria-expanded={isLeadsMenuOpen}
+                    className={`p-1.5 rounded-r-lg text-xs transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] ${
+                      pathname.startsWith("/employee/leads") || isLeadsMenuOpen
+                        ? "bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA]"
+                        : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/[0.06]"
+                    }`}
+                  >
+                    <ChevronDown
+                      className={`size-3 transition-transform duration-150 ${
+                        isLeadsMenuOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Leads Mega Dropdown Menu */}
                 {isLeadsMenuOpen && (
                   <div
-                    className="absolute left-0 top-full pt-1.5 z-50 animate-in fade-in zoom-in-95 duration-150"
+                    role="menu"
+                    aria-label="Leads quick options"
+                    className="absolute left-0 top-full mt-1.5 w-[520px] sm:w-[560px] rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150"
                     onMouseEnter={handleLeadsMouseEnter}
                     onMouseLeave={handleLeadsMouseLeave}
                   >
-                    <div className="w-[520px] sm:w-[560px] rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4">
-                      <div className="grid grid-cols-2 gap-3">
-                        {/* Column 1 */}
-                        <div className="space-y-1">
-                          {/* Add Lead */}
-                          <Link
-                            href="/employee/leads/add"
-                            onClick={() => setIsLeadsMenuOpen(false)}
-                            className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer"
-                          >
-                            <div className="size-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                              <UserPlus className="size-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                                Add Lead
-                              </span>
-                              <span className="text-[10px] text-slate-400 block truncate">
-                                Register new prospective lead
-                              </span>
-                            </div>
-                          </Link>
+                    <div className="grid grid-cols-2 gap-3">
+                      {/* Column 1 */}
+                      <div className="space-y-1">
+                        {/* Add Lead */}
+                        <Link
+                          role="menuitem"
+                          href="/employee/leads/add"
+                          onClick={() => setIsLeadsMenuOpen(false)}
+                          onKeyDown={handleLeadsMenuItemKeyDown}
+                          className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]"
+                        >
+                          <div className="size-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] group-hover:bg-[#4F6DF5]/10 dark:group-hover:bg-[#4F6DF5]/15 transition-colors shrink-0">
+                            <UserPlus className="size-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
+                              Add Lead
+                            </span>
+                            <span className="text-[10px] text-slate-400 block truncate">
+                              Register new prospective lead
+                            </span>
+                          </div>
+                        </Link>
 
-                          {/* Unread Leads */}
-                          <Link
-                            href="/employee/leads?status=UNREAD"
-                            onClick={() => setIsLeadsMenuOpen(false)}
-                            className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer"
-                          >
-                            <div className="size-8 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                              <EyeOff className="size-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                                Unread Leads
-                              </span>
-                              <span className="text-[10px] text-slate-400 block truncate">
-                                Fresh unworked prospects
-                              </span>
-                            </div>
-                          </Link>
+                        {/* Unread Leads */}
+                        <Link
+                          role="menuitem"
+                          href="/employee/leads?status=UNREAD"
+                          onClick={() => setIsLeadsMenuOpen(false)}
+                          onKeyDown={handleLeadsMenuItemKeyDown}
+                          className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]"
+                        >
+                          <div className="size-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] group-hover:bg-[#4F6DF5]/10 dark:group-hover:bg-[#4F6DF5]/15 transition-colors shrink-0">
+                            <EyeOff className="size-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
+                              Unread Leads
+                            </span>
+                            <span className="text-[10px] text-slate-400 block truncate">
+                              Fresh unallocated inquiries
+                            </span>
+                          </div>
+                        </Link>
 
-                          {/* Read Leads */}
-                          <Link
-                            href="/employee/leads?status=READ"
-                            onClick={() => setIsLeadsMenuOpen(false)}
-                            className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer"
-                          >
-                            <div className="size-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                              <Eye className="size-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                                Read Leads
-                              </span>
-                              <span className="text-[10px] text-slate-400 block truncate">
-                                Contacted and reviewed prospects
-                              </span>
-                            </div>
-                          </Link>
-                        </div>
+                        {/* Read Leads */}
+                        <Link
+                          role="menuitem"
+                          href="/employee/leads?status=READ"
+                          onClick={() => setIsLeadsMenuOpen(false)}
+                          onKeyDown={handleLeadsMenuItemKeyDown}
+                          className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]"
+                        >
+                          <div className="size-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] group-hover:bg-[#4F6DF5]/10 dark:group-hover:bg-[#4F6DF5]/15 transition-colors shrink-0">
+                            <Eye className="size-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
+                              Read Leads
+                            </span>
+                            <span className="text-[10px] text-slate-400 block truncate">
+                              Reviewed prospect records
+                            </span>
+                          </div>
+                        </Link>
+                      </div>
 
-                        {/* Column 2 */}
-                        <div className="space-y-1">
-                          {/* Followups */}
-                          <Link
-                            href="/employee/leads?status=FOLLOW_UP"
-                            onClick={() => setIsLeadsMenuOpen(false)}
-                            className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer"
-                          >
-                            <div className="size-8 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                              <CalendarClock className="size-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                                Followups
-                              </span>
-                              <span className="text-[10px] text-slate-400 block truncate">
-                                Scheduled client callbacks
-                              </span>
-                            </div>
-                          </Link>
+                      {/* Column 2 */}
+                      <div className="space-y-1">
+                        {/* Followups */}
+                        <Link
+                          role="menuitem"
+                          href="/employee/leads?status=FOLLOW_UP"
+                          onClick={() => setIsLeadsMenuOpen(false)}
+                          onKeyDown={handleLeadsMenuItemKeyDown}
+                          className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]"
+                        >
+                          <div className="size-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] group-hover:bg-[#4F6DF5]/10 dark:group-hover:bg-[#4F6DF5]/15 transition-colors shrink-0">
+                            <CalendarClock className="size-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
+                              Followups
+                            </span>
+                            <span className="text-[10px] text-slate-400 block truncate">
+                              Scheduled client callbacks
+                            </span>
+                          </div>
+                        </Link>
 
-                          {/* Trial */}
-                          <Link
-                            href="/employee/leads?status=TRIAL"
-                            onClick={() => setIsLeadsMenuOpen(false)}
-                            className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer"
-                          >
-                            <div className="size-8 rounded-lg bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                              <ScrollText className="size-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                                Trial
-                              </span>
-                              <span className="text-[10px] text-slate-400 block truncate">
-                                Active trial services
-                              </span>
-                            </div>
-                          </Link>
+                        {/* Trial */}
+                        <Link
+                          role="menuitem"
+                          href="/employee/leads?status=TRIAL"
+                          onClick={() => setIsLeadsMenuOpen(false)}
+                          onKeyDown={handleLeadsMenuItemKeyDown}
+                          className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]"
+                        >
+                          <div className="size-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] group-hover:bg-[#4F6DF5]/10 dark:group-hover:bg-[#4F6DF5]/15 transition-colors shrink-0">
+                            <ScrollText className="size-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
+                              Trial
+                            </span>
+                            <span className="text-[10px] text-slate-400 block truncate">
+                              Active free trial services
+                            </span>
+                          </div>
+                        </Link>
 
-                          {/* Clients */}
-                          <Link
-                            href="/employee/leads?status=CLIENT"
-                            onClick={() => setIsLeadsMenuOpen(false)}
-                            className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer"
-                          >
-                            <div className="size-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                              <Contact className="size-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                                Clients
-                              </span>
-                              <span className="text-[10px] text-slate-400 block truncate">
-                                Converted paid customers
-                              </span>
-                            </div>
-                          </Link>
-                        </div>
+                        {/* Clients */}
+                        <Link
+                          role="menuitem"
+                          href="/employee/leads?status=CLIENT"
+                          onClick={() => setIsLeadsMenuOpen(false)}
+                          onKeyDown={handleLeadsMenuItemKeyDown}
+                          className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]"
+                        >
+                          <div className="size-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] group-hover:bg-[#4F6DF5]/10 dark:group-hover:bg-[#4F6DF5]/15 transition-colors shrink-0">
+                            <Contact className="size-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
+                              Clients
+                            </span>
+                            <span className="text-[10px] text-slate-400 block truncate">
+                              Converted paid customers
+                            </span>
+                          </div>
+                        </Link>
                       </div>
                     </div>
                   </div>
                 )}
               </div>
-
-              {/* Chat (0) */}
-              <button
-                type="button"
-                className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                title="Chat channel"
-              >
-                <span>Chat</span>
-                <span className="px-1.5 py-0.2 rounded-full bg-orange-500 text-white text-[10px] font-bold leading-tight">
-                  0
-                </span>
-              </button>
-
-              {/* Email (0) */}
-              <button
-                type="button"
-                className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                title="Email updates"
-              >
-                <span>Email</span>
-                <span className="px-1.5 py-0.2 rounded-full bg-orange-500 text-white text-[10px] font-bold leading-tight">
-                  0
-                </span>
-              </button>
-
-              {/* Tips (31) */}
-              <button
-                type="button"
-                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                title="Advisory tips"
-              >
-                <span>Tips</span>
-                <span className="px-1.5 py-0.2 rounded-full bg-orange-500 text-white text-[10px] font-bold leading-tight">
-                  31
-                </span>
-              </button>
             </div>
 
-            {/* Right Header: Reminder Bell, Employee Pill & SignOut */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              {/* Callback Reminders Bell */}
+            {/* Right Header: Callback Reminders Bell, Theme toggle, Employee profile capsule */}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              {/* Callback Reminders Bell (preserves audio & snooze logic) */}
               <EmployeeCallbackBell />
 
-              <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-700 dark:text-cyan-300 text-xs font-medium">
-                <Boxes className="size-3.5 text-cyan-600 dark:text-cyan-400" />
-                <span>Staff: {employeeName}</span>
-              </div>
+              {/* Theme Toggle (Sun/Moon) */}
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] cursor-pointer"
+                aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+                title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+              >
+                {theme === "light" ? (
+                  <Moon className="size-4.5 text-slate-600" />
+                ) : (
+                  <Sun className="size-4.5 text-amber-400" />
+                )}
+              </button>
 
-              <SignOutButton className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl transition-all shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500" />
+              {/* Employee Profile Dropdown */}
+              <div className="relative" ref={profileRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsProfileOpen((prev) => !prev)}
+                  className={`flex items-center gap-1.5 sm:gap-2 p-1 sm:px-2 sm:py-1 rounded-xl border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] cursor-pointer ${
+                    isProfileOpen
+                      ? "bg-[#4F6DF5]/12 border-[#4F6DF5]/30 text-[#4F6DF5] dark:text-[#60A5FA]"
+                      : "bg-white/70 dark:bg-white/[0.05] border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15]"
+                  }`}
+                  aria-label="Staff profile menu"
+                  aria-expanded={isProfileOpen}
+                  aria-haspopup="true"
+                >
+                  <div className="flex items-center justify-center size-7 rounded-lg bg-gradient-to-br from-[#4F6DF5] to-[#60A5FA] text-white font-bold text-xs shadow-xs shrink-0">
+                    {employeeName.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="hidden xl:flex flex-col text-left">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 max-w-[110px] truncate leading-tight">
+                      {employeeName}
+                    </span>
+                    <span className="text-[10px] font-mono text-[#4F6DF5] dark:text-[#60A5FA] leading-tight">
+                      {employeeRole}
+                    </span>
+                  </div>
+                  <ChevronDown className="size-3.5 text-slate-600 dark:text-slate-300 shrink-0" />
+                </button>
+
+                {/* Profile Dropdown Menu */}
+                {isProfileOpen && (
+                  <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-3 z-40 animate-in fade-in zoom-in-95 duration-150">
+                    {/* Authenticated Identity Details */}
+                    <div className="p-2.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          {employeeName}
+                        </span>
+                        <Badge tone="info">
+                          <User className="size-2.5 mr-1 inline" />
+                          {employeeRole}
+                        </Badge>
+                      </div>
+                      <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                        {employeeEmail}
+                      </p>
+                      <div className="pt-1 flex items-center gap-1.5 text-[10px] text-slate-400">
+                        <span className="size-1.5 rounded-full bg-emerald-500" />
+                        <span>Staff Operations</span>
+                      </div>
+                    </div>
+
+                    {/* Quick Navigation Links */}
+                    <div className="py-2 space-y-0.5">
+                      <Link
+                        href="/employee"
+                        onClick={() => setIsProfileOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                      >
+                        <Boxes className="size-4 text-slate-400" />
+                        <span>Staff Dashboard</span>
+                      </Link>
+                      <Link
+                        href="/employee/leads"
+                        onClick={() => setIsProfileOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                      >
+                        <Layers className="size-4 text-slate-400" />
+                        <span>My Assigned Leads</span>
+                      </Link>
+                      <Link
+                        href="/employee/tasks"
+                        onClick={() => setIsProfileOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                      >
+                        <CheckSquare className="size-4 text-slate-400" />
+                        <span>Action Checklist</span>
+                      </Link>
+                      <Link
+                        href="/employee/activity"
+                        onClick={() => setIsProfileOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                      >
+                        <History className="size-4 text-slate-400" />
+                        <span>Activity History</span>
+                      </Link>
+                    </div>
+
+                    {/* Sign Out Action with Safe Error Handling & Retries */}
+                    <div className="pt-2 border-t border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
+                      {signOutError && (
+                        <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-[11px] font-medium text-center">
+                          {signOutError}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        disabled={isSigningOut}
+                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-transparent hover:border-rose-200 dark:hover:border-rose-900/40 transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        {isSigningOut ? (
+                          <>
+                            <Loader2 className="size-3.5 animate-spin" />
+                            <span>Signing out...</span>
+                          </>
+                        ) : (
+                          <>
+                            <LogOut className="size-3.5" />
+                            <span>Sign Out</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 
           {/* Page Content Body */}
-          <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto min-w-0">
             {children}
           </main>
         </div>

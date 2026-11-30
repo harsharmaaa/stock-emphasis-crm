@@ -408,7 +408,7 @@ export function AdminNav({
           {/* Mobile close button */}
           <button
             onClick={onClose}
-            className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="lg:hidden p-1.5 rounded-lg text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             aria-label="Close navigation"
           >
             <X className="size-5" />
@@ -449,18 +449,18 @@ export function AdminNav({
                       <button
                         type="button"
                         onClick={() => toggleGroupCollapse(group.id)}
-                        className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 transition-colors focus:outline-none"
+                        className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors focus:outline-none"
                         aria-expanded={!isGroupCollapsed}
                       >
                         <span>{group.title}</span>
                         {isGroupCollapsed ? (
-                          <ChevronRight className="size-3 text-slate-400" />
+                          <ChevronRight className="size-3 text-slate-600 dark:text-slate-300" />
                         ) : (
-                          <ChevronDown className="size-3 text-slate-400" />
+                          <ChevronDown className="size-3 text-slate-600 dark:text-slate-300" />
                         )}
                       </button>
                     ) : (
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         {group.title}
                       </div>
                     )}
@@ -487,21 +487,18 @@ export function AdminNav({
                                   [item.title]: !isExpanded,
                                 }));
                               }}
-                              className={`w-full group relative flex items-center ${
-                                collapsed ? "justify-center px-2 py-2.5" : "justify-between px-3.5 py-2.5"
-                              } rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                                isChildActive
+                              className={`w-full group relative flex items-center ${collapsed ? "justify-center px-2 py-2.5" : "justify-between px-3.5 py-2.5"
+                                } rounded-xl text-xs font-medium transition-all cursor-pointer ${isChildActive
                                   ? "bg-[#4F6DF5]/12 dark:bg-[#4F6DF5]/20 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/30 font-semibold"
                                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/70 dark:hover:bg-white/[0.06] border border-transparent"
-                              }`}
+                                }`}
                             >
                               <div className="flex items-center gap-3 min-w-0">
                                 <IconComponent
-                                  className={`size-4.5 shrink-0 transition-colors ${
-                                    isChildActive
-                                      ? "text-[#4F6DF5] dark:text-[#60A5FA]"
-                                      : "text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200"
-                                  }`}
+                                  className={`size-4.5 shrink-0 transition-colors ${isChildActive
+                                    ? "text-[#4F6DF5] dark:text-[#60A5FA]"
+                                    : "text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200"
+                                    }`}
                                 />
                                 {!collapsed && <span className="truncate">{item.title}</span>}
                               </div>
@@ -514,9 +511,8 @@ export function AdminNav({
                                     </span>
                                   )}
                                   <ChevronDown
-                                    className={`size-3 text-slate-400 transition-transform duration-150 ${
-                                      isExpanded ? "rotate-180" : ""
-                                    }`}
+                                    className={`size-3 text-slate-400 transition-transform duration-150 ${isExpanded ? "rotate-180" : ""
+                                      }`}
                                   />
                                 </div>
                               )}
@@ -535,11 +531,10 @@ export function AdminNav({
                                         key={child.href}
                                         href={child.href}
                                         onClick={onClose}
-                                        className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${
-                                          childActive
-                                            ? "bg-[#4F6DF5]/15 text-[#4F6DF5] dark:text-[#60A5FA] font-bold border border-[#4F6DF5]/30"
-                                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/60 dark:hover:bg-white/[0.04]"
-                                        }`}
+                                        className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${childActive
+                                          ? "bg-[#4F6DF5]/15 text-[#4F6DF5] dark:text-[#60A5FA] font-bold border border-[#4F6DF5]/30"
+                                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/60 dark:hover:bg-white/[0.04]"
+                                          }`}
                                       >
                                         <div className="flex items-center gap-2.5 truncate">
                                           <ChildIcon className="size-3.5 text-slate-400" />
@@ -599,21 +594,18 @@ export function AdminNav({
                             prefetch={true}
                             onClick={onClose}
                             title={collapsed ? item.title : undefined}
-                            className={`group relative flex items-center ${
-                              collapsed ? "justify-center px-2 py-2.5" : "justify-between px-3.5 py-2.5"
-                            } rounded-xl text-xs font-medium transition-all ${
-                              active
+                            className={`group relative flex items-center ${collapsed ? "justify-center px-2 py-2.5" : "justify-between px-3.5 py-2.5"
+                              } rounded-xl text-xs font-medium transition-all ${active
                                 ? "bg-[#4F6DF5]/12 dark:bg-[#4F6DF5]/20 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/30 dark:border-[#4F6DF5]/40 font-semibold shadow-2xs"
                                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/70 dark:hover:bg-white/[0.06] border border-transparent"
-                            }`}
+                              }`}
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <IconComponent
-                                className={`size-4.5 shrink-0 transition-colors ${
-                                  active
-                                    ? "text-[#4F6DF5] dark:text-[#60A5FA]"
-                                    : "text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200"
-                                }`}
+                                className={`size-4.5 shrink-0 transition-colors ${active
+                                  ? "text-[#4F6DF5] dark:text-[#60A5FA]"
+                                  : "text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200"
+                                  }`}
                               />
                               {!collapsed && <span className="truncate">{item.title}</span>}
                             </div>
@@ -632,9 +624,8 @@ export function AdminNav({
                           type="button"
                           onClick={() => setActiveNotice(item.tooltip || `${item.title} is scheduled for Phase 2 development.`)}
                           title={collapsed ? `${item.title} (Upcoming)` : item.tooltip}
-                          className={`w-full group relative flex items-center ${
-                            collapsed ? "justify-center px-2 py-2.5" : "justify-between px-3.5 py-2"
-                          } rounded-xl text-xs font-medium text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-all border border-transparent cursor-pointer`}
+                          className={`w-full group relative flex items-center ${collapsed ? "justify-center px-2 py-2.5" : "justify-between px-3.5 py-2"
+                            } rounded-xl text-xs font-medium text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-all border border-transparent cursor-pointer`}
                           aria-disabled="true"
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -662,9 +653,8 @@ export function AdminNav({
       <div className="p-3 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] space-y-2">
         {/* Identity preview */}
         <div
-          className={`flex items-center ${
-            collapsed ? "justify-center p-2" : "gap-3 p-2.5"
-          } rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] shadow-2xs`}
+          className={`flex items-center ${collapsed ? "justify-center p-2" : "gap-3 p-2.5"
+            } rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] shadow-2xs`}
         >
           <div className="flex items-center justify-center size-8 rounded-lg bg-[#4F6DF5]/15 text-[#4F6DF5] dark:text-[#60A5FA] font-bold text-xs border border-[#4F6DF5]/25 shrink-0">
             {adminName.slice(0, 2).toUpperCase()}
@@ -717,9 +707,8 @@ export function AdminNav({
         ref={asideRef}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
-        className={`hidden lg:block shrink-0 h-screen sticky top-0 z-30 transition-all duration-200 ${
-          isCollapsed ? "w-20" : "w-64"
-        }`}
+        className={`hidden lg:block shrink-0 h-screen sticky top-0 z-30 transition-all duration-200 ${isCollapsed ? "w-20" : "w-64"
+          }`}
       >
         {renderNavContent(isCollapsed)}
       </aside>
