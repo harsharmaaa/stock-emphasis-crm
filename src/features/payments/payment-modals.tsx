@@ -7,7 +7,6 @@ import {
   Trash2,
   Loader2,
   CreditCard,
-  Receipt,
   AlertCircle,
 } from "lucide-react";
 import { useToast } from "@/src/components/ui/Toast";
@@ -777,57 +776,56 @@ export function ViewPaymentModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150 overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-4xl rounded-2xl bg-white dark:bg-[#0c1220] border border-slate-200/90 dark:border-white/[0.1] shadow-2xl p-5 sm:p-6 transition-all my-8 animate-in zoom-in-95 duration-200">
-        {/* Header (Matching Image 2: "Payment Raised") */}
-        <div className="flex items-start justify-between pb-4 border-b border-slate-200/80 dark:border-white/[0.08]">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center size-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20">
-              <Receipt className="size-5" />
-            </div>
-            <div>
-              <h3
-                id={titleId}
-                className="text-base sm:text-lg font-bold text-slate-900 dark:text-white"
-              >
-                Payment Raised
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Client: <span className="font-semibold text-slate-700 dark:text-slate-200">{lead.name}</span>{" "}
-                ({lead.mobile})
-              </p>
-            </div>
+      <div className="relative w-full max-w-4xl rounded-2xl bg-white dark:bg-[#0c1220] border border-slate-200 dark:border-white/[0.1] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[85vh]">
+        {/* Header (Matching Reference Screenshot: "Payment Raised") */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02]">
+          <div>
+            <h2
+              id={titleId}
+              className="text-base sm:text-lg font-bold text-slate-800 dark:text-white"
+            >
+              Payment Raised
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Client: <span className="font-semibold text-slate-700 dark:text-slate-200">{lead.name}</span>{" "}
+              ({lead.mobile})
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="size-5" />
           </button>
         </div>
 
-        {error && (
-          <div className="mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
-            <AlertCircle className="size-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+        {/* Content Area */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+          {error && (
+            <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 text-xs text-rose-600 dark:text-rose-400 flex items-center gap-2">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
 
-        {isLoading ? (
-          <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-400">
-            <Loader2 className="size-8 animate-spin text-blue-500" />
-            <span className="text-xs font-medium">Loading payment records...</span>
-          </div>
-        ) : (
-          <div className="mt-5 space-y-4">
-            {/* Table (Matching Image 2 columns: #, Raised By, Payment, Mode, Status, Invoice, Description, Date) */}
-            <div className="border border-slate-200/90 dark:border-white/[0.08] rounded-2xl overflow-hidden shadow-xs">
+          {isLoading ? (
+            <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-400">
+              <Loader2 className="size-7 animate-spin text-cyan-500" />
+              <span className="text-xs font-medium">Loading payment records...</span>
+            </div>
+          ) : payments.length === 0 ? (
+            <div className="py-16 text-center text-slate-400 dark:text-slate-500 text-xs font-medium">
+              No payment records found for this client.
+            </div>
+          ) : (
+            <div className="border border-slate-200/90 dark:border-white/[0.08] rounded-xl overflow-hidden shadow-xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
@@ -843,88 +841,79 @@ export function ViewPaymentModal({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
-                    {payments.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="py-10 text-center text-slate-400">
-                          No payment records found for this client.
+                    {payments.map((p, idx) => (
+                      <tr
+                        key={p.id}
+                        className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors text-slate-700 dark:text-slate-300"
+                      >
+                        <td className="py-3 px-3 font-mono font-medium text-slate-500">{idx + 1}</td>
+                        <td className="py-3 px-3 font-medium text-slate-900 dark:text-white">
+                          {p.raisedByName}
                         </td>
-                      </tr>
-                    ) : (
-                      payments.map((p, idx) => (
-                        <tr
-                          key={p.id}
-                          className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors text-slate-700 dark:text-slate-300"
-                        >
-                          <td className="py-3 px-3 font-mono font-medium">{idx + 1}</td>
-                          <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
-                            {p.raisedByName}
-                          </td>
-                          <td className="py-3 px-3 font-mono font-semibold text-slate-900 dark:text-white">
-                            ₹{p.amount.toLocaleString("en-IN")}
-                          </td>
-                          <td className="py-3 px-3 uppercase text-[11px] font-medium text-slate-600 dark:text-slate-400">
-                            {p.modeName}
-                          </td>
-                          <td className="py-3 px-3">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide uppercase ${p.status === "Approved"
-                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                        <td className="py-3 px-3 font-mono font-medium text-slate-900 dark:text-white">
+                          {p.amount.toLocaleString("en-IN")}
+                        </td>
+                        <td className="py-3 px-3 uppercase text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                          {p.modeName}
+                        </td>
+                        <td className="py-3 px-3">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold text-white shadow-2xs ${
+                              p.status === "Approved"
+                                ? "bg-[#00bfa5]"
                                 : p.status === "Rejected"
-                                  ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
-                                  : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-                                }`}
-                            >
-                              {p.status}
+                                  ? "bg-[#ff7043]"
+                                  : "bg-amber-500"
+                            }`}
+                          >
+                            {p.status === "Rejected" ? "Denied" : p.status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3">
+                          {p.invoiceNumber ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#29b6f6] dark:bg-[#0284c7] text-white shadow-2xs font-mono">
+                              {p.invoiceNumber}
                             </span>
-                          </td>
-                          <td className="py-3 px-3">
-                            {p.invoiceNumber ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
-                                {p.invoiceNumber}
-                              </span>
-                            ) : (
-                              <span className="text-slate-400 font-mono text-[11px]">—</span>
-                            )}
-                          </td>
-                          <td className="py-3 px-3 max-w-[200px] truncate text-[11px] text-slate-600 dark:text-slate-400" title={p.description || ""}>
-                            {p.description || "—"}
-                          </td>
-                          <td className="py-3 px-3 whitespace-nowrap text-[11px] text-slate-600 dark:text-slate-400 font-medium">
-                            {p.date}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                  {payments.length > 0 && (
-                    <tfoot>
-                      <tr className="border-t-2 border-slate-200 dark:border-white/[0.1] bg-slate-50/80 dark:bg-white/[0.02] font-bold text-slate-900 dark:text-white">
-                        <td colSpan={2} className="py-2.5 px-3">
-                          Total
+                          ) : (
+                            <span className="text-slate-400 font-mono text-[11px]">—</span>
+                          )}
                         </td>
-                        <td className="py-2.5 px-3 font-mono text-emerald-600 dark:text-emerald-400">
-                          ₹{totalAmount.toLocaleString("en-IN")}
+                        <td className="py-3 px-3 max-w-[200px] truncate text-[11px] text-slate-600 dark:text-slate-400" title={p.description || ""}>
+                          {p.description || "—"}
                         </td>
-                        <td colSpan={5} className="py-2.5 px-3" />
+                        <td className="py-3 px-3 whitespace-nowrap text-[11px] text-slate-600 dark:text-slate-400 font-medium">
+                          {p.date}
+                        </td>
                       </tr>
-                    </tfoot>
-                  )}
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t-2 border-slate-200 dark:border-white/[0.1] bg-slate-50/80 dark:bg-white/[0.02] font-bold text-slate-900 dark:text-white">
+                      <td colSpan={2} className="py-3 px-3 font-semibold">
+                        Total
+                      </td>
+                      <td className="py-3 px-3 font-mono font-bold text-slate-900 dark:text-white">
+                        {totalAmount.toLocaleString("en-IN")}
+                      </td>
+                      <td colSpan={5} className="py-3 px-3" />
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
             </div>
+          )}
+        </div>
 
-            {/* Close Button */}
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-6 py-2.5 rounded-xl text-xs font-semibold text-white bg-rose-500 hover:bg-rose-600 transition-colors cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Footer with Close Button */}
+        <div className="flex items-center justify-end px-6 py-3.5 border-t border-slate-100 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center justify-center px-6 py-2 rounded-lg text-xs font-bold text-white bg-[#ff7043] hover:bg-[#f4511e] active:scale-[0.98] transition-all cursor-pointer shadow-md shadow-orange-500/20"
+          >
+            Close
+          </button>
+        </div>
       </div>
     </div>
   );

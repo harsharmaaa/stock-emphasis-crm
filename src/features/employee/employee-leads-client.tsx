@@ -27,6 +27,7 @@ import {
   AddPaymentModal,
   ViewPaymentModal,
 } from "@/src/features/payments/payment-modals";
+import { ViewLeadInvoicesModal } from "@/src/features/invoices/lead-invoices-modal";
 import {
   LeadCountModal,
   type LeadCountFilterApplyPayload,
@@ -221,6 +222,7 @@ export function EmployeeLeadsClient({
   const [viewTrialModalLead, setViewTrialModalLead] = useState<EmployeeLeadItem | null>(null);
   const [addPaymentModalLead, setAddPaymentModalLead] = useState<EmployeeLeadItem | null>(null);
   const [viewPaymentModalLead, setViewPaymentModalLead] = useState<EmployeeLeadItem | null>(null);
+  const [viewInvoiceModalLead, setViewInvoiceModalLead] = useState<EmployeeLeadItem | null>(null);
   const [editDrawerLeadId, setEditDrawerLeadId] = useState<string | null>(null);
   const [confirmDisposeLead, setConfirmDisposeLead] = useState<EmployeeLeadItem | null>(null);
   const [disposeReason, setDisposeReason] = useState<string>("");
@@ -1295,10 +1297,19 @@ export function EmployeeLeadsClient({
                             </div>
                           </div>
 
-                          {/* Invoice Row (Phase 2 placeholder) */}
-                          <div className="flex items-center justify-between px-2 py-1.5 rounded-lg text-xs opacity-60">
-                            <span className="font-medium text-slate-500">Invoice</span>
-                            <span className="text-[10px] text-slate-400 italic">Phase 2</span>
+                          {/* Invoice Row */}
+                          <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-white/[0.05] transition-colors text-xs">
+                            <span className="font-semibold text-slate-800 dark:text-white">Invoice</span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setViewInvoiceModalLead(lead)}
+                                title="View Invoices"
+                                className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                              >
+                                <Eye className="size-3.5" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -1490,6 +1501,7 @@ export function EmployeeLeadsClient({
         onOpenViewTrialModal={(lead) => setViewTrialModalLead(lead)}
         onOpenAddPaymentModal={(lead) => setAddPaymentModalLead(lead)}
         onOpenViewPaymentModal={(lead) => setViewPaymentModalLead(lead)}
+        onOpenViewInvoiceModal={(lead) => setViewInvoiceModalLead(lead)}
       />
 
       {/* 3. Call Update / Disposition Modal */}
@@ -1562,6 +1574,13 @@ export function EmployeeLeadsClient({
         isOpen={Boolean(viewPaymentModalLead)}
         onClose={() => setViewPaymentModalLead(null)}
         lead={viewPaymentModalLead}
+      />
+
+      {/* 5g. View Lead Invoices Modal */}
+      <ViewLeadInvoicesModal
+        isOpen={Boolean(viewInvoiceModalLead)}
+        onClose={() => setViewInvoiceModalLead(null)}
+        lead={viewInvoiceModalLead}
       />
 
       {/* 6. Confirm Dispose Dialog */}

@@ -36,6 +36,7 @@ import {
   AddPaymentModal,
   ViewPaymentModal,
 } from "@/src/features/payments/payment-modals";
+import { ViewLeadInvoicesModal } from "@/src/features/invoices/lead-invoices-modal";
 import { Button } from "@/src/components/ui/Button";
 import { Badge } from "@/src/components/ui/Badge";
 import { Field, Input, Select, Textarea } from "@/src/components/ui/Field";
@@ -57,6 +58,7 @@ interface EmployeeLeadDrawerProps {
   onOpenViewTrialModal?: (lead: EmployeeLeadItem) => void;
   onOpenAddPaymentModal?: (lead: EmployeeLeadItem) => void;
   onOpenViewPaymentModal?: (lead: EmployeeLeadItem) => void;
+  onOpenViewInvoiceModal?: (lead: EmployeeLeadItem) => void;
 }
 
 export function EmployeeLeadDrawer({
@@ -105,6 +107,7 @@ function EmployeeLeadDrawerContent({
   onOpenViewTrialModal,
   onOpenAddPaymentModal,
   onOpenViewPaymentModal,
+  onOpenViewInvoiceModal,
 }: {
   leadId: string;
   onClose: () => void;
@@ -117,6 +120,7 @@ function EmployeeLeadDrawerContent({
   onOpenViewTrialModal?: (lead: EmployeeLeadItem) => void;
   onOpenAddPaymentModal?: (lead: EmployeeLeadItem) => void;
   onOpenViewPaymentModal?: (lead: EmployeeLeadItem) => void;
+  onOpenViewInvoiceModal?: (lead: EmployeeLeadItem) => void;
 }) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("investment");
   const [lead, setLead] = useState<EmployeeLeadItem | null>(null);
@@ -129,6 +133,7 @@ function EmployeeLeadDrawerContent({
   const [isViewTrialModalOpen, setIsViewTrialModalOpen] = useState(false);
   const [isAddPaymentModalOpen, setIsAddPaymentModalOpen] = useState(false);
   const [isViewPaymentModalOpen, setIsViewPaymentModalOpen] = useState(false);
+  const [isViewInvoiceModalOpen, setIsViewInvoiceModalOpen] = useState(false);
   const { success: toastSuccess, error: toastError } = useToast();
 
   // Form states across tabs
@@ -508,15 +513,22 @@ function EmployeeLeadDrawerContent({
 
               {isInvoiceMenuOpen && (
                 <div
-                  className="absolute left-0 top-full mt-1.5 w-52 rounded-xl bg-white dark:bg-[#0c1220] border border-slate-200 dark:border-white/[0.1] shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute left-0 top-full mt-1.5 w-44 rounded-xl bg-white dark:bg-[#0c1220] border border-slate-200 dark:border-white/[0.1] shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1"
                   onClick={() => setIsInvoiceMenuOpen(false)}
                 >
-                  <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                    Invoicing Engine
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">
-                    GST invoicing and proforma generation scheduled for Phase 2.
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (lead) {
+                        if (onOpenViewInvoiceModal) onOpenViewInvoiceModal(lead);
+                        else setIsViewInvoiceModalOpen(true);
+                      }
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left cursor-pointer"
+                  >
+                    <Eye className="size-3.5" />
+                    <span>View Invoice</span>
+                  </button>
                 </div>
               )}
             </div>
@@ -1043,6 +1055,11 @@ function EmployeeLeadDrawerContent({
           <ViewPaymentModal
             isOpen={isViewPaymentModalOpen}
             onClose={() => setIsViewPaymentModalOpen(false)}
+            lead={lead}
+          />
+          <ViewLeadInvoicesModal
+            isOpen={isViewInvoiceModalOpen}
+            onClose={() => setIsViewInvoiceModalOpen(false)}
             lead={lead}
           />
         </>

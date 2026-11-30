@@ -124,3 +124,48 @@ export interface GetInvoiceHistoryResult {
   approvedCount?: number;
   error?: string;
 }
+
+export interface LeadInvoiceItem {
+  id: string;
+  serialNo: string;
+  leadId: string;
+  productName: string;
+  planType: string;
+  packPrice: number;
+  discount: number;
+  paidAmount: number;
+  gstAmount: number;
+  txnCharge: number;
+  durationLabel: string;
+  startDate: string;
+  endDate: string;
+  invoiceDate: string;
+  status: string;
+  viewInvoiceData: {
+    id: string;
+    serialNo: string;
+    clientName: string;
+    clientMobile: string;
+    clientEmail: string | null;
+    pan: string | null;
+    dob?: string | null;
+    clientState?: string | null;
+    clientGstin?: string | null;
+    latestNote?: string | null;
+    productName: string;
+    planType: string;
+    durationLabel: string;
+    startDate?: string | null;
+    endDate?: string | null;
+    invoiceDate: string;
+    baseAmount: number;
+    gstAmount: number;
+    totalAmount: number;
+    status: string;
+    mailStatus?: string | null;
+    createdByName?: string;
+    assignedToName?: string | null;
+    teamName?: string | null;
+  };
+}
+

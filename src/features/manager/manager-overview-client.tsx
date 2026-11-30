@@ -24,12 +24,13 @@ import {
   Scale,
   DollarSign,
   RotateCcw,
+  ChevronDown,
 } from "lucide-react";
 import { Card } from "@/src/components/ui/Card";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import { LeaderboardCard } from "@/src/features/dashboard/leaderboard-card";
-import type { ManagerOverviewStep1Data } from "./types";
+import type { ManagerOverviewStep1Data, ManagerPerformerBarItem } from "./types";
 
 interface ManagerOverviewClientProps {
   initialData: ManagerOverviewStep1Data;
@@ -87,6 +88,8 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
   const [reportEmployeeFilter, setReportEmployeeFilter] = useState<string>("ALL");
   const [reportTeamFilter, setReportTeamFilter] = useState<string>("ALL");
   const [hoveredLeadBarLabel, setHoveredLeadBarLabel] = useState<string | null>(null);
+  const [showSalesMenu, setShowSalesMenu] = useState(false);
+  const [hoveredMonthlyBarKey, setHoveredMonthlyBarKey] = useState<string | null>(null);
 
   const isReportFilterActive =
     reportSourceFilter !== "ALL" ||
@@ -201,18 +204,18 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
       charts.knownSources.length > 0
         ? charts.knownSources.slice(0, 11)
         : [
-            "Fresh Lead",
-            "SEO",
-            "Premium Lead",
-            "HNI Lead",
-            "Web Lead",
-            "PMS",
-            "Emphasis",
-            "Live",
-            "Intrested",
-            "WEB",
-            "Call Back",
-          ];
+          "Fresh Lead",
+          "SEO",
+          "Premium Lead",
+          "HNI Lead",
+          "Web Lead",
+          "PMS",
+          "Emphasis",
+          "Live",
+          "Intrested",
+          "WEB",
+          "Call Back",
+        ];
 
     return sourcesToShow.map((source) => {
       const counts = fetchedMap.get(source) || { today: 0, total: 0 };
@@ -411,6 +414,187 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
     return Math.ceil((max * 1.2) / 200) * 200;
   }, [horizontalBarData]);
 
+  // Performer targets map for lookup in performance tab
+  const performerTargetMap = useMemo(() => {
+    const map = new Map<string, ManagerPerformerBarItem>();
+    if (leaderboards.configuredCards) {
+      for (const section of leaderboards.configuredCards) {
+        for (const item of section.items) {
+          if (!map.has(item.id)) {
+            map.set(item.id, item);
+          }
+        }
+      }
+    }
+    if (leaderboards.topBestBA) {
+      for (const item of leaderboards.topBestBA) {
+        if (!map.has(item.id)) map.set(item.id, item);
+      }
+    }
+    if (leaderboards.topBestSBA) {
+      for (const item of leaderboards.topBestSBA) {
+        if (!map.has(item.id)) map.set(item.id, item);
+      }
+    }
+    return map;
+  }, [leaderboards]);
+
+  // Step 3: Monthly Sales Report Chart Aggregation (Matches MonthlySalesRepotEmploye.png)
+  const monthlySalesBars = useMemo(() => {
+    const salesByMonthMap = new Map<string, number>();
+
+    // Check charts.dailyPayments
+    for (const p of charts.dailyPayments) {
+      const d = new Date(p.dateKey);
+      if (isNaN(d.getTime())) continue;
+      const monthShort = d.toLocaleDateString("en-US", { month: "short" });
+      const yearShort = d.toLocaleDateString("en-US", { year: "2-digit" });
+      const key = `${monthShort}${yearShort}`;
+      salesByMonthMap.set(key, (salesByMonthMap.get(key) || 0) + p.amount);
+    }
+
+    // Check remindersTab.recentPayments if any
+    for (const p of remindersTab.recentPayments) {
+      const d = new Date(p.paymentDate);
+      if (isNaN(d.getTime())) continue;
+      const monthShort = d.toLocaleDateString("en-US", { month: "short" });
+      const yearShort = d.toLocaleDateString("en-US", { year: "2-digit" });
+      const key = `${monthShort}${yearShort}`;
+      if (!salesByMonthMap.has(key)) {
+        salesByMonthMap.set(key, (salesByMonthMap.get(key) || 0) + p.amount);
+      }
+    }
+
+    const now = new Date();
+    const result: Array<{ key: string; label: string; amount: number }> = [];
+
+    // Rolling 5 months window ending on current month (e.g. Aug25, Sep25, Oct25, Nov25, Nov26)
+    for (let i = 4; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const monthShort = d.toLocaleDateString("en-US", { month: "short" });
+      const yearShort = d.toLocaleDateString("en-US", { year: "2-digit" });
+      const key = `${monthShort}${yearShort}`;
+      const amount = salesByMonthMap.get(key) || (i === 0 ? target.achievedAmount : 0);
+      result.push({
+        key,
+        label: key,
+        amount,
+      });
+    }
+
+    for (const [key, amount] of salesByMonthMap.entries()) {
+      if (!result.some((r) => r.key === key)) {
+        result.push({ key, label: key, amount });
+      }
+    }
+
+    return result;
+  }, [charts.dailyPayments, remindersTab.recentPayments, target.achievedAmount]);
+
+  const maxMonthlySalesVal = useMemo(() => {
+    const amounts = monthlySalesBars.map((b) => b.amount);
+    const maxVal = Math.max(...amounts, target.targetAmount || 0, target.achievedAmount || 0);
+    if (maxVal <= 0) return 350000;
+    const step = Math.ceil(maxVal / 5 / 10000) * 10000 || 70000;
+    return step * 5;
+  }, [monthlySalesBars, target.targetAmount, target.achievedAmount]);
+
+  const handleDownloadSalesCSV = () => {
+    const payments = remindersTab.recentPayments;
+    if (!payments.length) return;
+    const headers = ["Client Name", "Mobile", "Amount", "Mode", "Payment Date"];
+    const rows = payments.map((s) => [
+      `"${s.leadName.replace(/"/g, '""')}"`,
+      `"${s.leadMobile}"`,
+      s.amount,
+      `"${s.modeName || "Standard"}"`,
+      `"${new Date(s.paymentDate).toLocaleDateString("en-IN")}"`,
+    ]);
+    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `monthly-sales-report-${managerName.replace(/\s+/g, "-")}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadChart = (type: "SVG" | "PNG") => {
+    const width = 800;
+    const height = 400;
+    const paddingLeft = 100;
+    const paddingBottom = 60;
+    const paddingTop = 40;
+    const plotWidth = width - paddingLeft - 40;
+    const plotHeight = height - paddingBottom - paddingTop;
+    const barWidth = Math.min(80, plotWidth / (monthlySalesBars.length || 1) - 20);
+
+    const svgLines = [
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="background-color: #0f172a; font-family: sans-serif;">`,
+      `<text x="${paddingLeft}" y="30" fill="#ffffff" font-size="16" font-weight="bold">Monthly Sales Report - ${managerName}</text>`,
+    ];
+
+    for (let i = 0; i <= 5; i++) {
+      const y = paddingTop + (plotHeight / 5) * i;
+      const val = Math.round(maxMonthlySalesVal * (1 - i / 5));
+      svgLines.push(`<line x1="${paddingLeft}" y1="${y}" x2="${width - 40}" y2="${y}" stroke="#334155" stroke-width="1" />`);
+      svgLines.push(`<text x="${paddingLeft - 15}" y="${y + 4}" fill="#94a3b8" font-size="12" text-anchor="end">${val}</text>`);
+    }
+
+    monthlySalesBars.forEach((bar, idx) => {
+      const x = paddingLeft + (plotWidth / monthlySalesBars.length) * idx + (plotWidth / monthlySalesBars.length - barWidth) / 2;
+      const barH = maxMonthlySalesVal > 0 ? (bar.amount / maxMonthlySalesVal) * plotHeight : 0;
+      const y = paddingTop + plotHeight - barH;
+      svgLines.push(`<rect x="${x}" y="${y}" width="${barWidth}" height="${barH}" rx="6" fill="#4F6DF5" />`);
+      svgLines.push(`<text x="${x + barWidth / 2}" y="${height - 25}" fill="#94a3b8" font-size="12" text-anchor="middle">${bar.label}</text>`);
+    });
+
+    svgLines.push("</svg>");
+    const svgString = svgLines.join("\n");
+
+    if (type === "SVG") {
+      const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `monthly-sales-chart-${managerName.replace(/\s+/g, "-")}.svg`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } else {
+      const img = new Image();
+      const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0);
+          canvas.toBlob((blob) => {
+            if (blob) {
+              const pngUrl = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = pngUrl;
+              link.setAttribute("download", `monthly-sales-chart-${managerName.replace(/\s+/g, "-")}.png`);
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              URL.revokeObjectURL(pngUrl);
+            }
+          });
+        }
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    }
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in duration-300 w-full min-w-0">
       {/* Executive Welcome & Team Supervision Header */}
@@ -557,20 +741,18 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
               <button
                 type="button"
                 onClick={() => setActiveTab("reminders")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${
-                  activeTab === "reminders"
-                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
-                }`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "reminders"
+                  ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
+                  }`}
               >
                 <Bell className="size-3.5" />
                 <span>Lead Reminder</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    activeTab === "reminders"
-                      ? "bg-white/20 text-white"
-                      : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
-                  }`}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "reminders"
+                    ? "bg-white/20 text-white"
+                    : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                    }`}
                 >
                   {totalTabReminders}
                 </span>
@@ -579,20 +761,18 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
               <button
                 type="button"
                 onClick={() => setActiveTab("payments")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${
-                  activeTab === "payments"
-                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
-                }`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "payments"
+                  ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
+                  }`}
               >
                 <CreditCard className="size-3.5" />
                 <span>Payments</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    activeTab === "payments"
-                      ? "bg-white/20 text-white"
-                      : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                  }`}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "payments"
+                    ? "bg-white/20 text-white"
+                    : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                    }`}
                 >
                   {totalTabPayments}
                 </span>
@@ -601,20 +781,18 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
               <button
                 type="button"
                 onClick={() => setActiveTab("events")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${
-                  activeTab === "events"
-                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
-                }`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "events"
+                  ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
+                  }`}
               >
                 <History className="size-3.5" />
                 <span>Event</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    activeTab === "events"
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20"
-                  }`}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "events"
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20"
+                    }`}
                 >
                   {totalTabEvents}
                 </span>
@@ -624,11 +802,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
             <button
               type="button"
               onClick={() => setActiveTab("all")}
-              className={`p-1.5 rounded-lg text-xs transition-colors shrink-0 ${
-                activeTab === "all"
-                  ? "bg-slate-300 dark:bg-slate-700 text-slate-900 dark:text-white"
-                  : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-              }`}
+              className={`p-1.5 rounded-lg text-xs transition-colors shrink-0 ${activeTab === "all"
+                ? "bg-slate-300 dark:bg-slate-700 text-slate-900 dark:text-white"
+                : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                }`}
               title={`View All (${allTabsCount})`}
             >
               <Layers className="size-3.5" />
@@ -1817,11 +1994,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           <button
             onClick={() => setActiveReportTab("leadReport")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${
-              activeReportTab === "leadReport"
-                ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                : "bg-white/70 dark:bg-[#0c1322]/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeReportTab === "leadReport"
+              ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+              : "bg-white/70 dark:bg-[#0c1322]/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08]"
+              }`}
           >
             <BarChart3 className="size-3.5" />
             <span>Lead Report</span>
@@ -1829,11 +2005,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
 
           <button
             onClick={() => setActiveReportTab("leadRecord")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${
-              activeReportTab === "leadRecord"
-                ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                : "bg-white/70 dark:bg-[#0c1322]/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeReportTab === "leadRecord"
+              ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+              : "bg-white/70 dark:bg-[#0c1322]/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08]"
+              }`}
           >
             <FileText className="size-3.5" />
             <span>Lead Record</span>
@@ -1841,11 +2016,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
 
           <button
             onClick={() => setActiveReportTab("performance")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${
-              activeReportTab === "performance"
-                ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                : "bg-white/70 dark:bg-[#0c1322]/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeReportTab === "performance"
+              ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+              : "bg-white/70 dark:bg-[#0c1322]/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08]"
+              }`}
           >
             <Award className="size-3.5" />
             <span>Performance Report</span>
@@ -1853,11 +2027,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
 
           <button
             onClick={() => setActiveReportTab("monthlySales")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${
-              activeReportTab === "monthlySales"
-                ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                : "bg-white/70 dark:bg-[#0c1322]/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeReportTab === "monthlySales"
+              ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+              : "bg-white/70 dark:bg-[#0c1322]/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08]"
+              }`}
           >
             <DollarSign className="size-3.5" />
             <span>Monthly Sales Report</span>
@@ -1865,11 +2038,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
 
           <button
             onClick={() => setActiveReportTab("leadBalance")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${
-              activeReportTab === "leadBalance"
-                ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                : "bg-white/70 dark:bg-[#0c1322]/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08]"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeReportTab === "leadBalance"
+              ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+              : "bg-white/70 dark:bg-[#0c1322]/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08]"
+              }`}
           >
             <Scale className="size-3.5" />
             <span>Lead Balance Report</span>
@@ -2048,55 +2220,165 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
           </Card>
         )}
 
-        {/* TAB 2: Lead Record */}
+        {/* TAB 2: Lead Record (Matches EmployeLeadRecord.png) */}
         {activeReportTab === "leadRecord" && (
-          <Card className="p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.06]">
+          <Card className="p-5 sm:p-6 space-y-5 min-w-0 glass hover:border-[#4F6DF5]/40 transition-all hover:shadow-lg hover:shadow-[#4F6DF5]/5">
+            {/* Header Area */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-white/[0.06]">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Lead Record Registry</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Scoped database records matching filter parameters</p>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                  Lead Record
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Assigned &amp; Removed
+                </p>
               </div>
-              <span className="text-xs font-semibold text-[#4F6DF5] dark:text-[#60A5FA]">
-                {filteredReportLeads.length} leads
-              </span>
+
+              {/* Summary Labels */}
+              <div className="flex items-center gap-6 sm:gap-8">
+                <span className="text-xs sm:text-sm font-semibold text-teal-600 dark:text-teal-400">
+                  Leads Assigned:{" "}
+                  <span className="font-bold text-slate-800 dark:text-slate-200">
+                    {filteredReportLeads.length}
+                  </span>
+                </span>
+                <span className="text-xs sm:text-sm font-semibold text-rose-500 dark:text-rose-400">
+                  Leads Removed:{" "}
+                  <span className="font-bold text-slate-800 dark:text-slate-200">
+                    {todayActivity.transferredToday || 0}
+                  </span>
+                </span>
+              </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Controls Area (Date Range & Source Dropdown) */}
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Date Range Picker */}
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-xs">
+                <Calendar className="size-3.5 text-slate-400 shrink-0" />
+                <input
+                  type="date"
+                  value={reportStartDate}
+                  onChange={(e) => setReportStartDate(e.target.value)}
+                  className="bg-transparent text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+                  title="From Date"
+                  aria-label="Lead Record Date From"
+                />
+                <span className="text-slate-400">-</span>
+                <input
+                  type="date"
+                  value={reportEndDate}
+                  onChange={(e) => setReportEndDate(e.target.value)}
+                  className="bg-transparent text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+                  title="To Date"
+                  aria-label="Lead Record Date To"
+                />
+              </div>
+
+              {/* Source Dropdown */}
+              <div className="relative">
+                <select
+                  value={reportSourceFilter}
+                  onChange={(e) => setReportSourceFilter(e.target.value)}
+                  className="appearance-none text-xs pl-3 pr-8 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/40 cursor-pointer"
+                >
+                  <option value="ALL">Lead Source wise</option>
+                  {charts.knownSources.map((src) => (
+                    <option key={src} value={src}>
+                      {src}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="size-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+
+              {/* Team Filter */}
+              {charts.teams.length > 0 && (
+                <div className="relative">
+                  <select
+                    value={reportTeamFilter}
+                    onChange={(e) => setReportTeamFilter(e.target.value)}
+                    className="appearance-none text-xs pl-3 pr-8 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/40 cursor-pointer"
+                  >
+                    <option value="ALL">All Teams</option>
+                    {charts.teams.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="size-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              )}
+
+              {/* Employee Filter */}
+              {charts.employees.length > 0 && (
+                <div className="relative">
+                  <select
+                    value={reportEmployeeFilter}
+                    onChange={(e) => setReportEmployeeFilter(e.target.value)}
+                    className="appearance-none text-xs pl-3 pr-8 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/40 cursor-pointer"
+                  >
+                    <option value="ALL">All Employees</option>
+                    {charts.employees.map((emp) => (
+                      <option key={emp.id} value={emp.id}>
+                        {emp.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="size-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              )}
+
+              {isReportFilterActive && (
+                <button
+                  type="button"
+                  onClick={handleResetReportFilters}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-rose-500 hover:text-rose-600 dark:hover:text-rose-400 px-2 py-1"
+                >
+                  <RotateCcw className="size-3" />
+                  <span>Reset</span>
+                </button>
+              )}
+            </div>
+
+            {/* Leads Table */}
+            <div className="overflow-x-auto pt-2">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-white/[0.06] text-slate-500 dark:text-slate-400">
-                    <th className="pb-2 font-semibold">Lead Name</th>
-                    <th className="pb-2 font-semibold">Mobile</th>
-                    <th className="pb-2 font-semibold">Source</th>
-                    <th className="pb-2 font-semibold">Status</th>
-                    <th className="pb-2 font-semibold">Response</th>
-                    <th className="pb-2 font-semibold">Assigned To</th>
-                    <th className="pb-2 font-semibold text-right">Updated At</th>
+                  <tr className="border-b border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400">
+                    <th className="pb-2.5 font-semibold">Lead Name</th>
+                    <th className="pb-2.5 font-semibold">Mobile</th>
+                    <th className="pb-2.5 font-semibold">Source</th>
+                    <th className="pb-2.5 font-semibold">Status</th>
+                    <th className="pb-2.5 font-semibold">Response</th>
+                    <th className="pb-2.5 font-semibold">Assigned To</th>
+                    <th className="pb-2.5 font-semibold text-right">Updated At</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-150 dark:divide-white/[0.04]">
+                <tbody className="divide-y divide-slate-150 dark:divide-white/[0.05]">
                   {filteredReportLeads.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-6 text-center text-slate-400">
+                      <td colSpan={7} className="py-10 text-center text-slate-400">
                         No lead records found for current filter.
                       </td>
                     </tr>
                   ) : (
                     filteredReportLeads.slice(0, 15).map((l) => (
-                      <tr key={l.id} className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02]">
+                      <tr key={l.id} className="hover:bg-slate-50/60 dark:hover:bg-white/[0.03] transition-colors">
                         <td className="py-2.5 font-bold text-slate-800 dark:text-slate-200">{l.name}</td>
-                        <td className="py-2.5 font-mono text-slate-500">{l.mobile}</td>
+                        <td className="py-2.5 font-mono text-slate-500 dark:text-slate-400">{l.mobile}</td>
                         <td className="py-2.5 text-slate-600 dark:text-slate-300">{l.leadSource || "DIRECT"}</td>
                         <td className="py-2.5">
-                          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/20">
+                          <Badge tone="info">
                             {l.status}
-                          </span>
+                          </Badge>
                         </td>
                         <td className="py-2.5 text-slate-600 dark:text-slate-300">
                           {l.leadResponse || "-"}
                         </td>
                         <td className="py-2.5 text-slate-600 dark:text-slate-300">{l.allotToName || "Unassigned"}</td>
-                        <td className="py-2.5 font-mono text-xs text-slate-400 text-right">
+                        <td className="py-2.5 font-mono text-xs text-slate-400 dark:text-slate-500 text-right">
                           {new Date(l.updatedAt).toLocaleDateString("en-IN", {
                             day: "2-digit",
                             month: "2-digit",
@@ -2113,57 +2395,154 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
           </Card>
         )}
 
-        {/* TAB 3: Performance Report */}
+        {/* TAB 3: Performance Report (Matches EmployePerformenceReport.png) */}
         {activeReportTab === "performance" && (
-          <Card className="p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.06]">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Team Performance Matrix</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Activity and conversion metrics per supervised staff member</p>
-              </div>
-              <span className="text-xs font-semibold text-[#4F6DF5] dark:text-[#60A5FA]">
-                {leadReport.performance.length} active staff
+          <Card className="p-5 sm:p-6 space-y-5 min-w-0 glass hover:border-[#4F6DF5]/40 transition-all hover:shadow-lg hover:shadow-[#4F6DF5]/5">
+            {/* Top Selector / Header Bar */}
+            <div className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+              <span>
+                {managerName} (Team Leader / Manager) • {leadReport.performance.length} Supervised Staff
               </span>
+              <ChevronDown className="size-4 text-slate-400" />
             </div>
 
+            {/* Horizontal Multi-Column Row Layout */}
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[960px] text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-white/[0.06] text-slate-500 dark:text-slate-400">
-                    <th className="pb-2 font-semibold">Employee</th>
-                    <th className="pb-2 font-semibold">Team</th>
-                    <th className="pb-2 font-semibold text-center">Assigned Leads</th>
-                    <th className="pb-2 font-semibold text-center">Followups</th>
-                    <th className="pb-2 font-semibold text-center">Fetches</th>
-                    <th className="pb-2 font-semibold text-right">Approved Sales</th>
+                  <tr className="border-b border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 text-xs">
+                    <th className="pb-3 font-semibold">Employee</th>
+                    <th className="pb-3 font-semibold">Lead Assigned</th>
+                    <th className="pb-3 font-semibold">Lead Updated</th>
+                    <th className="pb-3 font-semibold">Callback</th>
+                    <th className="pb-3 font-semibold">Followups</th>
+                    <th className="pb-3 font-semibold">Payment</th>
+                    <th className="pb-3 font-semibold">Target</th>
+                    <th className="pb-3 font-semibold">Client</th>
+                    <th className="pb-3 font-semibold">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-150 dark:divide-white/[0.04]">
+                <tbody className="divide-y divide-slate-150 dark:divide-white/[0.05]">
                   {leadReport.performance.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-6 text-center text-slate-400">
+                      <td colSpan={9} className="py-8 text-center text-slate-400">
                         No subordinates found in team perimeter.
                       </td>
                     </tr>
                   ) : (
-                    leadReport.performance.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02]">
-                        <td className="py-2.5 font-bold text-slate-800 dark:text-slate-200">{p.name}</td>
-                        <td className="py-2.5 text-slate-500">{p.teamName || "General Unit"}</td>
-                        <td className="py-2.5 text-center font-bold text-slate-800 dark:text-slate-200">
-                          {p.assignedLeads}
-                        </td>
-                        <td className="py-2.5 text-center text-amber-600 dark:text-amber-400 font-semibold">
-                          {p.followups}
-                        </td>
-                        <td className="py-2.5 text-center text-cyan-600 dark:text-cyan-400 font-semibold">
-                          {p.fetches}
-                        </td>
-                        <td className="py-2.5 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                          ₹{formatINR(p.salesAmount)}
-                        </td>
-                      </tr>
-                    ))
+                    leadReport.performance.map((p) => {
+                      const perf = performerTargetMap.get(p.id);
+                      const targetAmt = perf?.targetAmount || target.targetAmount || 0;
+                      const achievedAmt = perf?.achievedAmount ?? p.salesAmount;
+                      const achPercent = perf?.achievementPercent ?? (targetAmt > 0 ? Math.round((achievedAmt / targetAmt) * 100) : 0);
+
+                      return (
+                        <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors align-top">
+                          {/* Column 1: Employee info */}
+                          <td className="py-3.5 pr-4">
+                            <div className="space-y-0.5">
+                              <div className="font-bold text-slate-900 dark:text-white text-xs">
+                                {p.name}
+                              </div>
+                              <div className="text-[11px] text-slate-400">
+                                {p.teamName || "General Unit"}
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Column 2: Lead Assigned */}
+                          <td className="py-3.5 pr-4">
+                            <div className="text-xs text-slate-500 dark:text-slate-400">
+                              Fetched: <span className="font-semibold text-slate-800 dark:text-slate-200">{p.fetches}</span>
+                            </div>
+                          </td>
+
+                          {/* Column 3: Lead Updated */}
+                          <td className="py-3.5 pr-4">
+                            <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                              {p.followups}
+                            </div>
+                          </td>
+
+                          {/* Column 4: Callback */}
+                          <td className="py-3.5 pr-4">
+                            <div className="space-y-0.5 text-xs">
+                              <div className="text-slate-600 dark:text-slate-300">
+                                Assigned: <span className="font-semibold text-slate-800 dark:text-slate-200">{p.assignedLeads}</span>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Column 5: Followups */}
+                          <td className="py-3.5 pr-4">
+                            <div className="space-y-0.5 text-xs">
+                              <div className="text-slate-600 dark:text-slate-300">
+                                Logged: <span className="font-semibold text-slate-800 dark:text-slate-200">{p.followups}</span>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Column 6: Payment */}
+                          <td className="py-3.5 pr-4">
+                            <div className="space-y-0.5 text-xs">
+                              <div className="text-slate-600 dark:text-slate-300">
+                                Approved: <span className="font-semibold text-emerald-600 dark:text-emerald-400">Rs. {formatINR(p.salesAmount)}/-</span>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Column 7: Target */}
+                          <td className="py-3.5 pr-4 min-w-[150px]">
+                            <div className="space-y-1 text-xs">
+                              <div className="text-slate-600 dark:text-slate-300">
+                                Target: <span className="font-semibold text-slate-800 dark:text-slate-200">Rs. {formatINR(targetAmt)}/-</span>
+                              </div>
+                              <div className="text-slate-500 dark:text-slate-400">
+                                Achieved: <span className="font-semibold text-slate-700 dark:text-slate-300">Rs. {formatINR(achievedAmt)}/-</span>
+                              </div>
+                              <div className="flex items-center gap-2 pt-0.5">
+                                <div className="flex-1 bg-slate-200 dark:bg-white/[0.1] h-1.5 rounded-full overflow-hidden">
+                                  <div
+                                    className="bg-emerald-500 h-full rounded-full transition-all duration-500"
+                                    style={{ width: `${Math.min(100, achPercent)}%` }}
+                                  />
+                                </div>
+                                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                  {achPercent}%
+                                </span>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Column 8: Client */}
+                          <td className="py-3.5 pr-4">
+                            <div className="space-y-0.5 text-xs">
+                              <div className="text-slate-600 dark:text-slate-300">
+                                Handled: <span className="font-semibold text-slate-800 dark:text-slate-200">{p.assignedLeads}</span>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Column 9: Action */}
+                          <td className="py-3.5">
+                            <div className="flex flex-col gap-1.5 shrink-0">
+                              <Link
+                                href="/manager/history/payments"
+                                className="px-3.5 py-1 rounded-full text-[11px] font-bold text-center bg-[#14b8a6] hover:bg-[#0d9488] text-white shadow-xs transition-colors"
+                              >
+                                Payment
+                              </Link>
+                              <Link
+                                href="/manager/leads"
+                                className="px-3.5 py-1 rounded-full text-[11px] font-bold text-center bg-[#4F6DF5] hover:bg-[#3d5bd9] text-white shadow-xs transition-colors"
+                              >
+                                Performance
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -2171,20 +2550,142 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
           </Card>
         )}
 
-        {/* TAB 4: Monthly Sales Report */}
+        {/* TAB 4: Monthly Sales Report (Matches MonthlySalesRepotEmploye.png) */}
         {activeReportTab === "monthlySales" && (
-          <Card className="p-5 sm:p-6 space-y-5">
-            <div className="pb-3 border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Monthly Sales & Revenue Report</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Live approved payments against assigned targets</p>
+          <Card className="p-5 sm:p-6 space-y-6 min-w-0 glass hover:border-emerald-500/40 transition-all hover:shadow-lg hover:shadow-emerald-500/5">
+            {/* Top Bar: Title & Top-Right Menu Button */}
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.06] relative">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                Monthly Sales Report
+              </h3>
+
+              {/* Top-Right Menu Dropdown */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowSalesMenu((prev) => !prev)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+                  title="Menu"
+                  aria-label="Download Menu"
+                >
+                  <Menu className="size-4" />
+                </button>
+
+                {showSalesMenu && (
+                  <div className="absolute right-0 top-full mt-1.5 w-36 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/[0.1] shadow-xl py-1 z-30 text-xs animate-in fade-in zoom-in-95">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleDownloadChart("SVG");
+                        setShowSalesMenu(false);
+                      }}
+                      className="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+                    >
+                      Download SVG
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleDownloadChart("PNG");
+                        setShowSalesMenu(false);
+                      }}
+                      className="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+                    >
+                      Download PNG
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleDownloadSalesCSV();
+                        setShowSalesMenu(false);
+                      }}
+                      className="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+                    >
+                      Download CSV
+                    </button>
+                  </div>
+                )}
               </div>
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                {target.achievementPercent}% of Target
-              </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Vertical Bar Chart Body */}
+            <div className="pt-4 pb-2 h-72 sm:h-80 flex flex-col justify-between">
+              <div className="relative flex-1 min-w-0 flex">
+                {/* Left Y-Axis Scale */}
+                <div className="w-16 sm:w-20 flex flex-col justify-between text-right pr-3 sm:pr-4 text-xs text-slate-400 dark:text-slate-500 font-mono select-none shrink-0">
+                  <span>{maxMonthlySalesVal}</span>
+                  <span>{Math.round(maxMonthlySalesVal * 0.8)}</span>
+                  <span>{Math.round(maxMonthlySalesVal * 0.6)}</span>
+                  <span>{Math.round(maxMonthlySalesVal * 0.4)}</span>
+                  <span>{Math.round(maxMonthlySalesVal * 0.2)}</span>
+                  <span>0</span>
+                </div>
+
+                {/* Plot Area with Horizontal Grid Lines */}
+                <div className="relative flex-1 min-w-0">
+                  <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
+                    <div className="border-b border-slate-150 dark:border-white/[0.05]" />
+                    <div className="border-b border-slate-150 dark:border-white/[0.05]" />
+                    <div className="border-b border-slate-150 dark:border-white/[0.05]" />
+                    <div className="border-b border-slate-150 dark:border-white/[0.05]" />
+                    <div className="border-b border-slate-150 dark:border-white/[0.05]" />
+                    <div className="border-b border-slate-200 dark:border-white/[0.1]" />
+                  </div>
+
+                  {/* Bars Row */}
+                  <div className="relative z-10 h-full flex items-end justify-around gap-2 sm:gap-4 px-2 sm:px-4">
+                    {monthlySalesBars.map((bar) => {
+                      const heightPercent = maxMonthlySalesVal > 0
+                        ? Math.min(100, Math.max(bar.amount > 0 ? 6 : 1, (bar.amount / maxMonthlySalesVal) * 100))
+                        : 1;
+                      const isHovered = hoveredMonthlyBarKey === bar.key;
+
+                      return (
+                        <div
+                          key={bar.key}
+                          onMouseEnter={() => setHoveredMonthlyBarKey(bar.key)}
+                          onMouseLeave={() => setHoveredMonthlyBarKey(null)}
+                          className="group relative flex flex-col items-center flex-1 min-w-0 max-w-[80px] sm:max-w-[100px] h-full justify-end cursor-pointer"
+                        >
+                          {isHovered && (
+                            <div className="absolute -top-12 z-30 px-3 py-1.5 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-white border border-white/10 text-xs font-bold shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none backdrop-blur-md">
+                              {bar.label}: ₹{formatINR(bar.amount)}
+                            </div>
+                          )}
+
+                          <div
+                            className={`w-full rounded-t-md transition-all duration-300 shadow-sm ${
+                              bar.amount > 0
+                                ? "bg-[#4F6DF5] hover:bg-[#3d5bd9] dark:hover:bg-[#60A5FA]"
+                                : "bg-slate-200/50 dark:bg-white/[0.04]"
+                            }`}
+                            style={{ height: `${heightPercent}%` }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Dedicated X-Axis Labels Row */}
+              <div className="flex pt-2.5 border-t border-slate-200/80 dark:border-white/[0.08]">
+                <div className="w-16 sm:w-20 shrink-0" />
+                <div className="flex-1 min-w-0 flex items-center justify-around gap-2 sm:gap-4 px-2 sm:px-4">
+                  {monthlySalesBars.map((bar) => (
+                    <span
+                      key={bar.key}
+                      className="flex-1 min-w-0 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono truncate"
+                    >
+                      {bar.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Approved Collections Summary (Preserving Existing Data Flow) */}
+            <div className="pt-4 border-t border-slate-200/80 dark:border-white/[0.06] grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="p-4 rounded-xl bg-[#4F6DF5]/10 border border-[#4F6DF5]/20">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[#4F6DF5] dark:text-[#60A5FA]">Target</span>
                 <div className="text-2xl font-black text-[#4F6DF5] dark:text-[#60A5FA] mt-1">

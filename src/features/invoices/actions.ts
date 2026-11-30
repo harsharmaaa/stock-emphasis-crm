@@ -15,6 +15,7 @@ import type {
   AdminApprovalInvoiceItem,
   InvoiceTimelineEvent,
   UpdateInvoiceInput,
+  LeadInvoiceItem,
 } from "./types";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -33,6 +34,14 @@ function formatDob(date: Date | null | undefined): string | null {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const year = date.getFullYear();
   return `${day}/${month}/${year}`;
+}
+
+function formatLongDate(date: Date | null | undefined): string {
+  if (!date) return "—";
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = MONTH_NAMES[date.getMonth()];
+  const year = date.getFullYear();
+  return `${day} ${month} ${year}`;
 }
 
 function formatDateTime(date: Date): string {
@@ -718,3 +727,118 @@ export async function getInvoiceProductsAction(): Promise<{
     return handleActionError(err, "Failed to load products.");
   }
 }
+
+/**
+ * Returns all invoices for a specific lead, ordered by invoice date desc.
+ * Used by the Employee Lead history view (Image 3: FormLeadViewInvoiceAllInvoiceOfHislead.png).
+ */
+export async function getLeadInvoicesAction(
+  leadId: string
+): Promise<{ success: boolean; invoices?: LeadInvoiceItem[]; error?: string }> {
+  try {
+    await requireEmployeeSession({ redirect: false });
+
+    if (!leadId || !leadId.trim()) {
+      return { success: false, error: "Lead ID is required." };
+    }
+
+    const invoices = await prisma.invoice.findMany({
+      where: { leadId: leadId.trim() },
+      orderBy: { invoiceDate: "desc" },
+      include: {
+        lead: {
+          select: {
+            name: true,
+            mobile: true,
+            email: true,
+            pan: true,
+            dob: true,
+            state: true,
+            gstin: true,
+          },
+        },
+        product: { select: { name: true, monthlyPrice: true } },
+        createdBy: { select: { name: true } },
+        assignedTo: { select: { name: true } },
+        team: { select: { name: true } },
+      },
+    });
+
+    const now = new Date();
+
+    const items: LeadInvoiceItem[] = invoices.map((inv) => {
+      const baseAmount = Number(inv.baseAmount) || 0;
+      const gstAmount = Number(inv.gstAmount) || 0;
+      const totalAmount = Number(inv.totalAmount) || 0;
+      const prodPrice = Number(inv.product?.monthlyPrice) || (baseAmount > 0 ? baseAmount : totalAmount);
+      const packPrice = Math.max(prodPrice, totalAmount);
+      const discount = Math.max(0, packPrice - totalAmount);
+
+      let displayStatus = inv.status || "Approved";
+      if (inv.endDate && new Date(inv.endDate) < now) {
+        displayStatus = "Expire";
+      } else if (displayStatus.toUpperCase() === "APPROVED") {
+        displayStatus = "Approved";
+      }
+
+      const formattedInvoiceDate = formatLongDate(inv.invoiceDate);
+      const formattedStartDate = inv.startDate ? formatLongDate(inv.startDate) : "—";
+      const formattedEndDate = inv.endDate ? formatLongDate(inv.endDate) : "—";
+
+      let computedDuration = inv.durationLabel;
+      if (!computedDuration && inv.startDate && inv.endDate) {
+        const diffMs = new Date(inv.endDate).getTime() - new Date(inv.startDate).getTime();
+        const diffDays = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+        computedDuration = `${diffDays} Days`;
+      }
+
+      return {
+        id: inv.id,
+        serialNo: inv.serialNo,
+        leadId: inv.leadId,
+        productName: inv.productName || inv.product?.name || "Service Plan",
+        planType: inv.planType || "Monthly",
+        packPrice,
+        discount,
+        paidAmount: totalAmount,
+        gstAmount,
+        txnCharge: 0,
+        durationLabel: computedDuration || "—",
+        startDate: formattedStartDate,
+        endDate: formattedEndDate,
+        invoiceDate: formattedInvoiceDate,
+        status: displayStatus,
+        viewInvoiceData: {
+          id: inv.id,
+          serialNo: inv.serialNo,
+          clientName: inv.lead?.name || "Client",
+          clientMobile: inv.lead?.mobile || "",
+          clientEmail: inv.lead?.email || null,
+          pan: inv.lead?.pan || null,
+          dob: inv.lead?.dob ? formatDob(inv.lead.dob) : null,
+          clientState: inv.lead?.state || null,
+          clientGstin: inv.lead?.gstin || null,
+          productName: inv.productName || inv.product?.name || "Service Plan",
+          planType: inv.planType || "Monthly",
+          durationLabel: computedDuration || "—",
+          startDate: formattedStartDate,
+          endDate: formattedEndDate,
+          invoiceDate: formattedInvoiceDate,
+          baseAmount,
+          gstAmount,
+          totalAmount,
+          status: inv.status,
+          mailStatus: inv.mailStatus,
+          createdByName: inv.createdBy?.name || "Staff",
+          assignedToName: inv.assignedTo?.name || null,
+          teamName: inv.team?.name || null,
+        },
+      };
+    });
+
+    return { success: true, invoices: items };
+  } catch (err) {
+    return handleActionError(err, "Failed to load lead invoices.");
+  }
+}
+
