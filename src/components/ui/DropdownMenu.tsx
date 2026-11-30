@@ -411,7 +411,7 @@ export function DropdownMenu({
         ref={triggerRef}
         id={triggerId}
         type="button"
-        className={cn("btn btn-sec", triggerClassName)}
+        className={cn("btn btn-sec text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white", triggerClassName)}
         style={{ padding: "8px 10px" }}
         aria-haspopup="menu"
         aria-expanded={isOpen}
@@ -488,7 +488,7 @@ export function DropdownMenu({
                   )}
                   onClick={() => handleItemSelect(it)}
                 >
-                  {it.icon && <Icon name={it.icon} size={16} />}
+                  {it.icon && <Icon name={it.icon} size={16} className="text-slate-600 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white" />}
                   <span>{it.label}</span>
                 </button>
               );

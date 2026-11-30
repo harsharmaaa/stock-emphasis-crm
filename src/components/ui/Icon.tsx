@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { cn } from "@/src/lib/utils";
 import {
   ArrowDown,
   ArrowUp,
@@ -110,5 +111,5 @@ export interface IconProps {
 /** Decorative Lucide icon (hidden from assistive tech). Pair with a text label or aria-label on the parent. */
 export function Icon({ name, size = 18, className, style }: IconProps) {
   const Cmp = ICONS[name];
-  return <Cmp size={size} className={className} style={style} aria-hidden="true" />;
+  return <Cmp size={size} className={cn("shrink-0", className)} style={style} aria-hidden="true" />;
 }

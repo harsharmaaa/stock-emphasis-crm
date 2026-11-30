@@ -41,7 +41,7 @@ export function Pagination({ page, pages, onChange, className }: PaginationProps
         aria-label="Previous page"
         disabled={safeCurrent <= 1}
         onClick={() => onChange(safeCurrent - 1)}
-        className="btn btn-sec !p-1.5 h-8 w-8 inline-flex items-center justify-center rounded-lg"
+        className="btn btn-sec p-0 h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer disabled:cursor-not-allowed"
       >
         <Icon name="ChevronLeft" size={16} />
       </button>
@@ -51,7 +51,7 @@ export function Pagination({ page, pages, onChange, className }: PaginationProps
           return (
             <span
               key={`ellipsis-${idx}`}
-              className="px-2 text-xs text-[var(--muted)] cursor-default"
+              className="px-2 text-xs text-slate-500 dark:text-slate-400 font-semibold cursor-default"
               aria-hidden="true"
             >
               …
@@ -82,7 +82,7 @@ export function Pagination({ page, pages, onChange, className }: PaginationProps
         aria-label="Next page"
         disabled={safeCurrent >= safeTotal}
         onClick={() => onChange(safeCurrent + 1)}
-        className="btn btn-sec !p-1.5 h-8 w-8 inline-flex items-center justify-center rounded-lg"
+        className="btn btn-sec p-0 h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer disabled:cursor-not-allowed"
       >
         <Icon name="ChevronRight" size={16} />
       </button>

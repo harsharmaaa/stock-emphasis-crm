@@ -283,7 +283,7 @@ export function ManagerNav({
           {/* Mobile close button */}
           <button
             onClick={onClose}
-            className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="lg:hidden p-1.5 rounded-lg text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             aria-label="Close navigation"
           >
             <X className="size-5" />
@@ -324,18 +324,18 @@ export function ManagerNav({
                       <button
                         type="button"
                         onClick={() => toggleGroupCollapse(group.id)}
-                        className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 transition-colors focus:outline-none"
+                        className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors focus:outline-none"
                         aria-expanded={!isGroupCollapsed}
                       >
                         <span>{group.title}</span>
                         {isGroupCollapsed ? (
-                          <ChevronRight className="size-3 text-slate-400" />
+                          <ChevronRight className="size-3 text-slate-600 dark:text-slate-300" />
                         ) : (
-                          <ChevronDown className="size-3 text-slate-400" />
+                          <ChevronDown className="size-3 text-slate-600 dark:text-slate-300" />
                         )}
                       </button>
                     ) : (
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         {group.title}
                       </div>
                     )}

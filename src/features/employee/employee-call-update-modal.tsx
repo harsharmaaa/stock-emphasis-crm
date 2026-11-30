@@ -2,12 +2,10 @@
 
 import { useState, useTransition, useEffect } from "react";
 import {
-  X,
   Calendar,
   Layers,
   MessageSquare,
   Plus,
-  Loader2,
   Check,
 } from "lucide-react";
 import {
@@ -15,6 +13,10 @@ import {
   getActiveEmployeeLeadResponsesAction,
   type EmployeeLeadItem,
 } from "./lead-actions";
+import { Modal } from "@/src/components/ui/Modal";
+import { Button } from "@/src/components/ui/Button";
+import { Badge } from "@/src/components/ui/Badge";
+import { useToast } from "@/src/components/ui/Toast";
 
 interface EmployeeCallUpdateModalProps {
   lead: EmployeeLeadItem | null;
@@ -60,6 +62,7 @@ function EmployeeCallUpdateModalContent({
   const [comment, setComment] = useState<string>(lead.description || "");
   const [isFollowup, setIsFollowup] = useState<boolean>(lead.status === "FOLLOW_UP");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { success: toastSuccess } = useToast();
 
   useEffect(() => {
     getActiveEmployeeLeadResponsesAction().then((res) => {
@@ -117,6 +120,7 @@ function EmployeeCallUpdateModalContent({
           if (typeof window !== "undefined") {
             window.dispatchEvent(new CustomEvent("employee:callback-updated"));
           }
+          toastSuccess("Call disposition updated successfully.");
           onSuccess();
           onClose();
         } else {
@@ -129,55 +133,59 @@ function EmployeeCallUpdateModalContent({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onClick={(e) => e.stopPropagation()}
-    >
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-150"
-        onClick={onClose}
-      />
-
-      {/* Modal Dialog Card (Matching Image 1) */}
-      <div className="relative w-full max-w-lg rounded-3xl bg-white dark:bg-[#0c1220] border border-slate-200/90 dark:border-white/[0.12] shadow-2xl overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-150 p-6 sm:p-7">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3">
-          <h2 className="text-sm sm:text-base font-bold text-slate-800 dark:text-white tracking-tight">
-            Lead Id : # {lead.id.slice(-7)}
-          </h2>
-          <button
-            type="button"
+    <Modal
+      open={true}
+      onClose={onClose}
+      size="md"
+      title={
+        <div className="flex items-center gap-2">
+          <span>Lead Id : #{lead.id.slice(-7)}</span>
+          <Badge tone="info" dot>
+            Call Update
+          </Badge>
+        </div>
+      }
+      description="Record call disposition, notes, and callback schedule."
+      footer={
+        <div className="flex items-center justify-end gap-3 w-full">
+          <Button
+            variant="ghost"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
-            aria-label="Close"
+            disabled={isPending}
+            size="sm"
           >
-            <X className="size-5" />
-          </button>
+            Close
+          </Button>
+          <Button
+            variant="primary"
+            onClick={handleSave}
+            loading={isPending}
+            size="sm"
+          >
+            Save
+          </Button>
         </div>
-
+      }
+    >
+      <div className="space-y-4">
         {/* Subheader: CALL RESPONSE & Last Updated */}
-        <div className="flex items-center justify-between pb-4">
-          <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-            CALL RESPONSE
+        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium pb-2 border-b border-slate-100 dark:border-white/[0.06]">
+          <span className="uppercase tracking-wider font-semibold text-slate-600 dark:text-slate-300">
+            Call Response
           </span>
-          <span className="text-[11px] font-medium text-slate-400">
-            Last Updated : {formattedUpdated}
-          </span>
+          <span>Last Updated: {formattedUpdated}</span>
         </div>
-
         {errorMessage && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
             {errorMessage}
           </div>
         )}
 
-        {/* Form Rows */}
         <div className="space-y-3.5">
           {/* Row 1: Icon + Select + Add Followup button */}
           <div className="flex items-center gap-2.5">
-            <div className="flex-1 flex items-center px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-slate-50/50 dark:bg-slate-900/60 focus-within:border-indigo-400 dark:focus-within:border-indigo-500 transition-colors">
-              <Layers className="size-4 text-purple-600 dark:text-purple-400 mr-2.5 shrink-0" />
+            <div className="flex-1 flex items-center px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-slate-50/50 dark:bg-slate-900/60 focus-within:border-[#4F6DF5] dark:focus-within:border-[#60A5FA] transition-colors">
+              <Layers className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] mr-2.5 shrink-0" />
               <select
                 value={response}
                 onChange={(e) => handleResponseChange(e.target.value)}
@@ -203,8 +211,8 @@ function EmployeeCallUpdateModalContent({
               onClick={handleToggleFollowup}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition-all shrink-0 cursor-pointer border ${
                 isFollowup
-                  ? "bg-blue-50 dark:bg-blue-950/50 border-blue-500 text-blue-600 dark:text-blue-400"
-                  : "bg-white dark:bg-slate-900 border-blue-400/80 dark:border-blue-500/70 text-blue-600 dark:text-blue-400 hover:bg-blue-50/60 dark:hover:bg-blue-950/30"
+                  ? "bg-blue-50 dark:bg-blue-950/50 border-[#4F6DF5] text-[#4F6DF5] dark:text-[#60A5FA]"
+                  : "bg-white dark:bg-slate-900 border-blue-400/80 dark:border-blue-500/70 text-[#4F6DF5] dark:text-[#60A5FA] hover:bg-blue-50/60 dark:hover:bg-blue-950/30"
               }`}
             >
               {isFollowup ? (
@@ -221,9 +229,9 @@ function EmployeeCallUpdateModalContent({
             </button>
           </div>
 
-          {/* Row 2: Icon + Scheduled Callback datetime */}
-          <div className="flex items-center px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-slate-50/50 dark:bg-slate-900/60 focus-within:border-indigo-400 dark:focus-within:border-indigo-500 transition-colors">
-            <Calendar className="size-4 text-purple-600 dark:text-purple-400 mr-2.5 shrink-0" />
+          {/* Row 2: Scheduled Callback datetime (Retaining native datetime-local for accurate time) */}
+          <div className="flex items-center px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-slate-50/50 dark:bg-slate-900/60 focus-within:border-[#4F6DF5] dark:focus-within:border-[#60A5FA] transition-colors">
+            <Calendar className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] mr-2.5 shrink-0" />
             <input
               type="datetime-local"
               value={callbackDate}
@@ -233,11 +241,11 @@ function EmployeeCallUpdateModalContent({
             />
           </div>
 
-          {/* Row 3: Icon + Comment Notes */}
-          <div className="flex items-start px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-slate-50/50 dark:bg-slate-900/60 focus-within:border-indigo-400 dark:focus-within:border-indigo-500 transition-colors">
-            <MessageSquare className="size-4 text-purple-600 dark:text-purple-400 mr-2.5 mt-0.5 shrink-0" />
+          {/* Row 3: Comment Notes */}
+          <div className="flex items-start px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-slate-50/50 dark:bg-slate-900/60 focus-within:border-[#4F6DF5] dark:focus-within:border-[#60A5FA] transition-colors">
+            <MessageSquare className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] mr-2.5 mt-0.5 shrink-0" />
             <textarea
-              rows={2}
+              rows={3}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Call notes / summary..."
@@ -245,29 +253,7 @@ function EmployeeCallUpdateModalContent({
             />
           </div>
         </div>
-
-        {/* Footer: Red Close pill & Teal Save pill */}
-        <div className="flex items-center justify-center gap-3 pt-6">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="px-7 py-2 rounded-full text-xs font-semibold text-white bg-[#e11d48] hover:bg-[#be123c] active:scale-95 transition-all shadow-xs cursor-pointer disabled:opacity-50"
-          >
-            Close
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isPending}
-            className="inline-flex items-center justify-center gap-1.5 px-7 py-2 rounded-full text-xs font-semibold text-white bg-[#0d9488] hover:bg-[#0f766e] active:scale-95 transition-all shadow-xs cursor-pointer disabled:opacity-50"
-          >
-            {isPending && <Loader2 className="size-3.5 animate-spin" />}
-            <span>Save</span>
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
