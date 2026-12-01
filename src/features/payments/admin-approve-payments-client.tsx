@@ -6,13 +6,20 @@ import {
   CheckSquare,
   XSquare,
   Loader2,
-  FileText,
-  ChevronLeft,
-  ChevronRight,
   ShieldCheck,
   RotateCcw,
 } from "lucide-react";
-import { useToast } from "@/src/components/ui/Toast";
+import {
+  PageHeader,
+  Card,
+  Button,
+  Badge,
+  Input,
+  Select,
+  Pagination,
+  EmptyState,
+  useToast,
+} from "@/src/components/ui";
 import {
   getAdminApprovalPaymentsAction,
   approvePaymentAction,
@@ -206,60 +213,57 @@ export function AdminApprovePaymentsClient({
 
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16 animate-in fade-in duration-200">
-      {/* Top Header Card (Matching Image 4 layout) */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-              <ShieldCheck className="size-5 text-emerald-600 dark:text-emerald-400" />
-              Approve Payment
-            </h1>
+      {/* Top Header */}
+      <PageHeader
+        className="pt-0"
+        title={
+          <span className="flex items-center gap-2.5">
+            <ShieldCheck className="size-6 text-[#4F6DF5] dark:text-[#60A5FA]" />
+            <span>Approve Payment</span>
             {pendingCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+              <Badge tone="warn" dot>
                 {pendingCount} Pending
-              </span>
+              </Badge>
             )}
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Review client transaction receipts, verify accounts, and approve payment records to generate tax invoices.
-          </p>
-        </div>
-
-        {/* Action Buttons Top Right: Approve & Deny */}
-        <div className="flex items-center gap-2.5 self-end sm:self-auto">
-          <button
-            type="button"
-            disabled={selectedIds.size === 0 || isBatchLoading}
-            onClick={handleBatchApprove}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1.5"
-          >
-            {isBatchLoading ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
+          </span>
+        }
+        description="Review client transaction receipts, verify accounts, and approve payment records to generate tax invoices."
+        actions={
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={selectedIds.size === 0 || isBatchLoading}
+              loading={isBatchLoading}
+              onClick={handleBatchApprove}
+              className="!bg-emerald-600 hover:!bg-emerald-500 !shadow-emerald-500/20"
+            >
               <CheckSquare className="size-3.5" />
-            )}
-            <span>Approve {selectedIds.size > 0 ? `(${selectedIds.size})` : ""}</span>
-          </button>
-          <button
-            type="button"
-            disabled={selectedIds.size === 0 || isBatchLoading}
-            onClick={handleBatchDeny}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-500 hover:bg-rose-600 shadow-md shadow-rose-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1.5"
-          >
-            <XSquare className="size-3.5" />
-            <span>Deny {selectedIds.size > 0 ? `(${selectedIds.size})` : ""}</span>
-          </button>
-        </div>
-      </div>
+              <span>Approve {selectedIds.size > 0 ? `(${selectedIds.size})` : ""}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              disabled={selectedIds.size === 0 || isBatchLoading}
+              onClick={handleBatchDeny}
+            >
+              <XSquare className="size-3.5" />
+              <span>Deny {selectedIds.size > 0 ? `(${selectedIds.size})` : ""}</span>
+            </Button>
+          </div>
+        }
+      />
 
       {/* Main Table Card */}
-      <div className="bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] rounded-2xl shadow-sm overflow-hidden">
+      <Card className="overflow-hidden">
         {/* Table Toolbar */}
-        <div className="p-4 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 border-b border-border/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Search */}
           <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-2.5 size-4 text-slate-400" />
-            <input
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+            <Input
               type="text"
               placeholder="Search for records..."
               value={search}
@@ -269,53 +273,58 @@ export function AdminApprovePaymentsClient({
                   fetchPayments();
                 }
               }}
-              className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+              className="pl-9 py-1.5 text-xs"
             />
           </div>
 
-          <div className="flex items-center gap-3 self-end sm:self-auto">
+          <div className="flex items-center gap-2.5 self-end sm:self-auto flex-wrap">
             {/* Status Filter */}
-            <select
+            <Select
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
                 fetchPayments({ status: e.target.value });
               }}
-              className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium cursor-pointer"
-            >
-              <option value="PENDING">Pending Only</option>
-              <option value="APPROVED">Approved</option>
-              <option value="REJECTED">Rejected</option>
-              <option value="ALL">All Records</option>
-            </select>
+              className="py-1.5 text-xs w-auto min-w-[130px]"
+              options={[
+                { value: "PENDING", label: "Pending Only" },
+                { value: "APPROVED", label: "Approved" },
+                { value: "REJECTED", label: "Rejected" },
+                { value: "ALL", label: "All Records" },
+              ]}
+            />
 
             {/* Page Size */}
-            <select
-              value={pageSize}
+            <Select
+              value={String(pageSize)}
               onChange={(e) => {
                 setPageSize(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium cursor-pointer"
-            >
-              <option value="10">10 Rows</option>
-              <option value="25">25 Rows</option>
-              <option value="50">50 Rows</option>
-            </select>
+              className="py-1.5 text-xs w-auto min-w-[100px]"
+              options={[
+                { value: "10", label: "10 Rows" },
+                { value: "25", label: "25 Rows" },
+                { value: "50", label: "50 Rows" },
+              ]}
+            />
 
             {/* Reset */}
-            <button
+            <Button
               type="button"
+              variant="sec"
+              size="sm"
+              iconOnly
               onClick={() => {
                 setSearch("");
                 setStatusFilter("PENDING");
                 fetchPayments({ status: "PENDING", search: "" });
               }}
               title="Reset Filters"
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+              aria-label="Reset Filters"
             >
               <RotateCcw className="size-3.5" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -360,16 +369,13 @@ export function AdminApprovePaymentsClient({
                 </tr>
               ) : paginatedPayments.length === 0 ? (
                 <tr>
-                  <td colSpan={12} className="py-16 text-center">
-                    <div className="flex flex-col items-center justify-center gap-2 text-slate-400">
-                      <FileText className="size-8 opacity-40" />
-                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                        No payments waiting for approval
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        All staff-submitted payment collections have been processed.
-                      </p>
-                    </div>
+                  <td colSpan={12} className="py-8">
+                    <EmptyState
+                      icon="Inbox"
+                      title="No payments waiting for approval"
+                      description="All staff-submitted payment collections have been processed."
+                      className="border-0 shadow-none bg-transparent"
+                    />
                   </td>
                 </tr>
               ) : (
@@ -522,47 +528,20 @@ export function AdminApprovePaymentsClient({
           </table>
         </div>
 
-        {/* Pagination (Matching Image 4 footer) */}
-        <div className="p-4 border-t border-slate-200/80 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
+        {/* Pagination Footer */}
+        <div className="p-4 border-t border-border/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-muted-foreground">
           <div>
             Showing {payments.length === 0 ? 0 : startIndex + 1} to{" "}
             {Math.min(startIndex + pageSize, payments.length)} of {payments.length} entries
           </div>
 
-          <div className="flex items-center gap-1.5 self-center sm:self-auto">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
-              <button
-                key={pg}
-                type="button"
-                onClick={() => setCurrentPage(pg)}
-                className={`size-7 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  currentPage === pg
-                    ? "bg-emerald-600 text-white shadow-xs"
-                    : "border border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-300"
-                }`}
-              >
-                {pg}
-              </button>
-            ))}
-            <button
-              type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
+          <Pagination
+            page={currentPage}
+            pages={totalPages}
+            onChange={(pg) => setCurrentPage(pg)}
+          />
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

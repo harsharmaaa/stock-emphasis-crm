@@ -74,10 +74,16 @@ export function ConfigurationLandingClient() {
           </Link>
 
           {/* Product Groups (Planned) */}
-          <Card className="p-5 flex items-center justify-between opacity-80 hover:opacity-100 transition-opacity">
+          <Card
+            aria-disabled="true"
+            className="p-5 flex items-center justify-between opacity-75 cursor-default select-none"
+          >
             <div>
-              <div className="text-sm font-semibold text-foreground">Product</div>
-              <div className="text-xs text-amber-500 font-medium mt-0.5">Groups</div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-semibold text-foreground">Product</span>
+                <Badge tone="info">Upcoming</Badge>
+              </div>
+              <div className="text-xs text-muted-foreground font-medium mt-0.5">Groups</div>
             </div>
             <div className="size-11 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
               <Layers className="size-5" />
@@ -85,10 +91,16 @@ export function ConfigurationLandingClient() {
           </Card>
 
           {/* Template List (Planned) */}
-          <Card className="p-5 flex items-center justify-between opacity-80 hover:opacity-100 transition-opacity">
+          <Card
+            aria-disabled="true"
+            className="p-5 flex items-center justify-between opacity-75 cursor-default select-none"
+          >
             <div>
-              <div className="text-sm font-semibold text-foreground">Template</div>
-              <div className="text-xs text-sky-500 font-medium mt-0.5">List</div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-semibold text-foreground">Template</span>
+                <Badge tone="info">Upcoming</Badge>
+              </div>
+              <div className="text-xs text-muted-foreground font-medium mt-0.5">List</div>
             </div>
             <div className="size-11 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center shrink-0">
               <FileText className="size-5" />
@@ -192,24 +204,36 @@ export function ConfigurationLandingClient() {
           </Link>
 
           {/* Lead Recycle (Planned) */}
-          <Card className="p-5 flex items-center justify-between opacity-80 hover:opacity-100 transition-opacity">
+          <Card
+            aria-disabled="true"
+            className="p-5 flex items-center justify-between opacity-75 cursor-default select-none"
+          >
             <div className="size-11 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
               <RotateCcw className="size-5" />
             </div>
             <div className="text-right">
-              <div className="text-sm font-semibold text-foreground">Lead</div>
-              <div className="text-xs text-amber-500 font-medium mt-0.5">Recycle</div>
+              <div className="flex items-center justify-end gap-1.5">
+                <span className="text-sm font-semibold text-foreground">Lead</span>
+                <Badge tone="info">Upcoming</Badge>
+              </div>
+              <div className="text-xs text-muted-foreground font-medium mt-0.5">Recycle</div>
             </div>
           </Card>
 
           {/* Auto Allot (Planned) */}
-          <Card className="p-5 flex items-center justify-between opacity-80 hover:opacity-100 transition-opacity">
+          <Card
+            aria-disabled="true"
+            className="p-5 flex items-center justify-between opacity-75 cursor-default select-none"
+          >
             <div className="size-11 rounded-xl bg-teal-500/10 text-teal-500 flex items-center justify-center shrink-0">
               <UserCheck className="size-5" />
             </div>
             <div className="text-right">
-              <div className="text-sm font-semibold text-foreground">Auto</div>
-              <div className="text-xs text-teal-500 font-medium mt-0.5">Allot</div>
+              <div className="flex items-center justify-end gap-1.5">
+                <span className="text-sm font-semibold text-foreground">Auto</span>
+                <Badge tone="info">Upcoming</Badge>
+              </div>
+              <div className="text-xs text-muted-foreground font-medium mt-0.5">Allot</div>
             </div>
           </Card>
         </div>

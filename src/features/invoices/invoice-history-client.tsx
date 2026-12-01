@@ -15,15 +15,17 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  ChevronLeft,
-  ChevronRight,
-  CheckCircle2,
-  Clock,
-  XCircle,
   Eye,
   Edit3,
   Building,
 } from "lucide-react";
+import {
+  PageHeader,
+  Card,
+  Button,
+  Badge,
+  Pagination,
+} from "@/src/components/ui";
 import { ViewInvoiceModal } from "./view-invoice-modal";
 import { EditInvoiceModal } from "./edit-invoice-modal";
 
@@ -233,109 +235,97 @@ export function InvoiceHistoryClient({
   const renderStatusBadge = (invoiceStatus: string) => {
     const s = invoiceStatus.toUpperCase();
     if (s === "APPROVED") {
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-          <CheckCircle2 className="w-3 h-3" />
-          Approved
-        </span>
-      );
+      return <Badge tone="ok" dot>Approved</Badge>;
     }
     if (s === "CANCELLED") {
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-          <XCircle className="w-3 h-3" />
-          Cancelled
-        </span>
-      );
+      return <Badge tone="err" dot>Cancelled</Badge>;
     }
-    return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-        <Clock className="w-3 h-3" />
-        Pending
-      </span>
-    );
+    return <Badge tone="warn" dot>Pending</Badge>;
   };
 
   return (
     <div className="space-y-4">
       {/* Top Header / Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            INVOICE HISTORY
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {portalRole === "ADMIN"
-              ? "Comprehensive tax invoice records, GST breakdown, service durations, and print-ready receipts."
-              : portalRole === "MANAGER"
-              ? "Read-only team client billing records, service validity periods, and itemized invoice details."
-              : "Client tax invoices, service receipts, and validity timeline for your client accounts."}
-          </p>
-        </div>
-
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex items-center gap-1.5 self-start sm:self-auto"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Reset Filters
-          </button>
-        )}
-      </div>
+      <PageHeader
+        className="pt-0"
+        title={
+          <span className="flex items-center gap-2.5">
+            <FileText className="size-6 text-[#4F6DF5] dark:text-[#60A5FA]" />
+            <span>Invoice History</span>
+          </span>
+        }
+        description={
+          portalRole === "ADMIN"
+            ? "Comprehensive tax invoice records, GST breakdown, service durations, and print-ready receipts."
+            : portalRole === "MANAGER"
+            ? "Read-only team client billing records, service validity periods, and itemized invoice details."
+            : "Client tax invoices, service receipts, and validity timeline for your client accounts."
+        }
+        actions={
+          hasActiveFilters ? (
+            <Button
+              type="button"
+              variant="sec"
+              size="sm"
+              onClick={handleResetFilters}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Filters</span>
+            </Button>
+          ) : undefined
+        }
+      />
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
+        <Card className="p-4">
+          <span className="text-[11px] font-medium text-muted-foreground block mb-1">
             Total Revenue
           </span>
           <span className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
             ₹{totalAmount.toLocaleString("en-IN")}
           </span>
-        </div>
+        </Card>
 
-        <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
+        <Card className="p-4">
+          <span className="text-[11px] font-medium text-muted-foreground block mb-1">
             Total Invoices
           </span>
-          <span className="text-xl font-bold font-mono text-slate-900 dark:text-white">
+          <span className="text-xl font-bold font-mono text-foreground">
             {totalCount}
           </span>
-        </div>
+        </Card>
 
-        <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
+        <Card className="p-4">
+          <span className="text-[11px] font-medium text-muted-foreground block mb-1">
             Approved
           </span>
           <span className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
             {approvedCount}
           </span>
-        </div>
+        </Card>
 
-        <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
+        <Card className="p-4">
+          <span className="text-[11px] font-medium text-muted-foreground block mb-1">
             Pending Approval
           </span>
           <span className="text-xl font-bold font-mono text-amber-600 dark:text-amber-400">
             {pendingCount}
           </span>
-        </div>
+        </Card>
 
-        <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm col-span-2 sm:col-span-1">
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
+        <Card className="p-4 col-span-2 sm:col-span-1">
+          <span className="text-[11px] font-medium text-muted-foreground block mb-1">
             Clients Billed
           </span>
-          <span className="text-xl font-bold font-mono text-blue-600 dark:text-blue-400">
+          <span className="text-xl font-bold font-mono text-[#4F6DF5] dark:text-[#60A5FA]">
             {uniqueClientCount}
           </span>
-        </div>
+        </Card>
       </div>
 
       {/* 2-Row Filter Bar */}
-      <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+      <Card className="p-4 space-y-3">
         {/* Row 1 */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2 text-xs">
           {/* From Date */}
@@ -486,13 +476,13 @@ export function InvoiceHistoryClient({
             </select>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Main Table */}
-      <div className="rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-slate-100/70 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-200/80 dark:border-slate-800 select-none">
+            <thead className="bg-slate-50/70 dark:bg-white/[0.03] text-muted-foreground font-semibold border-b border-border/80 select-none">
               <tr>
                 <th className="py-3 px-3 w-8">S.No.</th>
                 <th
@@ -700,45 +690,22 @@ export function InvoiceHistoryClient({
         </div>
 
         {/* Pagination Footer */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-border/80 text-xs text-muted-foreground">
           <span>
             Showing {invoices.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} to{" "}
             {Math.min(currentPage * pageSize, totalCount)} of {totalCount} records
           </span>
 
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                const prev = Math.max(1, currentPage - 1);
-                setCurrentPage(prev);
-                executeFetch({ page: prev });
-              }}
-              disabled={currentPage <= 1 || isPending}
-              className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            <span className="px-2 font-mono font-medium">
-              {currentPage} / {totalPages}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => {
-                const next = Math.min(totalPages, currentPage + 1);
-                setCurrentPage(next);
-                executeFetch({ page: next });
-              }}
-              disabled={currentPage >= totalPages || isPending}
-              className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+          <Pagination
+            page={currentPage}
+            pages={totalPages}
+            onChange={(pg) => {
+              setCurrentPage(pg);
+              executeFetch({ page: pg });
+            }}
+          />
         </div>
-      </div>
+      </Card>
 
       {/* View Tax Invoice Modal */}
       {viewingInvoice && (

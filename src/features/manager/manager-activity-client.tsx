@@ -4,13 +4,19 @@ import { useState } from "react";
 import type { ManagerActivityLog } from "./actions";
 import { getManagerActivityLogsAction } from "./actions";
 import {
+  PageHeader,
+  Card,
+  Badge,
+  EmptyState,
+  Tabs,
+  Pagination,
+  Skeleton,
+} from "@/src/components/ui";
+import {
   History,
   Layers,
   User,
   Clock,
-  ChevronLeft,
-  ChevronRight,
-  Activity,
 } from "lucide-react";
 
 interface ManagerActivityClientProps {
@@ -20,12 +26,12 @@ interface ManagerActivityClientProps {
 }
 
 const ACTION_FILTERS = [
-  { label: "All Activity", value: "ALL" },
-  { label: "Team Assignments", value: "TEAM_MEMBER_ASSIGNED" },
-  { label: "Status Toggled", value: "STATUS_TOGGLED" },
-  { label: "Team Updated", value: "TEAM_UPDATED" },
-  { label: "User Created", value: "USER_CREATED" },
-];
+  { id: "ALL", label: "All Activity" },
+  { id: "TEAM_MEMBER_ASSIGNED", label: "Team Assignments" },
+  { id: "STATUS_TOGGLED", label: "Status Toggled" },
+  { id: "TEAM_UPDATED", label: "Team Updated" },
+  { id: "USER_CREATED", label: "User Created" },
+] as const;
 
 export function ManagerActivityClient({
   initialLogs,
@@ -73,102 +79,98 @@ export function ManagerActivityClient({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <History className="size-5 text-blue-400" />
+      <PageHeader
+        className="pt-0"
+        title={
+          <span className="flex items-center gap-2.5">
+            <History className="size-6 text-[#4F6DF5] dark:text-[#60A5FA]" />
             <span>Operations Activity Stream</span>
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Real-time audit log of team assignments and status changes in your supervised units
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-          <span>{totalCount} Total Entries</span>
-        </div>
-      </div>
+          </span>
+        }
+        description="Real-time audit log of team assignments and status changes in your supervised units"
+        actions={
+          <Badge tone="info" className="font-mono">
+            {totalCount} Total Entries
+          </Badge>
+        }
+      />
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md">
-        {ACTION_FILTERS.map((f) => (
-          <button
-            key={f.value}
-            onClick={() => handleFilterChange(f.value)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-              activeFilter === f.value
-                ? "bg-blue-600 text-white shadow-xs"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/40"
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      <Card className="p-2">
+        <Tabs
+          mode="filter"
+          label="Filter activity by event type"
+          value={activeFilter}
+          onChange={handleFilterChange}
+          items={ACTION_FILTERS}
+        />
+      </Card>
 
       {/* Logs Feed */}
-      <div className="rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md shadow-xl overflow-hidden">
+      <Card className="overflow-hidden">
         {isLoading ? (
-          <div className="py-16 text-center text-slate-400 text-xs flex items-center justify-center gap-2">
-            <Activity className="size-4 animate-spin text-blue-400" />
-            <span>Refreshing activity logs...</span>
+          <div className="p-5 space-y-4" aria-busy="true" aria-label="Refreshing activity logs">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="flex items-center justify-between gap-4">
+                <div className="space-y-2 flex-1">
+                  <Skeleton w={180} h={18} className="rounded-full" />
+                  <Skeleton w="65%" h={14} />
+                </div>
+                <Skeleton w={96} h={14} />
+              </div>
+            ))}
           </div>
         ) : logs.length === 0 ? (
-          <div className="py-16 text-center text-slate-500 text-xs">
-            <History className="size-8 mx-auto text-slate-600 mb-2" />
-            <p className="font-semibold text-slate-300">
-              No activity recorded for this criteria.
-            </p>
-            <p className="text-slate-500 mt-1">
-              Actions involving your led teams or supervised staff will appear here.
-            </p>
-          </div>
+          <EmptyState
+            icon="Clock"
+            title="No activity recorded for this criteria."
+            description="Actions involving your led teams or supervised staff will appear here."
+            className="border-0 shadow-none bg-transparent"
+          />
         ) : (
-          <div className="divide-y divide-slate-800/60">
+          <div className="divide-y divide-border/60">
             {logs.map((log) => {
-              const actionColor = log.action.includes("TEAM")
-                ? "bg-blue-500/10 text-blue-300 border-blue-500/30"
+              const actionTone = log.action.includes("TEAM")
+                ? "info"
                 : log.action.includes("STATUS")
-                ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
-                : "bg-purple-500/10 text-purple-300 border-purple-500/30";
+                ? "warn"
+                : "ok";
 
               return (
                 <div
                   key={log.id}
-                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-800/20 transition-colors"
+                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition-colors"
                 >
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${actionColor}`}
-                      >
+                      <Badge tone={actionTone} className="text-[10px]">
                         {log.action}
-                      </span>
+                      </Badge>
 
                       {log.actor && (
-                        <span className="text-[11px] text-slate-400 flex items-center gap-1 font-mono">
-                          <User className="size-3 text-slate-500" />
+                        <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-mono">
+                          <User className="size-3" />
                           <span>By: {log.actor.name}</span>
                         </span>
                       )}
 
                       {log.targetTeam && (
-                        <span className="text-[11px] text-blue-300 flex items-center gap-1">
-                          <Layers className="size-3 text-blue-400" />
+                        <span className="text-[11px] text-[#4F6DF5] dark:text-[#60A5FA] flex items-center gap-1 font-medium">
+                          <Layers className="size-3" />
                           <span>Team: {log.targetTeam.name}</span>
                         </span>
                       )}
                     </div>
 
                     {log.details && (
-                      <p className="text-xs text-slate-300 leading-relaxed font-sans">
+                      <p className="text-xs text-foreground/90 leading-relaxed font-sans">
                         {log.details}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono shrink-0 self-end sm:self-center">
-                    <Clock className="size-3 text-slate-400" />
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono shrink-0 self-end sm:self-center">
+                    <Clock className="size-3" />
                     <span>
                       {new Date(log.createdAt).toLocaleDateString(undefined, {
                         month: "short",
@@ -186,34 +188,20 @@ export function ManagerActivityClient({
 
         {/* Pagination Bar */}
         {totalPages > 1 && (
-          <div className="p-4 border-t border-slate-800/80 bg-slate-950/40 flex items-center justify-between text-xs text-slate-400">
+          <div className="p-4 border-t border-border/80 bg-slate-50/50 dark:bg-white/[0.02] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
             <span>
-              Page <strong className="text-white">{currentPage}</strong> of{" "}
-              <strong className="text-white">{totalPages}</strong>
+              Page <strong className="text-foreground">{currentPage}</strong> of{" "}
+              <strong className="text-foreground">{totalPages}</strong>
             </span>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage <= 1 || isLoading}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-750 disabled:opacity-50 text-slate-200 transition-colors"
-              >
-                <ChevronLeft className="size-3.5" />
-                <span>Previous</span>
-              </button>
-
-              <button
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage >= totalPages || isLoading}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-750 disabled:opacity-50 text-slate-200 transition-colors"
-              >
-                <span>Next</span>
-                <ChevronRight className="size-3.5" />
-              </button>
-            </div>
+            <Pagination
+              page={currentPage}
+              pages={totalPages}
+              onChange={handlePageChange}
+            />
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

@@ -346,6 +346,9 @@ export function ManagerShell({
                   placeholder="Search leads..."
                   className="w-full bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
                 />
+                <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
+                  ⌘K
+                </kbd>
               </div>
             </form>
 
@@ -383,7 +386,7 @@ export function ManagerShell({
               {/* Leads Hover Mega Dropdown Menu */}
               {isLeadsMenuOpen && (
                 <div
-                  className="absolute left-0 top-full mt-1.5 w-[520px] sm:w-[560px] rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute left-0 top-full mt-1.5 w-[min(540px,calc(100vw-2rem))] rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150"
                   onMouseEnter={handleLeadsMouseEnter}
                   onMouseLeave={handleLeadsMouseLeave}
                 >
@@ -512,45 +515,51 @@ export function ManagerShell({
               )}
             </div>
 
-            {/* Chat Placeholder */}
+            {/* Chat (Upcoming - Disabled) */}
             <button
               type="button"
-              className="hidden sm:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
-              title="Chat channel (0 unread)"
-              aria-label="Chat channel, 0 unread messages"
+              disabled
+              aria-disabled="true"
+              className="hidden sm:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed shrink-0"
+              title="Team Chat — Upcoming"
+              aria-label="Team Chat (Upcoming)"
             >
-              <MessageSquare className="size-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+              <MessageSquare className="size-3.5 shrink-0" />
               <span className="hidden xl:inline">Chat</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-[#4F6DF5]/15 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 text-[10px] font-bold leading-tight">
-                0
+              <span className="hidden 2xl:inline px-1.5 py-0.2 rounded-full bg-slate-200/70 dark:bg-white/[0.08] text-slate-500 dark:text-slate-400 text-[9px] font-semibold leading-tight">
+                Soon
               </span>
             </button>
 
-            {/* Email Placeholder */}
+            {/* Email (Upcoming - Disabled) */}
             <button
               type="button"
-              className="hidden sm:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
-              title="Email updates (0 unread)"
-              aria-label="Email updates, 0 unread messages"
+              disabled
+              aria-disabled="true"
+              className="hidden sm:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed shrink-0"
+              title="Email Integration — Upcoming"
+              aria-label="Email Integration (Upcoming)"
             >
-              <Mail className="size-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+              <Mail className="size-3.5 shrink-0" />
               <span className="hidden xl:inline">Email</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-[#4F6DF5]/15 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 text-[10px] font-bold leading-tight">
-                0
+              <span className="hidden 2xl:inline px-1.5 py-0.2 rounded-full bg-slate-200/70 dark:bg-white/[0.08] text-slate-500 dark:text-slate-400 text-[9px] font-semibold leading-tight">
+                Soon
               </span>
             </button>
 
-            {/* Tips Placeholder */}
+            {/* Tips (Upcoming - Disabled) */}
             <button
               type="button"
-              className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
-              title="Advisory tips (31 tips)"
-              aria-label="Advisory tips, 31 tips available"
+              disabled
+              aria-disabled="true"
+              className="hidden md:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed shrink-0"
+              title="Advisory Tips — Upcoming"
+              aria-label="Advisory Tips (Upcoming)"
             >
-              <Lightbulb className="size-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
-              <span className="hidden lg:inline">Tips</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 text-[10px] font-bold leading-tight">
-                31
+              <Lightbulb className="size-3.5 shrink-0" />
+              <span className="hidden xl:inline">Tips</span>
+              <span className="hidden 2xl:inline px-1.5 py-0.2 rounded-full bg-slate-200/70 dark:bg-white/[0.08] text-slate-500 dark:text-slate-400 text-[9px] font-semibold leading-tight">
+                Soon
               </span>
             </button>
           </div>
@@ -590,14 +599,11 @@ export function ManagerShell({
                 aria-haspopup="true"
               >
                 <Bell className="size-4.5" />
-                <span className="absolute -top-0.5 -right-0.5 size-4 rounded-full bg-[#4F6DF5] text-white text-[9px] font-bold flex items-center justify-center shadow-xs">
-                  0
-                </span>
               </button>
 
               {/* Notifications Dropdown */}
               {isNotificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4 z-40 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute right-0 mt-2 w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4 z-40 animate-in fade-in zoom-in-95 duration-150">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-white/[0.08]">
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -673,7 +679,7 @@ export function ManagerShell({
 
               {/* Profile Dropdown Menu */}
               {isProfileOpen && (
-                <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-3 z-40 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-3 z-40 animate-in fade-in zoom-in-95 duration-150">
                   {/* Authenticated Identity Details */}
                   <div className="p-2.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
                     <div className="flex items-center justify-between">

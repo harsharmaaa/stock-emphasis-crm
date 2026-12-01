@@ -646,7 +646,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
               href="/manager/employees"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-white/80 dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.08] transition-all shrink-0"
             >
-              <Users className="size-3.5 text-indigo-500" />
+              <Users className="size-3.5 text-[#4F6DF5] dark:text-[#60A5FA]" />
               <span>Staff</span>
             </Link>
             <Link
@@ -2654,11 +2654,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                           )}
 
                           <div
-                            className={`w-full rounded-t-md transition-all duration-300 shadow-sm ${
-                              bar.amount > 0
-                                ? "bg-[#4F6DF5] hover:bg-[#3d5bd9] dark:hover:bg-[#60A5FA]"
-                                : "bg-slate-200/50 dark:bg-white/[0.04]"
-                            }`}
+                            className={`w-full rounded-t-md transition-all duration-300 shadow-sm ${bar.amount > 0
+                              ? "bg-[#4F6DF5] hover:bg-[#3d5bd9] dark:hover:bg-[#60A5FA]"
+                              : "bg-slate-200/50 dark:bg-white/[0.04]"
+                              }`}
                             style={{ height: `${heightPercent}%` }}
                           />
                         </div>

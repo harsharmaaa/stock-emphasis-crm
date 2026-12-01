@@ -357,7 +357,7 @@ export function EmployeeCallbackBell() {
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.08]">
             <div className="flex items-center gap-2">
-              <CalendarClock className="size-4 text-purple-600 dark:text-purple-400" />
+              <CalendarClock className="size-4 text-[#4F6DF5] dark:text-[#60A5FA]" />
               <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                 Follow-up Reminders
               </h3>
@@ -543,11 +543,11 @@ function EmployeeCallbackToastContainer({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="size-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+          <div className="size-8 rounded-xl bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
             <PhoneCall className="size-4 animate-pulse" />
           </div>
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 block">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#4F6DF5] dark:text-[#60A5FA] block">
               Callback Due Now
             </span>
             <h4 className="text-xs font-bold text-slate-900 dark:text-white">
@@ -648,10 +648,10 @@ export function EmployeeDashboardCallbackBanner() {
   if (isDismissed || callbacks.length === 0) return null;
 
   return (
-    <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-blue-500/10 border border-purple-500/20 backdrop-blur-xl shadow-xs space-y-3">
+    <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-[#4F6DF5]/10 via-[#60A5FA]/10 to-cyan-500/10 border border-[#4F6DF5]/20 backdrop-blur-xl shadow-xs space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+          <div className="p-2 rounded-xl bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/20">
             <CalendarClock className="size-5" />
           </div>
           <div>
@@ -702,7 +702,7 @@ export function EmployeeDashboardCallbackBanner() {
                   className={`text-[10px] font-semibold ${
                     isOverdue
                       ? "text-rose-600 dark:text-rose-400"
-                      : "text-purple-600 dark:text-purple-400"
+                      : "text-[#4F6DF5] dark:text-[#60A5FA]"
                   }`}
                 >
                   {isOverdue ? "Overdue" : "Today"} • {timeStr}

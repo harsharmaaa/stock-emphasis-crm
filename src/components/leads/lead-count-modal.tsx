@@ -945,8 +945,8 @@ function LeadCountModalContent({
     customNumberOfLeads !== null
       ? customNumberOfLeads
       : selectedKeys.size > 0
-      ? selectedTotal
-      : (data?.totalCount ?? "");
+        ? selectedTotal
+        : (data?.totalCount ?? "");
 
   const handleExecuteBulk = async () => {
     if (!onExecuteAdminBulkAction) return;
@@ -1259,7 +1259,7 @@ function LeadCountModalContent({
           <div className="md:col-span-5 space-y-2.5">
             {/* 1. Last Update Date (Dropdown with 10 options) */}
             <div className="relative flex items-center px-3 py-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs">
-              <Calendar className="size-4 text-purple-600 dark:text-purple-400 mr-2 shrink-0" />
+              <Calendar className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] mr-2 shrink-0" />
               <select
                 value={lastUpdateDateType}
                 onChange={(e) => {
@@ -1284,7 +1284,7 @@ function LeadCountModalContent({
                 onClick={() => setIsDatePopoverOpen((prev) => !prev)}
                 className="flex items-center px-3 py-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs cursor-pointer hover:border-slate-300 dark:hover:border-white/[0.2] transition-colors"
               >
-                <Calendar className="size-4 text-purple-600 dark:text-purple-400 mr-2 shrink-0" />
+                <Calendar className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] mr-2 shrink-0" />
                 <input
                   type="text"
                   readOnly
@@ -1583,15 +1583,13 @@ function LeadCountModalContent({
                   role="switch"
                   aria-checked={clearPreviousTimeline}
                   onClick={() => setClearPreviousTimeline((prev) => !prev)}
-                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    clearPreviousTimeline ? "bg-[#00a884]" : "bg-slate-300 dark:bg-slate-700"
-                  }`}
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${clearPreviousTimeline ? "bg-[#00a884]" : "bg-slate-300 dark:bg-slate-700"
+                    }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                      clearPreviousTimeline ? "translate-x-4" : "translate-x-0"
-                    }`}
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${clearPreviousTimeline ? "translate-x-4" : "translate-x-0"
+                      }`}
                   />
                 </button>
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -1725,11 +1723,10 @@ function LeadCountModalContent({
             <div className="flex flex-col items-center gap-2 pt-1.5">
               {bulkMessage && (
                 <div
-                  className={`px-4 py-1.5 rounded-lg text-xs font-medium ${
-                    bulkMessage.type === "success"
-                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                      : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
-                  }`}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-medium ${bulkMessage.type === "success"
+                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                    : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                    }`}
                 >
                   {bulkMessage.text}
                 </div>

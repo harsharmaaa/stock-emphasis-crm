@@ -18,12 +18,16 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  ChevronLeft,
-  ChevronRight,
   ScrollText,
   Filter,
   X,
 } from "lucide-react";
+import {
+  PageHeader,
+  Card,
+  Badge,
+  Pagination,
+} from "@/src/components/ui";
 
 interface TrialHistoryClientProps {
   initialTrials: TrialHistoryItem[];
@@ -242,8 +246,24 @@ export function TrialHistoryClient({
 
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16 animate-in fade-in duration-200">
-      {/* 1. TOP FILTER CONTAINER (Matching Reference Design) */}
-      <div className="rounded-2xl p-4 sm:p-5 bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs space-y-4">
+      <PageHeader
+        className="pt-0"
+        title={
+          <span className="flex items-center gap-2.5">
+            <ScrollText className="size-6 text-[#4F6DF5] dark:text-[#60A5FA]" />
+            <span>Trial History</span>
+          </span>
+        }
+        description="Track client free trial subscriptions, product assignments, and expiration statuses."
+        actions={
+          <Badge tone="info" className="font-mono">
+            {totalCount} Records
+          </Badge>
+        }
+      />
+
+      {/* 1. TOP FILTER CONTAINER */}
+      <Card className="p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between pb-1 border-b border-slate-200/60 dark:border-white/[0.06]">
           <div className="flex items-center gap-2">
             <Filter className="size-4 text-blue-600 dark:text-blue-400" />
@@ -424,10 +444,10 @@ export function TrialHistoryClient({
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* 2. SEARCH & PAGE SIZE BAR */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-2xl bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
+      <Card className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3">
         {/* Search records... */}
         <div className="relative flex-1 max-w-md">
           <Search className="size-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
@@ -491,14 +511,14 @@ export function TrialHistoryClient({
             </select>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* 3. TRIAL HISTORY DATA TABLE */}
-      <div className="rounded-2xl bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.02] text-slate-600 dark:text-slate-400 font-semibold select-none">
+              <tr className="border-b border-border/80 bg-slate-50/70 dark:bg-white/[0.03] text-muted-foreground font-semibold select-none">
                 {/* Create Date */}
                 <th
                   onClick={() => handleSort("createdAt")}
@@ -723,42 +743,22 @@ export function TrialHistoryClient({
         </div>
 
         {/* 4. PAGINATION FOOTER */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200/70 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.01] text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-border/80 bg-slate-50/50 dark:bg-white/[0.02] text-xs text-muted-foreground">
           <div>
-            Showing <span className="font-semibold text-slate-800 dark:text-slate-200">{startEntry}</span> to{" "}
-            <span className="font-semibold text-slate-800 dark:text-slate-200">{endEntry}</span> of{" "}
-            <span className="font-semibold text-slate-800 dark:text-slate-200">{totalCount}</span> entries
+            Showing <span className="font-semibold text-foreground">{startEntry}</span> to{" "}
+            <span className="font-semibold text-foreground">{endEntry}</span> of{" "}
+            <span className="font-semibold text-foreground">{totalCount}</span> entries
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={currentPage <= 1 || isPending}
-                onClick={() => handlePageChange(currentPage - 1)}
-                className="size-8 rounded-lg flex items-center justify-center border border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                aria-label="Previous page"
-              >
-                <ChevronLeft className="size-4" />
-              </button>
-
-              <span className="px-3 py-1 font-mono font-medium text-slate-700 dark:text-slate-300">
-                Page {currentPage} of {totalPages}
-              </span>
-
-              <button
-                type="button"
-                disabled={currentPage >= totalPages || isPending}
-                onClick={() => handlePageChange(currentPage + 1)}
-                className="size-8 rounded-lg flex items-center justify-center border border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                aria-label="Next page"
-              >
-                <ChevronRight className="size-4" />
-              </button>
-            </div>
+            <Pagination
+              page={currentPage}
+              pages={totalPages}
+              onChange={(pg) => handlePageChange(pg)}
+            />
           )}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

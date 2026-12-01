@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { signIn, getSession } from "next-auth/react";
 import {
-  Boxes,
   Mail,
   Lock,
   Eye,
@@ -14,6 +13,8 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from "lucide-react";
+import { BrandLogo } from "@/src/components/shared/brand-logo";
+import { Button } from "@/src/components/ui/Button";
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -49,9 +50,13 @@ export function LoginForm() {
 
       if (!res || res.error || !res.ok) {
         if (res?.error === "CredentialsSignin") {
-          setErrorMessage("Invalid email or password. Please verify your credentials and try again.");
+          setErrorMessage(
+            "Invalid email or password. Please verify your credentials and try again."
+          );
         } else {
-          setErrorMessage("Authentication failed. Please verify your account is active and try again.");
+          setErrorMessage(
+            "Authentication failed. Please verify your account is active and try again."
+          );
         }
         setIsLoading(false);
         return;
@@ -98,7 +103,9 @@ export function LoginForm() {
       window.location.assign(targetPath);
     } catch (err) {
       console.error("Sign in exception:", err);
-      setErrorMessage("An unexpected network error occurred. Please check your connection and try again.");
+      setErrorMessage(
+        "An unexpected network error occurred. Please check your connection and try again."
+      );
       setIsLoading(false);
       setIsRedirecting(false);
     }
@@ -107,29 +114,19 @@ export function LoginForm() {
   const isSubmitting = isLoading || isRedirecting;
 
   return (
-    <div className="w-full max-w-md mx-auto">
-      {/* Brand Header */}
-      <div className="text-center sm:text-left mb-8">
-        <div className="inline-flex items-center gap-3 mb-4">
-          <div className="flex items-center justify-center size-11 rounded-xl bg-gradient-to-br from-violet-600 via-indigo-600 to-cyan-500 text-white shadow-lg shadow-violet-500/25 ring-1 ring-white/20">
-            <Boxes className="size-6" />
-          </div>
-          <div>
-            <span className="inline-block text-[11px] font-bold tracking-widest uppercase text-violet-600 dark:text-violet-400">
-              Enterprise CRM
-            </span>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Stock Emphasis
-            </h1>
-          </div>
-        </div>
+    <div className="w-full space-y-6">
+      {/* Official Brand Logo & Minimal Heading */}
+      <div className="text-center space-y-4">
+        <BrandLogo variant="login" />
 
-        <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-          Sign In to Your Account
-        </h2>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Enter your authorized business credentials to access your inventory workspace.
-        </p>
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Sign In
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Enter your credentials to access your workspace.
+          </p>
+        </div>
       </div>
 
       {/* Error Alert Box */}
@@ -137,9 +134,9 @@ export function LoginForm() {
         <div
           role="alert"
           aria-live="polite"
-          className="mb-6 flex items-start gap-3 p-4 rounded-xl border border-rose-500/20 bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300 text-sm animate-in fade-in duration-200"
+          className="flex items-start gap-3 p-3.5 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs sm:text-sm animate-in fade-in duration-200"
         >
-          <AlertCircle className="size-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+          <AlertCircle className="size-4.5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
           <div className="flex-1 leading-relaxed">
             <p className="font-semibold text-rose-900 dark:text-rose-200">
               Authentication Error
@@ -150,18 +147,18 @@ export function LoginForm() {
       )}
 
       {/* Login Form */}
-      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {/* Email Field */}
-        <div>
+        <div className="space-y-1.5">
           <label
             htmlFor="email"
-            className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5"
+            className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
           >
             Email Address
           </label>
-          <div className="relative rounded-xl shadow-xs">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 dark:text-slate-500">
-              <Mail className="size-4.5" />
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground">
+              <Mail className="size-4" />
             </div>
             <input
               id="email"
@@ -172,28 +169,23 @@ export function LoginForm() {
               disabled={isSubmitting}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="operator@stockemphasis.com"
-              className="block w-full rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.04] pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+              placeholder="name@stockemphasis.com"
+              className="inp pl-10 pr-4 py-2.5 text-sm transition-all focus:outline-none focus:border-[#4F6DF5] focus:ring-2 focus:ring-[#4F6DF5]/20 disabled:opacity-60 disabled:cursor-not-allowed"
             />
           </div>
         </div>
 
         {/* Password Field */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label
-              htmlFor="password"
-              className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300"
-            >
-              Password
-            </label>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">
-              Authorized personnel only
-            </span>
-          </div>
-          <div className="relative rounded-xl shadow-xs">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 dark:text-slate-500">
-              <Lock className="size-4.5" />
+        <div className="space-y-1.5">
+          <label
+            htmlFor="password"
+            className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+          >
+            Password
+          </label>
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground">
+              <Lock className="size-4" />
             </div>
             <input
               id="password"
@@ -205,7 +197,7 @@ export function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••••••"
-              className="block w-full rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.04] pl-10 pr-11 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+              className="inp pl-10 pr-11 py-2.5 text-sm transition-all focus:outline-none focus:border-[#4F6DF5] focus:ring-2 focus:ring-[#4F6DF5]/20 disabled:opacity-60 disabled:cursor-not-allowed"
             />
             <button
               type="button"
@@ -213,12 +205,12 @@ export function LoginForm() {
               disabled={isSubmitting}
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-pressed={showPassword}
-              className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 focus:outline-none focus-visible:text-violet-500 transition-colors disabled:opacity-40"
+              className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-muted-foreground hover:text-foreground focus:outline-none focus-visible:text-[#4F6DF5] transition-colors disabled:opacity-40 cursor-pointer"
             >
               {showPassword ? (
-                <EyeOff className="size-4.5" />
+                <EyeOff className="size-4" />
               ) : (
-                <Eye className="size-4.5" />
+                <Eye className="size-4" />
               )}
             </button>
           </div>
@@ -226,42 +218,37 @@ export function LoginForm() {
 
         {/* Sign In Button */}
         <div className="pt-2">
-          <button
+          <Button
             type="submit"
+            variant="grad"
+            size="lg"
+            fullWidth
             disabled={isSubmitting}
-            className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/50 shadow-md hover:shadow-lg shadow-violet-500/25 transition-all active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100 cursor-pointer"
           >
             {isRedirecting ? (
               <>
-                <CheckCircle2 className="size-4.5 text-emerald-400 animate-pulse" />
-                <span>Redirecting to your workspace...</span>
+                <CheckCircle2 className="size-4.5 animate-pulse" />
+                <span>Redirecting to workspace...</span>
               </>
             ) : isLoading ? (
               <>
                 <Loader2 className="size-4.5 animate-spin" />
-                <span>Authenticating credentials...</span>
+                <span>Signing in...</span>
               </>
             ) : (
               <>
-                <span>Sign In to CRM</span>
+                <span>Sign In</span>
                 <ArrowRight className="size-4" />
               </>
             )}
-          </button>
+          </Button>
         </div>
       </form>
 
-      {/* Security & Access Notice */}
-      <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800">
-        <div className="flex items-start gap-2.5 text-xs text-slate-500 dark:text-slate-400">
-          <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-          <p className="leading-relaxed">
-            <strong className="font-semibold text-slate-700 dark:text-slate-300">
-              Role-Governed Access:
-            </strong>{" "}
-            This internal system automatically routes authenticated users to their assigned Admin, Manager, or Employee dashboard based on database credentials.
-          </p>
-        </div>
+      {/* Role Routing Notice */}
+      <div className="pt-4 border-t border-border/80 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+        <ShieldCheck className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] shrink-0" />
+        <span>Role-based access for Admin, Manager &amp; Employee portals</span>
       </div>
     </div>
   );

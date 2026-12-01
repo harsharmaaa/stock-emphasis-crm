@@ -22,6 +22,7 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
+import { BrandLogo } from "@/src/components/shared/brand-logo";
 
 interface EmployeeNavProps {
   isOpen: boolean;
@@ -224,22 +225,10 @@ export function EmployeeNav({
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200/80 dark:border-white/[0.08]">
           <Link
             href="/employee"
-            className="flex items-center gap-3 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] rounded-xl"
+            className="flex items-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] rounded-xl min-w-0"
             onClick={onClose}
           >
-            <div className="flex items-center justify-center size-9 rounded-xl bg-gradient-to-br from-[#4F6DF5] to-[#60A5FA] text-white shadow-md shadow-[#4F6DF5]/25 group-hover:scale-105 transition-transform shrink-0">
-              <Boxes className="size-5" />
-            </div>
-            {!collapsed && (
-              <div className="min-w-0">
-                <span className="block text-[10px] font-bold uppercase tracking-widest text-[#4F6DF5] dark:text-[#60A5FA]">
-                  Stock Emphasis
-                </span>
-                <h2 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
-                  Staff Workspace
-                </h2>
-              </div>
-            )}
+            <BrandLogo variant="sidebar" collapsed={collapsed} portalLabel="Staff Workspace" />
           </Link>
 
           {/* Mobile close button */}

@@ -18,10 +18,14 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  ChevronLeft,
-  ChevronRight,
   Hash,
 } from "lucide-react";
+import {
+  PageHeader,
+  Card,
+  Badge,
+  Pagination,
+} from "@/src/components/ui";
 
 interface CallReportClientProps {
   initialRecords: CallReportItem[];
@@ -98,7 +102,7 @@ export function CallReportClient({
   const [sortBy, setSortBy] = useState<SortColumn>(initialParams.sortBy || "totalCalls");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">(initialParams.sortOrder || "desc");
 
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   const hasActiveFilters = Boolean(
     fromDate || toDate || employeeId || teamId || extension || search
@@ -207,69 +211,27 @@ export function CallReportClient({
   const startRecord = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endRecord = Math.min(currentPage * pageSize, totalCount);
 
-  // Generate pagination buttons
-  const renderPaginationButtons = () => {
-    const pages: (number | string)[] = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (currentPage > 4) pages.push("...");
-      const start = Math.max(2, currentPage - 1);
-      const end = Math.min(totalPages - 1, currentPage + 1);
-      for (let i = start; i <= end; i++) pages.push(i);
-      if (currentPage < totalPages - 3) pages.push("...");
-      pages.push(totalPages);
-    }
-
-    return pages.map((p, idx) => {
-      if (typeof p === "string") {
-        return (
-          <span key={`dots-${idx}`} className="px-2 py-1 text-xs text-slate-400 select-none">
-            ...
-          </span>
-        );
-      }
-      const isActive = p === currentPage;
-      return (
-        <button
-          key={`page-${p}`}
-          type="button"
-          onClick={() => {
-            if (p !== currentPage) {
-              setCurrentPage(p);
-              executeFetch({ page: p });
-            }
-          }}
-          disabled={isPending}
-          className={`min-w-[32px] h-8 px-2 text-xs font-semibold rounded-lg transition-all ${
-            isActive
-              ? "bg-blue-600 text-white shadow-sm shadow-blue-500/20"
-              : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
-          }`}
-        >
-          {p}
-        </button>
-      );
-    });
-  };
-
   return (
     <div className="space-y-6">
       {/* Title */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white uppercase">
-            CALL REPORT
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Agent call performance, duration, and disposition metrics across your team.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        className="pt-0"
+        title={
+          <span className="flex items-center gap-2.5">
+            <PhoneCall className="size-6 text-[#4F6DF5] dark:text-[#60A5FA]" />
+            <span>Call Report</span>
+          </span>
+        }
+        description="Agent call performance, duration, and disposition metrics across your team."
+        actions={
+          <Badge tone="info" className="font-mono">
+            {totalCount} Agents
+          </Badge>
+        }
+      />
 
       {/* Top Filter Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 shadow-sm transition-all">
+      <Card className="p-4 transition-all">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 items-center">
           {/* 1. From Date */}
           <div className="relative">
@@ -380,10 +342,10 @@ export function CallReportClient({
             )}
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Main Table Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden transition-all">
+      <Card className="overflow-hidden transition-all">
         {/* Table Top Toolbar */}
         <div className="p-4 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Search */}
@@ -600,7 +562,7 @@ export function CallReportClient({
                 <PhoneIncoming className="w-3.5 h-3.5" />
                 <span>Incoming = {summary.totalIncomingCalls}</span>
               </span>
-              <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 font-mono">
+              <span className="flex items-center gap-1.5 text-[#4F6DF5] dark:text-[#60A5FA] font-mono">
                 <Clock className="w-3.5 h-3.5" />
                 <span>Total Duration = {summary.totalDurationFormatted}</span>
               </span>
@@ -609,51 +571,21 @@ export function CallReportClient({
         )}
 
         {/* Footer Pagination Bar */}
-        <div className="p-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+        <div className="p-4 border-t border-border/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50 dark:bg-white/[0.02]">
+          <div className="text-xs text-muted-foreground font-medium">
             Showing {startRecord} to {endRecord} of {totalCount} entries
           </div>
 
-          <div className="flex items-center gap-1 self-center sm:self-auto">
-            {/* Previous */}
-            <button
-              type="button"
-              onClick={() => {
-                if (currentPage > 1) {
-                  const prev = currentPage - 1;
-                  setCurrentPage(prev);
-                  executeFetch({ page: prev });
-                }
-              }}
-              disabled={currentPage <= 1 || isPending}
-              className="p-1.5 rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-              title="Previous Page"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            {/* Page buttons */}
-            {renderPaginationButtons()}
-
-            {/* Next */}
-            <button
-              type="button"
-              onClick={() => {
-                if (currentPage < totalPages) {
-                  const next = currentPage + 1;
-                  setCurrentPage(next);
-                  executeFetch({ page: next });
-                }
-              }}
-              disabled={currentPage >= totalPages || isPending}
-              className="p-1.5 rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-              title="Next Page"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+          <Pagination
+            page={currentPage}
+            pages={totalPages}
+            onChange={(pg) => {
+              setCurrentPage(pg);
+              executeFetch({ page: pg });
+            }}
+          />
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

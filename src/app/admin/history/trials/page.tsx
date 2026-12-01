@@ -8,7 +8,7 @@ import {
 } from "@/src/features/manager/trial-history-actions";
 import { TrialHistoryClient } from "@/src/features/manager/trial-history-client";
 import type { Metadata } from "next";
-import { Loader2 } from "lucide-react";
+import { Card, Skeleton } from "@/src/components/ui";
 
 export const metadata: Metadata = {
   title: "Trial History | Admin Console",
@@ -34,14 +34,21 @@ interface AdminTrialHistoryPageProps {
 
 function AdminTrialHistoryLoadingSkeleton() {
   return (
-    <div className="space-y-4 max-w-7xl mx-auto pb-16 animate-pulse">
-      <div className="flex items-center justify-between p-4 rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 border border-slate-200/80 dark:border-white/[0.08]">
-        <div className="h-6 w-44 rounded-lg bg-slate-200/70 dark:bg-white/[0.08]" />
-      </div>
-      <div className="rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 border border-slate-200/80 dark:border-white/[0.08] p-12 flex flex-col items-center justify-center gap-2 text-slate-400 min-h-[320px]">
-        <Loader2 className="size-8 animate-spin text-[#4F6DF5]" />
-        <span className="text-xs font-medium">Loading trial history...</span>
-      </div>
+    <div className="space-y-4 max-w-7xl mx-auto pb-16" aria-busy="true" aria-label="Loading trial history">
+      <Card className="flex items-center justify-between p-4">
+        <Skeleton w={176} h={24} className="rounded-lg" />
+        <Skeleton w={96} h={24} className="rounded-full" />
+      </Card>
+      <Card className="p-5 space-y-3 min-h-[320px]">
+        {[1, 2, 3, 4, 5, 6].map((row) => (
+          <div key={row} className="flex items-center justify-between gap-4 py-1.5">
+            <Skeleton w={120} h={16} />
+            <Skeleton w={160} h={16} />
+            <Skeleton w={100} h={16} />
+            <Skeleton w={80} h={22} className="rounded-full" />
+          </div>
+        ))}
+      </Card>
     </div>
   );
 }

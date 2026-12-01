@@ -14,9 +14,13 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
+import {
+  PageHeader,
+  Card,
+  Badge,
+  Pagination,
+} from "@/src/components/ui";
 
 interface PaymentHistoryClientProps {
   initialPayments: PaymentHistoryItem[];
@@ -256,61 +260,48 @@ export function PaymentHistoryClient({
   const renderStatusBadge = (st: string) => {
     const s = st.toLowerCase();
     if (s.includes("approved")) {
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-          Approved
-        </span>
-      );
+      return <Badge tone="ok" dot>Approved</Badge>;
     }
     if (s.includes("rejected")) {
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
-          Rejected
-        </span>
-      );
+      return <Badge tone="err" dot>Rejected</Badge>;
     }
-    return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-        Pending
-      </span>
-    );
+    return <Badge tone="warn" dot>Pending</Badge>;
   };
 
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16 animate-in fade-in duration-200">
-      {/* Top Header Card */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-            <CreditCard className="size-5 text-emerald-600 dark:text-emerald-400" />
-            Payment History
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Browse verified client collection transactions, payment methods, invoice references, and financial receipts.
-          </p>
-        </div>
+      {/* Top Header */}
+      <PageHeader
+        className="pt-0"
+        title={
+          <span className="flex items-center gap-2.5">
+            <CreditCard className="size-6 text-[#4F6DF5] dark:text-[#60A5FA]" />
+            <span>Payment History</span>
+          </span>
+        }
+        description="Browse verified client collection transactions, payment methods, invoice references, and financial receipts."
+        actions={
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 self-stretch sm:self-auto">
+            <Card className="px-3 py-2 text-center">
+              <span className="block text-[10px] font-semibold uppercase text-muted-foreground">Records</span>
+              <span className="text-sm font-bold text-foreground font-mono">{totalCount}</span>
+            </Card>
+            <Card className="px-3 py-2 text-center border-emerald-500/25">
+              <span className="block text-[10px] font-semibold uppercase text-emerald-600 dark:text-emerald-400">Total Collected</span>
+              <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                ₹{totalAmount.toLocaleString("en-IN")}
+              </span>
+            </Card>
+            <Card className="px-3 py-2 text-center">
+              <span className="block text-[10px] font-semibold uppercase text-muted-foreground">Clients</span>
+              <span className="text-sm font-bold text-foreground font-mono">{uniqueClientCount}</span>
+            </Card>
+          </div>
+        }
+      />
 
-        {/* Metrics Bar */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3 self-stretch sm:self-auto">
-          <div className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-center">
-            <span className="block text-[10px] font-semibold uppercase text-slate-400">Records</span>
-            <span className="text-sm font-bold text-slate-900 dark:text-white font-mono">{totalCount}</span>
-          </div>
-          <div className="px-3 py-2 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40 text-center">
-            <span className="block text-[10px] font-semibold uppercase text-emerald-600 dark:text-emerald-400">Total Collected</span>
-            <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-              ₹{totalAmount.toLocaleString("en-IN")}
-            </span>
-          </div>
-          <div className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-center">
-            <span className="block text-[10px] font-semibold uppercase text-slate-400">Clients</span>
-            <span className="text-sm font-bold text-slate-900 dark:text-white font-mono">{uniqueClientCount}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 2-Row Filter Bar (Matching Image 3: EmployePaymentHistorySidebar.jpg) */}
-      <div className="p-4 rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-3">
+      {/* 2-Row Filter Bar */}
+      <Card className="p-4 space-y-3">
         {/* Row 1 */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {/* Payment Date */}
@@ -506,10 +497,10 @@ export function PaymentHistoryClient({
             <div className="text-[11px] text-slate-400 text-center">Active filters: None</div>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Main Table Card */}
-      <div className="bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] rounded-2xl shadow-sm overflow-hidden">
+      <Card className="overflow-hidden">
         {/* Table Top Toolbar */}
         <div className="p-4 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative w-full sm:w-72">
@@ -546,8 +537,10 @@ export function PaymentHistoryClient({
             </select>
           </div>
         </div>
+      </Card>
 
-        {/* Scrollable Data Table (Matching Image 3: S.No., Lead Added, Payment Added, Lead Owner, Client, Payment, Mode, Txn Id, Status, Invoice, Description, Payment Date, Source) */}
+      {/* Main Table Card */}
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
@@ -717,35 +710,19 @@ export function PaymentHistoryClient({
         </div>
 
         {/* Pagination Footer */}
-        <div className="p-4 border-t border-slate-200/80 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="p-4 border-t border-border/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-muted-foreground">
           <div>
             Showing {payments.length === 0 ? 0 : (currentPage - 1) * pageSize + 1} to{" "}
             {Math.min(currentPage * pageSize, totalCount)} of {totalCount} records
           </div>
 
-          <div className="flex items-center gap-1.5 self-center sm:self-auto">
-            <button
-              type="button"
-              disabled={currentPage <= 1 || isPending}
-              onClick={() => executeFetch({ page: currentPage - 1 })}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <span className="px-2 font-mono font-medium">
-              Page {currentPage} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={currentPage >= totalPages || isPending}
-              onClick={() => executeFetch({ page: currentPage + 1 })}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
+          <Pagination
+            page={currentPage}
+            pages={totalPages}
+            onChange={(pg) => executeFetch({ page: pg })}
+          />
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

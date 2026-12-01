@@ -3,6 +3,13 @@
 import { useState } from "react";
 import type { ManagerSubordinate } from "./actions";
 import {
+  PageHeader,
+  Card,
+  Badge,
+  Input,
+  Tabs,
+} from "@/src/components/ui";
+import {
   Users,
   Search,
   Layers,
@@ -42,74 +49,66 @@ export function ManagerEmployeesClient({
   return (
     <div className="space-y-6">
       {/* Top Header & Summary */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <Users className="size-5 text-blue-400" />
+      <PageHeader
+        className="pt-0"
+        title={
+          <span className="flex items-center gap-2.5">
+            <Users className="size-6 text-[#4F6DF5] dark:text-[#60A5FA]" />
             <span>Supervised Staff</span>
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Employees reporting to you directly or assigned to your operational units
-          </p>
-        </div>
-
-        {/* Quick KPI badges */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 border border-slate-800 text-slate-300">
-            {totalCount} Total
           </span>
-          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full bg-emerald-400" />
-            {activeCount} Active
-          </span>
-          {inactiveCount > 0 && (
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/10 border border-rose-500/20 text-rose-300 flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-rose-400" />
-              {inactiveCount} Inactive
-            </span>
-          )}
-        </div>
-      </div>
+        }
+        description="Employees reporting to you directly or assigned to your operational units"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="info">{totalCount} Total</Badge>
+            <Badge tone="ok" dot>
+              {activeCount} Active
+            </Badge>
+            {inactiveCount > 0 && (
+              <Badge tone="err" dot>
+                {inactiveCount} Inactive
+              </Badge>
+            )}
+          </div>
+        }
+      />
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800 backdrop-blur-md">
+      <Card className="p-3 sm:p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <div className="relative flex-1 w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
-          <input
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+          <Input
             type="text"
             placeholder="Search by name, email, or department..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
+            className="pl-10 py-2 text-xs"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="size-4 text-slate-400 hidden sm:block" />
-          <div className="grid grid-cols-3 gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800 w-full sm:w-auto">
-            {(["ALL", "ACTIVE", "INACTIVE"] as const).map((status) => (
-              <button
-                key={status}
-                onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  statusFilter === status
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                {status === "ALL" ? "All" : status === "ACTIVE" ? "Active" : "Inactive"}
-              </button>
-            ))}
-          </div>
+          <Filter className="size-4 text-muted-foreground hidden sm:block shrink-0" />
+          <Tabs
+            mode="filter"
+            label="Filter staff by status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            className="w-full sm:w-auto"
+            items={[
+              { id: "ALL", label: "All" },
+              { id: "ACTIVE", label: "Active" },
+              { id: "INACTIVE", label: "Inactive" },
+            ]}
+          />
         </div>
-      </div>
+      </Card>
 
       {/* Subordinates Table */}
-      <div className="rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md shadow-xl overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-800/80 bg-slate-950/40 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <tr className="border-b border-border/80 bg-slate-50/70 dark:bg-white/[0.03] text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                 <th className="py-3 px-4 sm:px-6">Employee</th>
                 <th className="py-3 px-4">Contact</th>
                 <th className="py-3 px-4">Department / Team</th>
@@ -117,12 +116,12 @@ export function ManagerEmployeesClient({
                 <th className="py-3 px-4 text-right sm:px-6">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-border/60">
               {filteredEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-500">
-                    <Users className="size-6 mx-auto mb-2 text-slate-600" />
-                    <p className="font-medium text-slate-300">
+                  <td colSpan={5} className="py-12 text-center text-muted-foreground">
+                    <Users className="size-6 mx-auto mb-2 opacity-60" />
+                    <p className="font-medium text-foreground">
                       {search || statusFilter !== "ALL"
                         ? "No employees match your search criteria."
                         : "No subordinate employees currently assigned."}
@@ -133,42 +132,42 @@ export function ManagerEmployeesClient({
                 filteredEmployees.map((emp) => (
                   <tr
                     key={emp.id}
-                    className="hover:bg-slate-800/25 transition-colors"
+                    className="hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition-colors"
                   >
                     <td className="py-3.5 px-4 sm:px-6">
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center justify-center size-8 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs border border-slate-700/80">
+                        <div className="flex items-center justify-center size-8 rounded-xl bg-[#DBEAFE] dark:bg-[#4F6DF5]/20 text-[#4F6DF5] dark:text-[#60A5FA] font-bold text-xs border border-[#4F6DF5]/20 shrink-0">
                           {emp.name.slice(0, 2).toUpperCase()}
                         </div>
                         <div>
-                          <p className="font-semibold text-slate-200">
+                          <p className="font-semibold text-foreground">
                             {emp.name}
                           </p>
-                          <span className="text-[10px] text-slate-500 font-mono">
+                          <span className="text-[10px] text-muted-foreground font-mono">
                             {emp.role}
                           </span>
                         </div>
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-4 font-mono text-slate-400">
+                    <td className="py-3.5 px-4 font-mono text-muted-foreground">
                       {emp.email}
                     </td>
 
                     <td className="py-3.5 px-4">
                       {emp.team ? (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] bg-blue-500/10 text-blue-300 border border-blue-500/20 font-medium">
-                          <Layers className="size-3 text-blue-400" />
+                        <Badge tone="info" className="text-[11px]">
+                          <Layers className="size-3" />
                           <span>{emp.team.name}</span>
-                        </span>
+                        </Badge>
                       ) : (
-                        <span className="text-slate-500 italic text-[11px]">
+                        <span className="text-muted-foreground italic text-[11px]">
                           Unassigned
                         </span>
                       )}
                     </td>
 
-                    <td className="py-3.5 px-4 text-slate-400 font-mono text-[11px]">
+                    <td className="py-3.5 px-4 text-muted-foreground font-mono text-[11px]">
                       {new Date(emp.createdAt).toLocaleDateString(undefined, {
                         year: "numeric",
                         month: "short",
@@ -177,20 +176,13 @@ export function ManagerEmployeesClient({
                     </td>
 
                     <td className="py-3.5 px-4 text-right sm:px-6">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
-                          emp.isActive
-                            ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                            : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
-                        }`}
+                      <Badge
+                        tone={emp.isActive ? "ok" : "err"}
+                        dot
+                        className="text-[10px]"
                       >
-                        <span
-                          className={`size-1.5 rounded-full ${
-                            emp.isActive ? "bg-emerald-400" : "bg-rose-400"
-                          }`}
-                        />
-                        <span>{emp.isActive ? "Active" : "Inactive"}</span>
-                      </span>
+                        {emp.isActive ? "Active" : "Inactive"}
+                      </Badge>
                     </td>
                   </tr>
                 ))
@@ -198,7 +190,7 @@ export function ManagerEmployeesClient({
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -43,8 +43,6 @@ import {
   ArrowDown,
   CheckCircle2,
   FileText,
-  ChevronLeft,
-  ChevronRight,
   TrendingUp,
   ShieldCheck,
   Pencil,
@@ -54,6 +52,7 @@ import {
   Download,
   BarChart2,
 } from "lucide-react";
+import { Card, Button, Input, Pagination } from "@/src/components/ui";
 
 const CLIENT_CANONICAL_RESPONSES: Record<string, string> = {
   "call back": "Call Back",
@@ -621,34 +620,38 @@ export function ManagerLeadsClient({
 
         {/* Right Action Buttons: Select Source Fetch & Live Refresh */}
         <div className="flex items-center gap-2 self-end lg:self-center shrink-0">
-          <button
+          <Button
             type="button"
+            variant="grad"
+            size="sm"
             onClick={() => setIsFetchModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white shadow-xs hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
             title="Open Select Source to claim leads"
           >
             <Download className="size-3.5 stroke-[2.5]" />
             <span>Fetch</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant="sec"
+            size="sm"
+            iconOnly
             onClick={handleRefreshLeads}
             disabled={isPending}
-            className="size-8 rounded-xl flex items-center justify-center bg-white/80 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.1] shadow-xs transition-colors cursor-pointer disabled:opacity-50"
             title="Refresh team leads list"
+            aria-label="Refresh team leads list"
           >
-            <RotateCcw className={`size-3.5 ${isPending ? "animate-spin text-blue-500" : ""}`} />
-          </button>
+            <RotateCcw className={`size-3.5 ${isPending ? "animate-spin text-[#4F6DF5]" : ""}`} />
+          </Button>
         </div>
       </div>
 
       {/* 2. SEARCH & PAGE SIZE BAR */}
-      <div className="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
-        {/* Search Bar matching CRM reference */}
+      <Card className="flex items-center justify-between gap-3 p-2.5">
+        {/* Search Bar */}
         <div className="relative flex-1 max-w-lg">
-          <Search className="size-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
-          <input
+          <Search className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Input
             type="text"
             value={searchQuery}
             onChange={(e) => {
@@ -656,7 +659,7 @@ export function ManagerLeadsClient({
               setCurrentPage(1);
             }}
             placeholder="Search for name/mob..."
-            className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500/50"
+            className="pl-9 pr-8 py-2 text-xs"
           />
           {searchQuery && (
             <button
@@ -665,7 +668,7 @@ export function ManagerLeadsClient({
                 setSearchQuery("");
                 setCurrentPage(1);
               }}
-              className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <X className="size-3.5" />
             </button>
@@ -674,14 +677,14 @@ export function ManagerLeadsClient({
 
         {/* Page size dropdown */}
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] text-slate-400 hidden sm:inline">Per page:</span>
+          <span className="text-[11px] text-muted-foreground hidden sm:inline">Per page:</span>
           <select
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
               setCurrentPage(1);
             }}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-blue-500/50 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-[#4F6DF5] cursor-pointer"
           >
             <option value={10}>10</option>
             <option value={25}>25</option>
@@ -689,7 +692,7 @@ export function ManagerLeadsClient({
             <option value={100}>100</option>
           </select>
         </div>
-      </div>
+      </Card>
 
       {/* 3. SORTING PILLS BAR */}
       <div className="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs overflow-x-auto scrollbar-none">
@@ -744,7 +747,7 @@ export function ManagerLeadsClient({
 
       {/* Active Count Filters Banner */}
       {(modalSelectedStages.length > 0 || modalSelectedResponses.length > 0 || appliedCountFilters) && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 border border-blue-500/20 text-xs">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#4F6DF5]/10 via-[#60A5FA]/10 to-cyan-500/10 border border-[#4F6DF5]/20 text-xs">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold text-blue-700 dark:text-blue-300">
               Active Count Filters:
@@ -760,7 +763,7 @@ export function ManagerLeadsClient({
             {modalSelectedResponses.map((r) => (
               <span
                 key={r}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-500/30 text-[11px]"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#DBEAFE] dark:bg-[#4F6DF5]/20 text-[#4F6DF5] dark:text-[#60A5FA] font-bold border border-[#4F6DF5]/30 text-[11px]"
               >
                 <span>Response: {r}</span>
               </span>
@@ -781,7 +784,7 @@ export function ManagerLeadsClient({
               </span>
             )}
             {appliedCountFilters?.lastUpdateDateType && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-500/15 text-purple-700 dark:text-purple-300 font-bold border border-purple-500/30 text-[11px]">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold border border-sky-500/30 text-[11px]">
                 <span>{appliedCountFilters.lastUpdateDateType}</span>
               </span>
             )}
@@ -896,8 +899,8 @@ export function ManagerLeadsClient({
                   <div className="lg:col-span-3 space-y-1.5 border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-white/[0.06] pb-3 lg:pb-0 lg:pr-4">
                     {/* Lead Response Tag */}
                     <div className="text-xs flex items-center gap-1.5">
-                      <MessageSquare className="size-3.5 text-purple-500 shrink-0" />
-                      <span className="px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50 text-[11px] font-bold">
+                      <MessageSquare className="size-3.5 text-[#4F6DF5] dark:text-[#60A5FA] shrink-0" />
+                      <span className="px-2 py-0.5 rounded-md bg-[#DBEAFE]/70 dark:bg-[#4F6DF5]/15 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 text-[11px] font-bold">
                         {lead.leadResponse || "Interested"}
                       </span>
                     </div>
@@ -1058,7 +1061,7 @@ export function ManagerLeadsClient({
                         type="button"
                         onClick={() => setCallUpdateModalLead(lead)}
                         title="Add Call Update / Disposition"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
                       >
                         <CheckCircle2 className="size-3.5" />
                       </button>
@@ -1118,7 +1121,7 @@ export function ManagerLeadsClient({
                         type="button"
                         onClick={() => setTimelineModalLead(lead)}
                         title="View Activity History"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
                       >
                         <Clock className="size-3.5" />
                       </button>
@@ -1172,45 +1175,29 @@ export function ManagerLeadsClient({
 
       {/* 5. PAGINATION FOOTER */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between p-3 rounded-2xl bg-white/70 dark:bg-[#0c1220]/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
+        <Card className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3">
+          <div className="text-xs text-muted-foreground">
             Showing{" "}
-            <span className="font-semibold text-slate-900 dark:text-white">
+            <span className="font-semibold text-foreground">
               {(currentPage - 1) * pageSize + 1}
             </span>{" "}
             to{" "}
-            <span className="font-semibold text-slate-900 dark:text-white">
+            <span className="font-semibold text-foreground">
               {Math.min(currentPage * pageSize, sortedLeads.length)}
             </span>{" "}
             of{" "}
-            <span className="font-semibold text-slate-900 dark:text-white">
+            <span className="font-semibold text-foreground">
               {sortedLeads.length}
             </span>{" "}
             leads
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="p-1.5 rounded-lg border border-slate-250 dark:border-white/[0.08] bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <span className="text-xs font-semibold px-2 text-slate-700 dark:text-slate-300">
-              Page {currentPage} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="p-1.5 rounded-lg border border-slate-250 dark:border-white/[0.08] bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
-        </div>
+          <Pagination
+            page={currentPage}
+            pages={totalPages}
+            onChange={(pg) => setCurrentPage(pg)}
+          />
+        </Card>
       )}
 
       {/* 6. VIEW DETAILS MODAL */}
@@ -1336,7 +1323,7 @@ export function ManagerLeadsClient({
               {/* Section 4: CRM Pipeline & Ownership */}
               <div className="p-4 rounded-2xl bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] space-y-2">
                 <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <Briefcase className="size-3.5 text-purple-500" />
+                  <Briefcase className="size-3.5 text-[#4F6DF5] dark:text-[#60A5FA]" />
                   <span>CRM Disposition & Team</span>
                 </h4>
                 <div className="space-y-1 text-slate-700 dark:text-slate-300">
@@ -1398,7 +1385,7 @@ export function ManagerLeadsClient({
             <div className="flex items-start justify-between gap-4 pb-3 border-b border-slate-200 dark:border-white/[0.08]">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <History className="size-4 text-purple-500" />
+                  <History className="size-4 text-[#4F6DF5] dark:text-[#60A5FA]" />
                   <span>Activity Timeline</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

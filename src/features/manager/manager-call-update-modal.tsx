@@ -2,14 +2,13 @@
 
 import { useState, useTransition, useEffect } from "react";
 import {
-  X,
   Calendar,
   MessageSquare,
   Layers,
   Plus,
-  Loader2,
   Check,
 } from "lucide-react";
+import { Modal, Button } from "@/src/components/ui";
 import {
   updateManagerLeadCallAction,
   getActiveManagerLeadResponsesAction,
@@ -130,55 +129,25 @@ function ManagerCallUpdateModalContent({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onClick={(e) => e.stopPropagation()}
+    <Modal
+      open={true}
+      onClose={onClose}
+      title={`Lead Disposition : # ${lead.id.slice(-7)}`}
+      description={`Call Response & Followup • Registered : ${displayDate}`}
+      size="lg"
     >
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity animate-in fade-in duration-150"
-        onClick={onClose}
-      />
-
-      {/* Modal Dialog Card */}
-      <div className="relative w-full max-w-lg rounded-2xl bg-white dark:bg-[#0c1220] border border-slate-200/90 dark:border-white/[0.12] shadow-2xl overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/80 dark:border-white/[0.08]">
-          <h2 className="text-base font-bold text-slate-800 dark:text-white tracking-tight">
-            Lead Disposition : # {lead.id.slice(-7)}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
-
-        {/* Content Body */}
-        <div className="p-6 space-y-5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">
-              Call Response & Followup
-            </span>
-            <span className="text-slate-400 dark:text-slate-500 font-medium">
-              Registered : {displayDate}
-            </span>
+      <div className="space-y-4">
+        {errorMessage && (
+          <div className="p-3 text-xs rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300">
+            {errorMessage}
           </div>
-
-          {errorMessage && (
-            <div className="p-3 text-xs rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300">
-              {errorMessage}
-            </div>
-          )}
+        )}
 
           <div className="space-y-3.5">
             {/* 1. Select Response & Add Followup Button */}
             <div className="flex items-center gap-2.5">
               <div className="flex-1 flex items-center rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
-                <div className="flex items-center justify-center w-11 h-10 bg-slate-100/80 dark:bg-white/[0.05] border-r border-slate-200 dark:border-white/[0.08] text-purple-600 dark:text-purple-400 shrink-0">
+                <div className="flex items-center justify-center w-11 h-10 bg-slate-100/80 dark:bg-white/[0.05] border-r border-slate-200 dark:border-white/[0.08] text-[#4F6DF5] dark:text-[#60A5FA] shrink-0">
                   <Layers className="size-4" />
                 </div>
                 <select
@@ -233,7 +202,7 @@ function ManagerCallUpdateModalContent({
 
             {/* 2. Select Date */}
             <div className="flex items-center rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
-              <div className="flex items-center justify-center w-11 h-10 bg-slate-100/80 dark:bg-white/[0.05] border-r border-slate-200 dark:border-white/[0.08] text-purple-600 dark:text-purple-400 shrink-0">
+              <div className="flex items-center justify-center w-11 h-10 bg-slate-100/80 dark:bg-white/[0.05] border-r border-slate-200 dark:border-white/[0.08] text-[#4F6DF5] dark:text-[#60A5FA] shrink-0">
                 <Calendar className="size-4" />
               </div>
               <input
@@ -247,7 +216,7 @@ function ManagerCallUpdateModalContent({
 
             {/* 3. Description / Remarks Box */}
             <div className="flex items-start rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
-              <div className="flex items-center justify-center w-11 h-10 bg-slate-100/80 dark:bg-white/[0.05] border-r border-slate-200 dark:border-white/[0.08] text-purple-600 dark:text-purple-400 shrink-0">
+              <div className="flex items-center justify-center w-11 h-10 bg-slate-100/80 dark:bg-white/[0.05] border-r border-slate-200 dark:border-white/[0.08] text-[#4F6DF5] dark:text-[#60A5FA] shrink-0">
                 <MessageSquare className="size-4" />
               </div>
               <textarea
@@ -260,34 +229,29 @@ function ManagerCallUpdateModalContent({
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isPending}
-              className="px-5 py-2 rounded-xl text-xs font-semibold bg-slate-150 hover:bg-slate-200 dark:bg-white/[0.08] dark:hover:bg-white/[0.12] text-slate-700 dark:text-slate-300 shadow-sm transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isPending}
-              className="px-6 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-50"
-            >
-              {isPending ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" />
-                  <span>Saving...</span>
-                </>
-              ) : (
-                <span>Save Disposition</span>
-              )}
-            </button>
-          </div>
+        {/* Action Buttons */}
+        <div className="modal-footer">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            disabled={isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="grad"
+            size="sm"
+            onClick={handleSave}
+            loading={isPending}
+            loadingText="Saving..."
+          >
+            Save Disposition
+          </Button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

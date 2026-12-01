@@ -6,13 +6,18 @@ import {
   X,
   Search,
   RotateCcw,
-  Loader2,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
   ShieldCheck,
 } from "lucide-react";
-import { useToast } from "@/src/components/ui/Toast";
+import {
+  PageHeader,
+  Card,
+  Button,
+  Badge,
+  Tabs,
+  Input,
+  EmptyState,
+  useToast,
+} from "@/src/components/ui";
 import {
   adminBulkProcessFreeTrialsAction,
   getAdminApprovalTrialsAction,
@@ -119,27 +124,12 @@ export function AdminApproveTrialsClient({
   const renderStatusBadge = (status: string) => {
     const s = (status || "").toUpperCase();
     if (s === "APPROVED") {
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-          <CheckCircle2 className="size-3" />
-          <span>Approved</span>
-        </span>
-      );
+      return <Badge tone="ok" dot>Approved</Badge>;
     }
     if (s === "REJECTED") {
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
-          <AlertCircle className="size-3" />
-          <span>Denied</span>
-        </span>
-      );
+      return <Badge tone="err" dot>Denied</Badge>;
     }
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-        <Clock className="size-3" />
-        <span>Pending</span>
-      </span>
-    );
+    return <Badge tone="warn" dot>Pending</Badge>;
   };
 
   const isAllSelected = trials.length > 0 && selectedIds.length === trials.length;
@@ -147,82 +137,70 @@ export function AdminApproveTrialsClient({
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-16 animate-in fade-in duration-200">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
-            <span>APPROVE FREE TRIAL</span>
+      <PageHeader
+        className="pt-0"
+        title={
+          <span className="flex items-center gap-2.5">
+            <ShieldCheck className="size-6 text-[#4F6DF5] dark:text-[#60A5FA]" />
+            <span>Approve Free Trial</span>
             {pendingCount > 0 && (
-              <span className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-full bg-amber-500 text-white">
+              <Badge tone="warn" dot>
                 {pendingCount} Pending
-              </span>
+              </Badge>
             )}
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Review, approve, or deny employee-submitted free trial service requests.
-          </p>
-        </div>
+          </span>
+        }
+        description="Review, approve, or deny employee-submitted free trial service requests."
+        actions={
+          <Tabs
+            mode="filter"
+            label="Filter trial requests by status"
+            value={statusFilter}
+            onChange={(val) => {
+              setStatusFilter(val);
+              fetchTrials(val);
+            }}
+            items={[
+              { id: "PENDING", label: "Pending" },
+              { id: "APPROVED", label: "Approved" },
+              { id: "REJECTED", label: "Denied" },
+              { id: "ALL", label: "All" },
+            ]}
+          />
+        }
+      />
 
-        {/* Status Filter Tabs */}
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08]">
-          {[
-            { label: "Pending", value: "PENDING" },
-            { label: "Approved", value: "APPROVED" },
-            { label: "Denied", value: "REJECTED" },
-            { label: "All", value: "ALL" },
-          ].map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => {
-                setStatusFilter(tab.value);
-                fetchTrials(tab.value);
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                statusFilter === tab.value
-                  ? "bg-white dark:bg-[#4F6DF5] text-[#4F6DF5] dark:text-white shadow-2xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 1. TOP BULK ACTIONS & SEARCH BAR matching arpveadminfreetrial.png */}
-      <div className="p-4 rounded-2xl bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      {/* 1. TOP BULK ACTIONS & SEARCH BAR */}
+      <Card className="p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Left: Bulk Approve & Deny Buttons */}
-        <div className="flex items-center gap-2.5">
-          <button
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <Button
             type="button"
+            variant="primary"
+            size="sm"
             disabled={selectedIds.length === 0 || !!processingAction || isPending}
+            loading={processingAction === "APPROVE"}
             onClick={() => handleBulkProcess("APPROVE")}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition-all cursor-pointer shadow-md shadow-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="!bg-emerald-600 hover:!bg-emerald-500 !shadow-emerald-600/20"
           >
-            {processingAction === "APPROVE" ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Check className="size-3.5 stroke-[3]" />
-            )}
+            <Check className="size-3.5 stroke-[3]" />
             <span>Approve {selectedIds.length > 0 ? `(${selectedIds.length})` : ""}</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant="danger"
+            size="sm"
             disabled={selectedIds.length === 0 || !!processingAction || isPending}
+            loading={processingAction === "DENY"}
             onClick={() => handleBulkProcess("DENY")}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 active:scale-[0.98] transition-all cursor-pointer shadow-md shadow-rose-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {processingAction === "DENY" ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <X className="size-3.5 stroke-[3]" />
-            )}
+            <X className="size-3.5 stroke-[3]" />
             <span>Deny {selectedIds.length > 0 ? `(${selectedIds.length})` : ""}</span>
-          </button>
+          </Button>
 
           {selectedIds.length > 0 && (
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+            <span className="text-xs text-muted-foreground font-medium">
               {selectedIds.length} selected
             </span>
           )}
@@ -231,34 +209,37 @@ export function AdminApproveTrialsClient({
         {/* Right: Search & Refresh */}
         <div className="flex items-center gap-2">
           <div className="relative w-full sm:w-64">
-            <input
+            <Search className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && fetchTrials(statusFilter, searchQuery)}
               placeholder="Search by client, product, owner..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]"
+              className="pl-8 py-1.5 text-xs"
             />
-            <Search className="size-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           </div>
 
-          <button
+          <Button
             type="button"
+            variant="sec"
+            size="sm"
+            iconOnly
             onClick={() => fetchTrials()}
             disabled={isPending}
             title="Refresh records"
-            className="p-2 rounded-xl border border-slate-200 dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer text-slate-600 dark:text-slate-300"
+            aria-label="Refresh records"
           >
             <RotateCcw className={`size-3.5 ${isPending ? "animate-spin text-[#4F6DF5]" : ""}`} />
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
-      {/* 2. DATA TABLE matching arpveadminfreetrial.png */}
-      <div className="rounded-2xl bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs overflow-hidden">
+      {/* 2. DATA TABLE */}
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-            <thead className="bg-slate-50/80 dark:bg-slate-900/60 text-[11px] font-bold text-slate-600 dark:text-slate-400 border-b border-slate-200/80 dark:border-white/[0.06] whitespace-nowrap uppercase tracking-wider">
+          <table className="w-full text-left text-xs text-foreground">
+            <thead className="bg-slate-50/70 dark:bg-white/[0.03] text-[11px] font-bold text-muted-foreground border-b border-border/80 whitespace-nowrap uppercase tracking-wider">
               <tr>
                 <th scope="col" className="py-3 px-3.5 w-10 text-center">
                   <input
@@ -394,25 +375,24 @@ export function AdminApproveTrialsClient({
                 })
               ) : (
                 <tr>
-                  <td colSpan={10} className="py-16 text-center text-slate-400 dark:text-slate-500">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <ShieldCheck className="size-8 text-emerald-500/40" />
-                      <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                        No {statusFilter.toLowerCase()} trial requests
-                      </span>
-                      <p className="text-xs text-slate-400 max-w-sm">
-                        {statusFilter === "PENDING"
+                  <td colSpan={10} className="py-8">
+                    <EmptyState
+                      icon="CircleCheck"
+                      title={`No ${statusFilter.toLowerCase()} trial requests`}
+                      description={
+                        statusFilter === "PENDING"
                           ? "All employee free trial requests have been processed."
-                          : "No trial requests match the selected filter criteria."}
-                      </p>
-                    </div>
+                          : "No trial requests match the selected filter criteria."
+                      }
+                      className="border-0 shadow-none bg-transparent"
+                    />
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

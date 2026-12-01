@@ -865,7 +865,7 @@ function ManagerLeadDrawerContent({
               type="button"
               disabled={isPending || loading}
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 rounded-xl shadow-md shadow-blue-500/20 disabled:opacity-50 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-[#4F6DF5] to-[#60A5FA] hover:opacity-90 rounded-xl shadow-md shadow-[#4F6DF5]/25 disabled:opacity-50 transition-all cursor-pointer"
             >
               {isPending ? (
                 <>

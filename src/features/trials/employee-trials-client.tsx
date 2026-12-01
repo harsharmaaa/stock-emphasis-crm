@@ -4,10 +4,18 @@ import { useState, useTransition, useCallback } from "react";
 import {
   Search,
   RotateCcw,
-  ChevronLeft,
-  ChevronRight,
   Loader2,
+  ScrollText,
 } from "lucide-react";
+import {
+  PageHeader,
+  Card,
+  Button,
+  Badge,
+  Input,
+  Pagination,
+  EmptyState,
+} from "@/src/components/ui";
 import {
   getEmployeeTrialHistoryAction,
   type EmployeeTrialHistoryItem,
@@ -151,17 +159,24 @@ export function EmployeeTrialsClient({
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-16 animate-in fade-in duration-200">
       {/* Page Title */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-white uppercase tracking-tight">
-          FREE TRIAL
-        </h1>
-        <div className="text-xs text-slate-500 dark:text-slate-400">
-          Total Records: <span className="font-bold text-cyan-600 dark:text-cyan-400">{totalCount}</span>
-        </div>
-      </div>
+      <PageHeader
+        className="pt-0"
+        title={
+          <span className="flex items-center gap-2.5">
+            <ScrollText className="size-6 text-[#4F6DF5] dark:text-[#60A5FA]" />
+            <span>Free Trial History</span>
+          </span>
+        }
+        description="Track your submitted client free trials, product allocations, and approval status."
+        actions={
+          <Badge tone="info" className="font-mono">
+            {totalCount} Total Records
+          </Badge>
+        }
+      />
 
-      {/* 1. FILTER CARD matching EmployeTrialHistory.png */}
-      <div className="rounded-2xl p-5 bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs space-y-4">
+      {/* 1. FILTER CARD */}
+      <Card className="p-5 space-y-4">
         {/* Row 1: All (Employee), Lead Source, From Date, To Date */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Dropdown 1: All / Employee */}
@@ -265,40 +280,41 @@ export function EmployeeTrialsClient({
           </div>
 
           <div className="flex items-center gap-2 self-end sm:self-center">
-            <button
+            <Button
               type="button"
+              variant="sec"
+              size="sm"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <RotateCcw className="size-3.5" />
               <span>Reset Filters</span>
-            </button>
+            </Button>
           </div>
         </div>
-      </div>
+      </Card>
 
-      {/* 2. DATA TABLE CARD matching EmployeTrialHistory.png */}
-      <div className="rounded-2xl bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs overflow-hidden">
+      {/* 2. DATA TABLE CARD */}
+      <Card className="overflow-hidden">
         {/* Card Header & Search Bar */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-white/[0.06] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 border-b border-border/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+            <h2 className="text-sm font-bold text-foreground">
               Free Trial
             </h2>
-            {isPending && <Loader2 className="size-4 animate-spin text-cyan-500" />}
+            {isPending && <Loader2 className="size-4 animate-spin text-[#4F6DF5]" />}
           </div>
 
           {/* Search + Page Size */}
           <div className="flex items-center gap-3">
             <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-64">
-              <input
+              <Search className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search for records..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                className="pl-8 py-1.5 text-xs"
               />
-              <Search className="size-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             </form>
 
             <div className="flex items-center gap-1.5 shrink-0">
@@ -406,11 +422,13 @@ export function EmployeeTrialsClient({
                 ))
               ) : (
                 <tr>
-                  <td
-                    colSpan={10}
-                    className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs"
-                  >
-                    No free trial records found matching the applied criteria.
+                  <td colSpan={10} className="py-8">
+                    <EmptyState
+                      icon="Inbox"
+                      title="No free trial records found"
+                      description="No free trial records found matching the applied criteria."
+                      className="border-0 shadow-none bg-transparent"
+                    />
                   </td>
                 </tr>
               )}
@@ -419,34 +437,19 @@ export function EmployeeTrialsClient({
         </div>
 
         {/* Pagination Footer */}
-        <div className="p-4 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="p-4 border-t border-border/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
           <div>
-            Page <span className="font-bold text-slate-800 dark:text-white">{currentPage}</span> of{" "}
-            <span className="font-bold text-slate-800 dark:text-white">{totalPages}</span> ({totalCount} total)
+            Page <span className="font-bold text-foreground">{currentPage}</span> of{" "}
+            <span className="font-bold text-foreground">{totalPages}</span> ({totalCount} total)
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={currentPage <= 1 || isPending}
-              onClick={() => fetchTrials({ page: currentPage - 1 })}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-              title="Previous page"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <button
-              type="button"
-              disabled={currentPage >= totalPages || isPending}
-              onClick={() => fetchTrials({ page: currentPage + 1 })}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-              title="Next page"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
+          <Pagination
+            page={currentPage}
+            pages={totalPages}
+            onChange={(pg) => fetchTrials({ page: pg })}
+          />
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
