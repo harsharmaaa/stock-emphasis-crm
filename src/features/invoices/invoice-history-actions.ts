@@ -74,43 +74,97 @@ async function getManagerScoping(managerId: string, isAdmin: boolean) {
 }
 
 /**
- * Returns dynamic database-backed filter options for Invoice History based on user role.
+ * Authenticates the caller and returns their authoritative server-side identity and role.
+ * Never trusts client-supplied portalRole parameters.
  */
-export async function getInvoiceHistoryFiltersAction(portalRole?: "ADMIN" | "MANAGER" | "EMPLOYEE"): Promise<{
+async function authenticateInvoiceHistorySession(): Promise<{
+  id: string;
+  role: "ADMIN" | "MANAGER" | "EMPLOYEE";
+}> {
+  try {
+    const admin = await requireAdminSession({ redirect: false });
+    return { id: admin.id, role: "ADMIN" };
+  } catch {
+    try {
+      const mgr = await requireManagerSession({ redirect: false });
+      return {
+        id: mgr.id,
+        role: mgr.role === "ADMIN" ? "ADMIN" : "MANAGER",
+      };
+    } catch {
+      const emp = await requireEmployeeSession({ redirect: false });
+      return {
+        id: emp.id,
+        role:
+          emp.role === "ADMIN"
+            ? "ADMIN"
+            : emp.role === "MANAGER"
+              ? "MANAGER"
+              : "EMPLOYEE",
+      };
+    }
+  }
+}
+
+/**
+ * Builds authoritative Prisma scoping for invoices, users, and teams from the verified session role.
+ */
+async function buildInvoiceRoleScope(
+  role: "ADMIN" | "MANAGER" | "EMPLOYEE",
+  userId: string
+): Promise<{
+  invoiceWhere: Prisma.InvoiceWhereInput;
+  allowedUserIds: string[] | null;
+  relevantTeamIds: string[] | null;
+}> {
+  if (role === "ADMIN") {
+    return { invoiceWhere: {}, allowedUserIds: null, relevantTeamIds: null };
+  }
+
+  if (role === "MANAGER") {
+    const { allowedUserIds, relevantTeamIds } = await getManagerScoping(userId, false);
+    const invoiceWhere: Prisma.InvoiceWhereInput = {
+      OR: [
+        { createdById: { in: allowedUserIds } },
+        { assignedToId: { in: allowedUserIds } },
+        ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
+      ],
+    };
+    return { invoiceWhere, allowedUserIds, relevantTeamIds };
+  }
+
+  const invoiceWhere: Prisma.InvoiceWhereInput = {
+    OR: [
+      { createdById: userId },
+      { assignedToId: userId },
+      { lead: { allotToId: userId } },
+    ],
+  };
+  return { invoiceWhere, allowedUserIds: [userId], relevantTeamIds: [] };
+}
+
+/**
+ * Returns dynamic database-backed filter options for Invoice History based on verified session role.
+ */
+export async function getInvoiceHistoryFiltersAction(
+  _portalRole?: "ADMIN" | "MANAGER" | "EMPLOYEE"
+): Promise<{
   success: boolean;
   filters?: GetInvoiceHistoryFilterOptions;
   error?: string;
 }> {
   try {
-    let role = portalRole;
-    let userId = "";
+    void _portalRole;
+    const sessionUser = await authenticateInvoiceHistorySession();
+    const { invoiceWhere, allowedUserIds, relevantTeamIds } = await buildInvoiceRoleScope(
+      sessionUser.role,
+      sessionUser.id
+    );
 
-    if (!role) {
-      try {
-        const admin = await requireAdminSession({ redirect: false });
-        role = "ADMIN";
-        userId = admin.id;
-      } catch {
-        try {
-          const mgr = await requireManagerSession({ redirect: false });
-          role = "MANAGER";
-          userId = mgr.id;
-        } catch {
-          const emp = await requireEmployeeSession({ redirect: false });
-          role = "EMPLOYEE";
-          userId = emp.id;
-        }
-      }
-    }
-
-    let userWhere: Prisma.UserWhereInput = { isActive: true };
-
-    if (role === "MANAGER") {
-      const { allowedUserIds } = await getManagerScoping(userId, false);
-      userWhere = { id: { in: allowedUserIds }, isActive: true };
-    } else if (role === "EMPLOYEE") {
-      userWhere = { id: userId, isActive: true };
-    }
+    const userWhere: Prisma.UserWhereInput =
+      allowedUserIds === null
+        ? { isActive: true }
+        : { id: { in: allowedUserIds }, isActive: true };
 
     const [scopedUsers, products, teams, profileAgg] = await Promise.all([
       prisma.user.findMany({
@@ -123,13 +177,21 @@ export async function getInvoiceHistoryFiltersAction(portalRole?: "ADMIN" | "MAN
         select: { id: true, name: true },
         orderBy: { name: "asc" },
       }),
-      prisma.team.findMany({
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-      }),
+      relevantTeamIds === null
+        ? prisma.team.findMany({
+            select: { id: true, name: true },
+            orderBy: { name: "asc" },
+          })
+        : relevantTeamIds.length > 0
+          ? prisma.team.findMany({
+              where: { id: { in: relevantTeamIds } },
+              select: { id: true, name: true },
+              orderBy: { name: "asc" },
+            })
+          : Promise.resolve([]),
       prisma.invoice.groupBy({
         by: ["profile"],
-        where: { profile: { not: null } },
+        where: { ...invoiceWhere, profile: { not: null } },
       }),
     ]);
 
@@ -155,58 +217,18 @@ export async function getInvoiceHistoryFiltersAction(portalRole?: "ADMIN" | "MAN
 }
 
 /**
- * Returns paginated, filtered, and sorted Invoice History records according to the caller's portal/role.
+ * Returns paginated, filtered, and sorted Invoice History records according to verified session role.
  */
 export async function getInvoiceHistoryAction(
   input: GetInvoiceHistoryInput = {},
-  portalRole?: "ADMIN" | "MANAGER" | "EMPLOYEE"
+  _portalRole?: "ADMIN" | "MANAGER" | "EMPLOYEE"
 ): Promise<GetInvoiceHistoryResult> {
   try {
-    let sessionUser: { id: string; role: string } | null = null;
-    let effectiveRole: "ADMIN" | "MANAGER" | "EMPLOYEE" = portalRole || "EMPLOYEE";
+    void _portalRole;
+    const sessionUser = await authenticateInvoiceHistorySession();
+    const { invoiceWhere } = await buildInvoiceRoleScope(sessionUser.role, sessionUser.id);
 
-    try {
-      const admin = await requireAdminSession({ redirect: false });
-      sessionUser = admin;
-      if (!portalRole) effectiveRole = "ADMIN";
-    } catch {
-      try {
-        const mgr = await requireManagerSession({ redirect: false });
-        sessionUser = mgr;
-        if (!portalRole) effectiveRole = "MANAGER";
-      } catch {
-        const emp = await requireEmployeeSession({ redirect: false });
-        sessionUser = emp;
-        if (!portalRole) effectiveRole = "EMPLOYEE";
-      }
-    }
-
-    if (!sessionUser) {
-      return { success: false, error: "Unauthorized session." };
-    }
-
-    const where: Prisma.InvoiceWhereInput = {};
-
-    // 1. Role-based scoping
-    if (effectiveRole === "EMPLOYEE") {
-      where.OR = [
-        { createdById: sessionUser.id },
-        { assignedToId: sessionUser.id },
-        { lead: { allotToId: sessionUser.id } },
-      ];
-    } else if (effectiveRole === "MANAGER") {
-      const { allowedUserIds, relevantTeamIds } = await getManagerScoping(
-        sessionUser.id,
-        sessionUser.role === "ADMIN"
-      );
-
-      where.OR = [
-        { createdById: { in: allowedUserIds } },
-        { assignedToId: { in: allowedUserIds } },
-        ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
-      ];
-    }
-    // ADMIN has full visibility (no forced scope)
+    const where: Prisma.InvoiceWhereInput = { ...invoiceWhere };
 
     // 2. Profile filter
     if (input.profile && input.profile.trim()) {
