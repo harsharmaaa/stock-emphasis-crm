@@ -13,8 +13,19 @@ import {
   Plus,
   CheckCircle2,
   Loader2,
-  ListTodo,
 } from "lucide-react";
+import {
+  PageHeader,
+  Card,
+  Button,
+  Badge,
+  Tabs,
+  EmptyState,
+  Modal,
+  Field,
+  Input,
+  Textarea,
+} from "@/src/components/ui";
 
 interface EmployeeTasksClientProps {
   initialTasks: EmployeeTaskItem[];
@@ -113,117 +124,115 @@ export function EmployeeTasksClient({
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <CheckSquare className="size-5 text-emerald-400" />
-            <span>Tasks & Follow-up Actions</span>
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Personal operational checklists, inventory audits, and fulfillment items
-          </p>
-        </div>
-
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-500/20 transition-all self-start sm:self-auto"
-        >
-          <Plus className="size-4" />
-          <span>Add Action Item</span>
-        </button>
-      </div>
+      <PageHeader
+        title={
+          <span className="flex items-center gap-2.5">
+            <CheckSquare className="size-6 text-[#4F6DF5] dark:text-[#60A5FA]" />
+            <span>Tasks &amp; Follow-up Actions</span>
+          </span>
+        }
+        description="Personal operational checklists, inventory audits, and fulfillment items"
+        className="pt-1"
+        actions={
+          <Button
+            variant="grad"
+            size="sm"
+            onClick={() => setShowAddModal(true)}
+            className="self-start sm:self-auto"
+          >
+            <Plus className="size-4" />
+            <span>Add Action Item</span>
+          </Button>
+        }
+      />
 
       {/* Progress & Quick Stats Card */}
-      <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md shadow-lg space-y-3">
+      <Card className="p-5 space-y-3">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-slate-300">
+          <span className="font-semibold text-slate-700 dark:text-slate-300">
             Operational Completion Progress
           </span>
-          <span className="font-mono font-bold text-emerald-400">
+          <span className="font-mono font-bold text-[#4F6DF5] dark:text-[#60A5FA]">
             {completedCount} of {totalCount} completed ({progressPercent}%)
           </span>
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+        <div className="w-full h-2 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+            className="h-full rounded-full bg-gradient-to-r from-[#4F6DF5] to-[#22D3EE] transition-all duration-500"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
-      </div>
+      </Card>
 
       {statusMessage && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 flex items-center gap-2">
-          <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
+        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{statusMessage}</span>
         </div>
       )}
 
       {/* Category Tabs */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md">
-        {[
-          { label: "All Tasks", value: "ALL" },
-          { label: "Pending", value: "PENDING" },
-          { label: "Completed", value: "COMPLETED" },
-          { label: "Stock Audits", value: "STOCK_AUDIT" },
-          { label: "Inspections", value: "INSPECTION" },
-          { label: "Lead Follow-ups", value: "LEAD_FOLLOWUP" },
-        ].map((tab) => (
-          <button
-            key={tab.value}
-            onClick={() => setActiveCategory(tab.value)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-              activeCategory === tab.value
-                ? "bg-emerald-600 text-white shadow-xs"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/40"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <Card className="p-2">
+        <Tabs
+          mode="filter"
+          label="Filter tasks by category"
+          value={activeCategory}
+          onChange={setActiveCategory}
+          items={[
+            { id: "ALL", label: "All Tasks" },
+            { id: "PENDING", label: "Pending" },
+            { id: "COMPLETED", label: "Completed" },
+            { id: "STOCK_AUDIT", label: "Stock Audits" },
+            { id: "INSPECTION", label: "Inspections" },
+            { id: "LEAD_FOLLOWUP", label: "Lead Follow-ups" },
+          ]}
+        />
+      </Card>
 
       {/* Tasks List */}
-      <div className="rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md shadow-xl overflow-hidden divide-y divide-slate-800/60">
+      <Card className="overflow-hidden divide-y divide-[var(--line)]">
         {filteredTasks.length === 0 ? (
-          <div className="p-12 text-center text-slate-500 text-xs">
-            <ListTodo className="size-8 mx-auto text-slate-600 mb-2" />
-            <p className="font-semibold text-slate-300">No tasks in this view.</p>
-            <p className="text-slate-500 mt-1">
-              Select &quot;All Tasks&quot; or create a new action item above.
-            </p>
-          </div>
+          <EmptyState
+            icon="CircleCheck"
+            title="No tasks in this view."
+            description='Select "All Tasks" or create a new action item above.'
+            className="border-0 shadow-none bg-transparent"
+          />
         ) : (
           filteredTasks.map((task) => {
             const isUpdating = isUpdatingId === task.id;
-            const priorityBadge =
+            const priorityTone =
               task.priority === "HIGH"
-                ? "bg-rose-500/10 text-rose-300 border-rose-500/20"
+                ? "err"
                 : task.priority === "MEDIUM"
-                ? "bg-amber-500/10 text-amber-300 border-amber-500/20"
-                : "bg-slate-800 text-slate-400 border-slate-700";
+                ? "warn"
+                : "info";
 
             return (
               <div
                 key={task.id}
                 className={`p-4 sm:p-5 flex items-start justify-between gap-4 transition-colors ${
-                  task.completed ? "bg-slate-950/40 opacity-75" : "hover:bg-slate-800/20"
+                  task.completed
+                    ? "bg-white/40 dark:bg-slate-900/25 opacity-75"
+                    : "hover:bg-[#4F6DF5]/[0.04] dark:hover:bg-white/[0.04]"
                 }`}
               >
                 <div className="flex items-start gap-3.5 flex-1 min-w-0">
                   <button
+                    type="button"
                     onClick={() => handleToggleTask(task)}
                     disabled={isUpdating}
-                    className="mt-0.5 text-slate-400 hover:text-emerald-400 focus:outline-none transition-colors"
+                    className="mt-0.5 text-slate-400 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] focus:outline-none transition-colors cursor-pointer"
                     aria-label={task.completed ? "Mark incomplete" : "Mark complete"}
                   >
                     {isUpdating ? (
-                      <Loader2 className="size-5 animate-spin text-emerald-400" />
+                      <Loader2 className="size-5 animate-spin text-[#4F6DF5] dark:text-[#60A5FA]" />
                     ) : task.completed ? (
-                      <CheckCircle2 className="size-5 text-emerald-400" />
+                      <CheckCircle2 className="size-5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <Square className="size-5 text-slate-500 hover:text-slate-300" />
+                      <Square className="size-5 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300" />
                     )}
                   </button>
 
@@ -232,107 +241,87 @@ export function EmployeeTasksClient({
                       <span
                         className={`text-xs font-semibold transition-all ${
                           task.completed
-                            ? "line-through text-slate-400"
-                            : "text-slate-100"
+                            ? "line-through text-slate-400 dark:text-slate-500"
+                            : "text-slate-900 dark:text-slate-100"
                         }`}
                       >
                         {task.title}
                       </span>
 
-                      <span
-                        className={`px-2 py-0.5 text-[10px] font-semibold rounded-full border ${priorityBadge}`}
-                      >
+                      <Badge tone={priorityTone} className="text-[10px]">
                         {task.priority}
-                      </span>
+                      </Badge>
                     </div>
 
                     {task.notes && (
-                      <p className="text-xs text-slate-400 leading-relaxed font-sans">
+                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-sans">
                         {task.notes}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono shrink-0">
-                  <Clock className="size-3 text-slate-500" />
+                <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono shrink-0">
+                  <Clock className="size-3 text-slate-400 dark:text-slate-500" />
                   <span>{task.dueDate}</span>
                 </div>
               </div>
             );
           })
         )}
-      </div>
+      </Card>
 
       {/* Add Task Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl p-6 space-y-4">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                New Action Item
-              </span>
-              <h2 className="text-base font-bold text-white">
-                Add Operational Task or Follow-up
-              </h2>
-            </div>
+      <Modal
+        open={showAddModal}
+        onClose={() => !isSubmitting && setShowAddModal(false)}
+        title="Add Operational Task or Follow-up"
+        description="New Action Item"
+        size="md"
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowAddModal(false)}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="employee-add-task-form"
+              variant="grad"
+              size="sm"
+              loading={isSubmitting}
+              loadingText="Adding..."
+            >
+              Add Task
+            </Button>
+          </>
+        }
+      >
+        <form id="employee-add-task-form" onSubmit={handleCreateNewTask} className="space-y-4">
+          <Field label="Task Title" required>
+            <Input
+              type="text"
+              required
+              placeholder="e.g. Verify serial barcodes for pallet 12"
+              value={newTaskTitle}
+              onChange={(e) => setNewTaskTitle(e.target.value)}
+            />
+          </Field>
 
-            <form onSubmit={handleCreateNewTask} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Task Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Verify serial barcodes for pallet 12"
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/60"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Operational Details / Notes
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Additional instructions, reference codes, or fulfillment notes..."
-                  value={newTaskNotes}
-                  onChange={(e) => setNewTaskNotes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/60 leading-relaxed"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  disabled={isSubmitting}
-                  className="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-500/20 disabled:opacity-50 transition-all"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin" />
-                      <span>Adding...</span>
-                    </>
-                  ) : (
-                    <span>Add Task</span>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          <Field label="Operational Details / Notes">
+            <Textarea
+              rows={3}
+              placeholder="Additional instructions, reference codes, or fulfillment notes..."
+              value={newTaskNotes}
+              onChange={(e) => setNewTaskNotes(e.target.value)}
+            />
+          </Field>
+        </form>
+      </Modal>
     </div>
   );
 }

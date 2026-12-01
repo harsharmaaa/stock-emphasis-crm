@@ -8,8 +8,14 @@ import {
   Search,
   ChevronDown,
   ChevronUp,
-  Boxes,
 } from "lucide-react";
+import {
+  PageHeader,
+  Card,
+  Badge,
+  EmptyState,
+  Input,
+} from "@/src/components/ui";
 
 interface ManagerTeamsClientProps {
   initialTeams: ManagerTeam[];
@@ -29,42 +35,40 @@ export function ManagerTeamsClient({ initialTeams }: ManagerTeamsClientProps) {
   return (
     <div className="space-y-6">
       {/* Search Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <Layers className="size-5 text-blue-400" />
+      <PageHeader
+        title={
+          <span className="flex items-center gap-2.5">
+            <Layers className="size-6 text-[#4F6DF5] dark:text-[#60A5FA]" />
             <span>Teams Led</span>
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Department teams and assigned warehouse staff under your supervision
-          </p>
-        </div>
-
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search teams..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-slate-900/80 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30"
-          />
-        </div>
-      </div>
+          </span>
+        }
+        description="Department teams and assigned warehouse staff under your supervision"
+        className="pt-1"
+        actions={
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
+            <Input
+              type="text"
+              placeholder="Search teams..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10 h-10 text-xs"
+            />
+          </div>
+        }
+      />
 
       {/* Teams Grid */}
       {filteredTeams.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl bg-slate-900/40 border border-slate-800 backdrop-blur-md">
-          <Boxes className="size-8 mx-auto text-slate-600 mb-3" />
-          <p className="text-sm font-semibold text-slate-300">
-            {search ? "No teams match your search." : "No teams assigned."}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
-            {search
+        <EmptyState
+          icon="Users"
+          title={search ? "No teams match your search." : "No teams assigned."}
+          description={
+            search
               ? "Try adjusting your search criteria."
-              : "An administrator has not assigned any team leadership to your account yet."}
-          </p>
-        </div>
+              : "An administrator has not assigned any team leadership to your account yet."
+          }
+        />
       ) : (
         <div className="space-y-4">
           {filteredTeams.map((team) => {
@@ -75,30 +79,30 @@ export function ManagerTeamsClient({ initialTeams }: ManagerTeamsClientProps) {
                 : 0;
 
             return (
-              <div
+              <Card
                 key={team.id}
-                className="rounded-2xl bg-slate-900/60 border border-slate-800 backdrop-blur-md shadow-lg overflow-hidden transition-all hover:border-slate-700/80"
+                className="overflow-hidden transition-all hover:border-[#4F6DF5]/35 dark:hover:border-[#60A5FA]/35"
               >
                 {/* Team Summary Card Header */}
                 <div
                   onClick={() => setExpandedTeamId(isExpanded ? null : team.id)}
-                  className="p-5 sm:p-6 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 select-none hover:bg-slate-850/40 transition-colors"
+                  className="p-5 sm:p-6 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 select-none hover:bg-[#4F6DF5]/[0.03] dark:hover:bg-white/[0.03] transition-colors"
                 >
                   <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="p-2 rounded-xl bg-[#4F6DF5]/10 dark:bg-[#60A5FA]/15 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/20 dark:border-[#60A5FA]/25">
                         <Layers className="size-4" />
                       </div>
-                      <h3 className="text-base font-bold text-white truncate">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                         {team.name}
                       </h3>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                      <Badge tone="info" className="text-[10px]">
                         Lead Supervisor
-                      </span>
+                      </Badge>
                     </div>
 
                     {team.description && (
-                      <p className="text-xs text-slate-400 leading-relaxed pl-10">
+                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed pl-11">
                         {team.description}
                       </p>
                     )}
@@ -107,22 +111,24 @@ export function ManagerTeamsClient({ initialTeams }: ManagerTeamsClientProps) {
                   <div className="flex items-center gap-6 shrink-0 self-end md:self-auto">
                     {/* Members Count KPI */}
                     <div className="text-right">
-                      <div className="flex items-center gap-1.5 text-xs text-slate-300 justify-end">
-                        <Users className="size-3.5 text-blue-400" />
-                        <span className="font-bold text-white">
+                      <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 justify-end">
+                        <Users className="size-3.5 text-[#4F6DF5] dark:text-[#60A5FA]" />
+                        <span className="font-bold text-slate-900 dark:text-white">
                           {team.membersCount}
                         </span>
                         <span>{team.membersCount === 1 ? "Member" : "Members"}</span>
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
                         {team.activeMembersCount} active ({activePercent}%)
                       </div>
                     </div>
 
                     {/* Expand/Collapse Toggle Button */}
                     <button
-                      className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition-colors"
+                      type="button"
+                      className="p-1.5 rounded-lg bg-slate-100 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.14] transition-colors cursor-pointer"
                       aria-label="Toggle team members"
+                      aria-expanded={isExpanded}
                     >
                       {isExpanded ? (
                         <ChevronUp className="size-4" />
@@ -135,67 +141,56 @@ export function ManagerTeamsClient({ initialTeams }: ManagerTeamsClientProps) {
 
                 {/* Expanded Team Members Table */}
                 {isExpanded && (
-                  <div className="border-t border-slate-800/80 bg-slate-950/40 p-4 sm:p-6">
+                  <div className="border-t border-[var(--line)] bg-white/40 dark:bg-slate-900/25 p-4 sm:p-6">
                     <div className="flex items-center justify-between mb-3 text-xs">
-                      <span className="font-bold text-slate-300 uppercase tracking-wider text-[10px]">
+                      <span className="font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[10px]">
                         Allocated Staff Roster
                       </span>
-                      <span className="text-slate-500 text-[11px]">
+                      <span className="text-slate-500 dark:text-slate-400 text-[11px]">
                         Created on {new Date(team.createdAt).toLocaleDateString()}
                       </span>
                     </div>
 
                     {team.members.length === 0 ? (
-                      <p className="text-xs text-slate-500 italic py-4 text-center">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 italic py-4 text-center">
                         No employees currently assigned to this department.
                       </p>
                     ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse text-xs">
                           <thead>
-                            <tr className="border-b border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            <tr className="border-b border-[var(--line)] text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                               <th className="py-2.5 px-3">Name</th>
                               <th className="py-2.5 px-3">Email</th>
                               <th className="py-2.5 px-3">Role</th>
                               <th className="py-2.5 px-3 text-right">Status</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-800/60">
+                          <tbody className="divide-y divide-[var(--line)]">
                             {team.members.map((member) => (
                               <tr
                                 key={member.id}
-                                className="hover:bg-slate-800/30 transition-colors"
+                                className="hover:bg-[#4F6DF5]/[0.04] dark:hover:bg-white/[0.04] transition-colors"
                               >
-                                <td className="py-2.5 px-3 font-semibold text-slate-200">
+                                <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                                   {member.name}
                                 </td>
-                                <td className="py-2.5 px-3 font-mono text-slate-400 text-[11px]">
+                                <td className="py-2.5 px-3 font-mono text-slate-600 dark:text-slate-400 text-[11px]">
                                   {member.email}
                                 </td>
                                 <td className="py-2.5 px-3">
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                                  <Badge tone="ok" className="text-[10px]">
                                     {member.role}
-                                  </span>
+                                  </Badge>
                                 </td>
                                 <td className="py-2.5 px-3 text-right">
-                                  <span
-                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                                      member.isActive
-                                        ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                                        : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
-                                    }`}
+                                  <Badge
+                                    tone={member.isActive ? "ok" : "err"}
+                                    dot
+                                    className="text-[10px]"
                                   >
-                                    <span
-                                      className={`size-1.5 rounded-full ${
-                                        member.isActive
-                                          ? "bg-emerald-400"
-                                          : "bg-rose-400"
-                                      }`}
-                                    />
-                                    <span>
-                                      {member.isActive ? "Active" : "Inactive"}
-                                    </span>
-                                  </span>
+                                    {member.isActive ? "Active" : "Inactive"}
+                                  </Badge>
                                 </td>
                               </tr>
                             ))}
@@ -205,7 +200,7 @@ export function ManagerTeamsClient({ initialTeams }: ManagerTeamsClientProps) {
                     )}
                   </div>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>
