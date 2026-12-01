@@ -720,6 +720,10 @@ export function AdminApproveInvoicesClient({
             createdByName: viewingInvoice.createdByName,
             assignedToName: viewingInvoice.assignedToName,
             teamName: viewingInvoice.teamName,
+            paymentMode: viewingInvoice.paymentMode,
+            discount: viewingInvoice.discount,
+            adjustment: viewingInvoice.adjustment,
+            txnCharge: viewingInvoice.txnCharge,
           }}
           isOpen={Boolean(viewingInvoice)}
           onClose={() => setViewingInvoice(null)}

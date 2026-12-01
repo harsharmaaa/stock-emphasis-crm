@@ -27,6 +27,10 @@ export interface AdminApprovalInvoiceItem {
   assignedToName: string | null;
   teamName: string | null;
   createdAt: string;
+  paymentMode?: string | null;
+  discount?: number;
+  adjustment?: number;
+  txnCharge?: number;
 }
 
 export interface InvoiceTimelineEvent {
@@ -86,6 +90,10 @@ export interface InvoiceHistoryItem {
   teamName: string | null;
   profile: string | null;
   createdAt: string;
+  paymentMode?: string | null;
+  discount?: number;
+  adjustment?: number;
+  txnCharge?: number;
 }
 
 export interface GetInvoiceHistoryFilterOptions {
@@ -166,6 +174,34 @@ export interface LeadInvoiceItem {
     createdByName?: string;
     assignedToName?: string | null;
     teamName?: string | null;
+    paymentMode?: string | null;
+    discount?: number;
+    adjustment?: number;
+    txnCharge?: number;
   };
 }
+
+export interface AdminInvoiceProductOption {
+  id: string;
+  name: string;
+  monthlyPrice: number | null;
+  quarterlyPrice: number | null;
+  halfYearlyPrice: number | null;
+  yearlyPrice: number | null;
+}
+
+export interface CreateAdminInvoiceInput {
+  leadId: string;
+  productId?: string;
+  productName: string;
+  planType: string;
+  startDate?: string;
+  endDate?: string;
+  invoiceDate: string;
+  totalAmount: number;
+  status?: "APPROVED" | "PENDING";
+  paymentMode?: string;
+  comment?: string;
+}
+
 

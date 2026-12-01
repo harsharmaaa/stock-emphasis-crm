@@ -768,6 +768,10 @@ export function InvoiceHistoryClient({
             assignedToName: viewingInvoice.assignedToName,
             teamName: viewingInvoice.teamName,
             latestNote: viewingInvoice.comment,
+            paymentMode: viewingInvoice.paymentMode,
+            discount: viewingInvoice.discount,
+            adjustment: viewingInvoice.adjustment,
+            txnCharge: viewingInvoice.txnCharge,
           }}
           isOpen={Boolean(viewingInvoice)}
           onClose={() => setViewingInvoice(null)}

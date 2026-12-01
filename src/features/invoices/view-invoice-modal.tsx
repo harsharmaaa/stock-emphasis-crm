@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Printer,
@@ -40,6 +41,10 @@ export interface ViewInvoiceData {
   createdByName?: string;
   assignedToName?: string | null;
   teamName?: string | null;
+  paymentMode?: string | null;
+  discount?: number;
+  adjustment?: number;
+  txnCharge?: number;
 }
 
 interface ViewInvoiceModalProps {
@@ -109,6 +114,7 @@ export function ViewInvoiceModal({
   const [timeline, setTimeline] = useState<InvoiceTimelineEvent[]>([]);
   const [latestNote, setLatestNote] = useState<string | null>(invoice?.latestNote || null);
   const [isLoadingTimeline, setIsLoadingTimeline] = useState(false);
+  const [logoError, setLogoError] = useState(false);
   const [, startTransition] = useTransition();
 
   useEffect(() => {
@@ -149,7 +155,7 @@ export function ViewInvoiceModal({
     };
   }, [isOpen, invoice]);
 
-  if (!isOpen || !invoice) return null;
+  if (!isOpen || !invoice || typeof document === "undefined") return null;
 
   const handlePrint = () => {
     // Log print action asynchronously
@@ -199,29 +205,62 @@ export function ViewInvoiceModal({
   const totalGst = Number(invoice.gstAmount);
   const cgstAmount = Math.round((totalGst / 2) * 100) / 100;
   const sgstAmount = Math.round((totalGst - cgstAmount) * 100) / 100;
+  const discountVal = Number(invoice.discount) || 0;
+  const adjustmentVal = Number(invoice.adjustment) || 0;
+  const txnChargeVal = Number(invoice.txnCharge) || 0;
+  const paymentModeLabel = invoice.paymentMode || "INDUSIND BANK";
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+  return createPortal(
+    <div className="print-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
       {/* Print Stylesheet override */}
       <style>{`
+        @page {
+          size: A4 portrait;
+          margin: 6mm;
+        }
         @media print {
-          body * {
-            visibility: hidden !important;
+          html,
+          body {
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+            background: #ffffff !important;
+            margin: 0 !important;
+            padding: 0 !important;
           }
-          #printable-tax-invoice, #printable-tax-invoice * {
-            visibility: visible !important;
+          body > *:not(.print-modal-overlay) {
+            display: none !important;
+          }
+          .print-modal-overlay,
+          .print-modal-card,
+          .print-modal-body {
+            position: static !important;
+            max-height: none !important;
+            height: auto !important;
+            overflow: visible !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
           }
           #printable-tax-invoice {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
+            position: static !important;
             width: 100% !important;
+            max-width: 100% !important;
             margin: 0 !important;
-            padding: 24px !important;
-            background: white !important;
-            color: black !important;
+            background: #ffffff !important;
+            color: #0f172a !important;
             box-shadow: none !important;
-            border: none !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+          }
+          #printable-tax-invoice * {
+            color: #0f172a !important;
+            border-color: #94a3b8 !important;
           }
           .no-print {
             display: none !important;
@@ -229,7 +268,7 @@ export function ViewInvoiceModal({
         }
       `}</style>
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="print-modal-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Modal Header */}
         <div className="no-print flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60">
           <div className="flex items-center gap-3">
@@ -307,7 +346,7 @@ export function ViewInvoiceModal({
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <div className="print-modal-body flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {/* Internal Remarks / Compliance Note (On-screen ONLY, excluded from printable/downloadable Tax Invoice) */}
           {latestNote && activeTab === "invoice" && (
             <div className="no-print p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs animate-in fade-in duration-150">
@@ -322,241 +361,254 @@ export function ViewInvoiceModal({
           )}
 
           {activeTab === "invoice" ? (
-            /* PRINTABLE TAX INVOICE */
+            /* PRINTABLE TAX INVOICE (Exact single-page structure matching Invoice-1823 (1).pdf) */
             <div
               id="printable-tax-invoice"
-              className="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 space-y-6 shadow-sm font-sans"
+              className="bg-white text-slate-900 border border-slate-400 p-0 font-sans text-[11px] leading-tight"
             >
-              {/* Header */}
-              <div className="flex flex-col sm:flex-row justify-between items-start pb-6 border-b border-slate-200 dark:border-slate-800 gap-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl sm:text-2xl font-black tracking-tight text-blue-600 dark:text-blue-400">
-                      STOCK EMPHASIS
-                    </span>
-                    <span className="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                      Tax Invoice
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Financial Research & Advisory Services
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    SEBI Registered Investment Advisory Services
-                  </p>
-                  <p className="text-[11px] font-mono text-slate-600 dark:text-slate-300 mt-1">
-                    GSTIN: <strong>23AAACS1234F1Z5</strong> • PAN: <strong>AAACS1234F</strong>
-                  </p>
-                </div>
-
-                <div className="text-left sm:text-right space-y-1">
-                  <div className="inline-block px-3 py-1 rounded-lg bg-blue-50 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-800/60 font-mono font-bold text-sm text-blue-700 dark:text-blue-300">
-                    {invoice.serialNo}
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Invoice Date: <strong className="text-slate-800 dark:text-slate-200">{invoice.invoiceDate}</strong>
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Status: <strong className="uppercase">{invoice.status}</strong>
-                  </p>
-                </div>
+              {/* Top Company Title Row */}
+              <div className="text-center font-bold text-xs py-1 border-b border-slate-400">
+                Stock Emphasis
               </div>
 
-              {/* Billed To / Client Details */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-100 dark:border-slate-800">
-                  <h4 className="font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
-                    Billed To (Client Details)
-                  </h4>
-                  <p className="font-bold text-sm text-slate-900 dark:text-white">
-                    {invoice.clientName}
-                  </p>
-                  <p className="text-slate-600 dark:text-slate-300 mt-0.5">
-                    Mobile: <span className="font-mono font-medium">{invoice.clientMobile}</span>
-                  </p>
-                  {invoice.clientEmail && (
-                    <p className="text-slate-600 dark:text-slate-300">
-                      Email: <span className="font-medium">{invoice.clientEmail}</span>
-                    </p>
-                  )}
-                  <p className="text-slate-600 dark:text-slate-300">
-                    PAN: <span className="font-mono font-semibold">{invoice.pan || "N/A"}</span>
-                  </p>
-                  {invoice.clientGstin && (
-                    <p className="text-slate-600 dark:text-slate-300">
-                      GSTIN: <span className="font-mono font-semibold">{invoice.clientGstin}</span>
-                    </p>
-                  )}
-                  {invoice.clientState && (
-                    <p className="text-slate-600 dark:text-slate-300">
-                      State: <span className="font-medium">{invoice.clientState}</span>
-                    </p>
-                  )}
-                  {invoice.dob && (
-                    <p className="text-slate-600 dark:text-slate-300">
-                      DOB: <span className="font-mono">{invoice.dob}</span>
-                    </p>
-                  )}
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-100 dark:border-slate-800">
-                  <h4 className="font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
-                    Service Validity & Coverage
-                  </h4>
-                  <p className="font-semibold text-slate-900 dark:text-white">
-                    {invoice.productName}
-                  </p>
-                  <p className="text-slate-600 dark:text-slate-300 mt-0.5">
-                    Plan Type: <strong>{invoice.planType}</strong> ({invoice.durationLabel})
-                  </p>
-                  <p className="text-slate-600 dark:text-slate-300">
-                    Validity Period:{" "}
-                    <strong>
-                      {invoice.startDate || "N/A"} to {invoice.endDate || "N/A"}
-                    </strong>
-                  </p>
-                  <p className="text-slate-500 text-[11px] mt-1">
-                    Place of Supply: Madhya Pradesh (State Code: 23)
-                  </p>
-                  <p className="text-blue-600 dark:text-blue-400 text-[11px] font-semibold mt-0.5">
-                    Taxation: {isCgstSgst ? "Intra-State Supply (CGST + SGST)" : "Inter-State Supply (IGST)"}
-                  </p>
-                </div>
-              </div>
-
-              {/* Table of Services */}
-              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 font-semibold uppercase text-[10px] tracking-wider">
-                    <tr>
-                      <th className="py-2.5 px-3">#</th>
-                      <th className="py-2.5 px-3">Service Description</th>
-                      <th className="py-2.5 px-3">HSN / SAC</th>
-                      <th className="py-2.5 px-3">Validity</th>
-                      <th className="py-2.5 px-3 text-right">Taxable Value</th>
-                      {isCgstSgst ? (
-                        <>
-                          <th className="py-2.5 px-3 text-right">CGST (9%)</th>
-                          <th className="py-2.5 px-3 text-right">SGST (9%)</th>
-                        </>
-                      ) : (
-                        <th className="py-2.5 px-3 text-right">IGST (18%)</th>
-                      )}
-                      <th className="py-2.5 px-3 text-right">Total Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    <tr>
-                      <td className="py-3 px-3 font-mono text-slate-400">1</td>
-                      <td className="py-3 px-3">
-                        <div className="font-semibold text-slate-900 dark:text-white">
-                          {invoice.productName}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          Package: {invoice.planType} ({invoice.durationLabel})
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 font-mono text-slate-500">998311</td>
-                      <td className="py-3 px-3 text-slate-600 dark:text-slate-300">
-                        {invoice.startDate && invoice.endDate
-                          ? `${invoice.startDate} - ${invoice.endDate}`
-                          : invoice.durationLabel}
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono font-medium">
-                        ₹{invoice.baseAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                      </td>
-                      {isCgstSgst ? (
-                        <>
-                          <td className="py-3 px-3 text-right font-mono font-medium">
-                            ₹{cgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono font-medium">
-                            ₹{sgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                          </td>
-                        </>
-                      ) : (
-                        <td className="py-3 px-3 text-right font-mono font-medium">
-                          ₹{invoice.gstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                        </td>
-                      )}
-                      <td className="py-3 px-3 text-right font-mono font-bold text-slate-900 dark:text-white">
-                        ₹{invoice.totalAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Financial Calculation Summary */}
-              <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pt-2">
-                <div className="max-w-xs space-y-1.5 text-xs">
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                    Amount in Words:
-                  </p>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200 italic">
-                    {numberToIndianWords(invoice.totalAmount)}
-                  </p>
-                  <div className="pt-2 text-[10px] text-slate-500 space-y-0.5">
-                    <p>• Reverse Charge Applicable: <strong>NO</strong></p>
-                    <p>• {isCgstSgst ? "Inclusive 9% CGST + 9% SGST (Intra-state Supply)" : "Inclusive 18% Integrated Goods & Service Tax (IGST)"}</p>
-                  </div>
-                </div>
-
-                <div className="w-full sm:w-72 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 space-y-2 text-xs">
-                  <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                    <span>Taxable Base Value:</span>
-                    <span className="font-mono">₹{invoice.baseAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
-                  </div>
-                  {isCgstSgst ? (
-                    <>
-                      <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                        <span>CGST (9%):</span>
-                        <span className="font-mono">₹{cgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
-                      </div>
-                      <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                        <span>SGST (9%):</span>
-                        <span className="font-mono">₹{sgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
-                      </div>
-                    </>
+              {/* 3-Column Header: Logo | Company Details | Original for Recipient */}
+              <div className="grid grid-cols-12 border-b border-slate-400">
+                <div className="col-span-3 p-2 flex items-center justify-center border-r border-slate-400">
+                  {!logoError ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src="/stock-emphasis-logo.png"
+                      alt="Stock Emphasis"
+                      onError={() => setLogoError(true)}
+                      className="max-h-10 w-auto object-contain"
+                    />
                   ) : (
-                    <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                      <span>IGST (18%):</span>
-                      <span className="font-mono">₹{invoice.gstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                    <div className="size-9 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white flex items-center justify-center font-black text-sm">
+                      SE
                     </div>
                   )}
-                  <div className="flex justify-between pt-2 border-t border-slate-200 dark:border-slate-700 font-bold text-sm text-slate-900 dark:text-white">
-                    <span>Total Paid:</span>
-                    <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                </div>
+
+                <div className="col-span-6 p-2 border-r border-slate-400 space-y-0.5 text-[10px]">
+                  <p className="font-bold">GSTIN : 23DPNPR0615R1ZB</p>
+                  <p>Address: 404, 4th Floor, Shekhar Central, INDORE, MADHYA PRADESH, 452001</p>
+                  <p>
+                    Email : support@stockemphasis.com &nbsp;&nbsp; Mobile : +91-83490-46664
+                  </p>
+                  <p>
+                    Website : www.stockemphasis.com &nbsp;|&nbsp; SEBI Reg. No. : INH000020022
+                  </p>
+                </div>
+
+                <div className="col-span-3 p-2 flex items-start justify-end text-right text-[10px] font-semibold">
+                  Original for Recipient
+                </div>
+              </div>
+
+              {/* Centered Invoice Heading */}
+              <div className="text-center font-bold text-xs py-1 border-b border-slate-400">
+                Invoice
+              </div>
+
+              {/* Invoice Meta & Bill To Party Rows */}
+              <div className="divide-y divide-slate-400 border-b border-slate-400 text-[10px]">
+                <div className="px-2 py-0.5">
+                  <span className="font-semibold">Serial No :</span>{" "}
+                  <span className="font-mono font-bold">{invoice.serialNo}</span>
+                </div>
+                <div className="px-2 py-0.5">
+                  <span className="font-semibold">Invoice date :</span> {invoice.invoiceDate}
+                </div>
+                <div className="px-2 py-0.5">
+                  <span className="font-semibold">Billing State :</span> Madhya Pradesh(23)
+                </div>
+                <div className="px-2 py-0.5">
+                  <span className="font-semibold">Reverse Charge (Y/N) :</span> N
+                </div>
+                <div className="px-2 py-0.5">
+                  <span className="font-semibold">SAC CODE :</span>{" "}
+                  <span className="font-mono">997156</span>
+                </div>
+                <div className="px-2 py-0.5 font-bold bg-slate-50">Bill to Party :</div>
+                <div className="px-2 py-0.5">
+                  <span className="font-semibold">Name :</span>{" "}
+                  <span className="font-bold">{invoice.clientName}</span>
+                </div>
+                <div className="px-2 py-0.5">
+                  <span className="font-semibold">Mobile No.:</span>{" "}
+                  <span className="font-mono">{invoice.clientMobile}</span>
+                </div>
+                <div className="px-2 py-0.5">
+                  <span className="font-semibold">Address :</span> {invoice.clientEmail || "—"}
+                </div>
+                <div className="px-2 py-0.5">
+                  <span className="font-semibold">State :</span> {invoice.clientState || "—"}
+                </div>
+              </div>
+
+              {/* Service Line & Summary Table */}
+              <table className="w-full text-left border-collapse text-[10.5px]">
+                <thead>
+                  <tr className="border-b border-slate-400 bg-slate-50 font-bold">
+                    <th className="py-1.5 px-2 border-r border-slate-400 w-12">S. No.</th>
+                    <th className="py-1.5 px-2 border-r border-slate-400">Product</th>
+                    <th className="py-1.5 px-2 border-r border-slate-400">Pack</th>
+                    <th className="py-1.5 px-2 border-r border-slate-400">Start On</th>
+                    <th className="py-1.5 px-2 border-r border-slate-400">End On</th>
+                    <th className="py-1.5 px-2 text-right">Service Charge</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-400">
+                  <tr>
+                    <td className="py-2 px-2 border-r border-slate-400 font-mono align-top">1</td>
+                    <td className="py-2 px-2 border-r border-slate-400 font-semibold align-top">
+                      {invoice.productName}
+                    </td>
+                    <td className="py-2 px-2 border-r border-slate-400 align-top">
+                      {invoice.planType}
+                      {invoice.durationLabel ? ` (${invoice.durationLabel})` : ""}
+                    </td>
+                    <td className="py-2 px-2 border-r border-slate-400 font-mono align-top">
+                      {invoice.startDate || "—"}
+                    </td>
+                    <td className="py-2 px-2 border-r border-slate-400 font-mono align-top">
+                      {invoice.endDate || "—"}
+                    </td>
+                    <td className="py-2 px-2 text-right font-mono font-semibold align-top">
+                      ₹{invoice.baseAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td colSpan={5} className="py-1 px-2 border-r border-slate-400 text-right font-semibold">
+                      Total
+                    </td>
+                    <td className="py-1 px-2 text-right font-mono">
+                      ₹{invoice.baseAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td colSpan={5} className="py-1 px-2 border-r border-slate-400 text-right font-semibold">
+                      Discount
+                    </td>
+                    <td className="py-1 px-2 text-right font-mono">
+                      ₹{discountVal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td colSpan={5} className="py-1 px-2 border-r border-slate-400 text-right font-semibold">
+                      Adjustment
+                    </td>
+                    <td className="py-1 px-2 text-right font-mono">
+                      ₹{adjustmentVal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td colSpan={5} className="py-1 px-2 border-r border-slate-400 text-right font-semibold">
+                      Net Service Charges
+                    </td>
+                    <td className="py-1 px-2 text-right font-mono">
+                      ₹{invoice.baseAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                  {isCgstSgst ? (
+                    <>
+                      <tr>
+                        <td colSpan={5} className="py-1 px-2 border-r border-slate-400 text-right font-semibold">
+                          CGST (9%)
+                        </td>
+                        <td className="py-1 px-2 text-right font-mono">
+                          ₹{cgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td colSpan={5} className="py-1 px-2 border-r border-slate-400 text-right font-semibold">
+                          SGST (9%)
+                        </td>
+                        <td className="py-1 px-2 text-right font-mono">
+                          ₹{sgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        </td>
+                      </tr>
+                    </>
+                  ) : (
+                    <tr>
+                      <td colSpan={5} className="py-1 px-2 border-r border-slate-400 text-right font-semibold">
+                        IGST (18%)
+                      </td>
+                      <td className="py-1 px-2 text-right font-mono">
+                        ₹{invoice.gstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                      </td>
+                    </tr>
+                  )}
+                  <tr>
+                    <td colSpan={5} className="py-1 px-2 border-r border-slate-400 text-right font-semibold">
+                      Transaction Charges
+                    </td>
+                    <td className="py-1 px-2 text-right font-mono">
+                      ₹{txnChargeVal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                  <tr className="font-bold bg-slate-50">
+                    <td colSpan={5} className="py-1.5 px-2 border-r border-slate-400 text-right">
+                      Total Invoice Value
+                    </td>
+                    <td className="py-1.5 px-2 text-right font-mono">
                       ₹{invoice.totalAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                    </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* Amount in Words */}
+              <div className="px-2.5 py-1.5 border-t border-b border-slate-400 text-[10.5px]">
+                <span className="font-semibold">Total Invoice amount in words:</span>{" "}
+                <span className="font-bold">{numberToIndianWords(invoice.totalAmount)}</span>
+              </div>
+
+              {/* Payment Block */}
+              <div className="grid grid-cols-12 border-b border-slate-400 text-[10.5px]">
+                <div className="col-span-7 border-r border-slate-400 divide-y divide-slate-400">
+                  <div className="px-2.5 py-1 font-semibold">Company Name:- Stock Emphasis</div>
+                  <div className="px-2.5 py-1 font-semibold">Payment Mode: {paymentModeLabel}</div>
+                </div>
+                <div className="col-span-5 divide-y divide-slate-400">
+                  <div className="grid grid-cols-2">
+                    <div className="px-2 py-1 border-r border-slate-400 font-semibold">Rec. Pmt. Details</div>
+                    <div className="px-2 py-1">
+                      Discount: ₹{discountVal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2">
+                    <div className="px-2 py-1 border-r border-slate-400">-----</div>
+                    <div className="px-2 py-1 font-bold">
+                      Total Paid INR: ₹{invoice.totalAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Footer / Signatory */}
-              <div className="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-end gap-6 text-xs text-slate-500">
-                <div className="space-y-1 text-[11px]">
-                  <p className="font-semibold text-slate-700 dark:text-slate-300">
-                    Declaration:
-                  </p>
-                  <p>
-                    We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.
-                  </p>
-                  <p className="text-[10px] text-slate-400">
-                    This is a computer-generated document. No physical signature is required.
-                  </p>
+              {/* Terms & Conditions + Signatory Footer */}
+              <div className="grid grid-cols-12 text-[9px] leading-tight">
+                <div className="col-span-8 p-2 border-r border-slate-400 space-y-0.5">
+                  <p className="font-bold text-[9.5px] mb-0.5">TERMS &amp; CONDITIONS – STOCK EMPHASIS</p>
+                  <p>1. Investments and trading are subject to market risks.</p>
+                  <p>2. No assured profits or guaranteed returns are promised.</p>
+                  <p>3. All trading and investment decisions are the client&apos;s own responsibility.</p>
+                  <p>4. Clients are advised to follow proper risk management and stop-loss practices.</p>
+                  <p>5. Service fees, validity and refunds shall be governed by the invoice, Refund Policy and applicable SEBI regulations.</p>
+                  <p>6. SEBI registration and exchange enlistment do not guarantee returns.</p>
+                  <p>7. Clients must not share their trading, Demat or banking passwords, OTPs or login credentials.</p>
+                  <p>8. If the client&apos;s registered mobile number has DND enabled, service-related SMS or messages may not be delivered.</p>
+                  <p>9. For queries or grievances, contact: +91-8349046664.</p>
+                  <p className="pt-0.5">Website: https://www.stockemphasis.com</p>
                 </div>
 
-                <div className="text-right sm:min-w-[200px]">
-                  <div className="border-b border-dashed border-slate-300 dark:border-slate-700 pb-8 text-center">
-                    <span className="text-[10px] text-slate-400 italic font-serif">
-                      Digitally Verified by Compliance
-                    </span>
+                <div className="col-span-4 flex flex-col justify-between">
+                  <div className="p-2 text-[9.5px] font-semibold">
+                    Certified that the particulars given above are true and correct For Stock Emphasis
                   </div>
-                  <p className="font-bold text-slate-800 dark:text-slate-200 mt-1">
-                    Stock Emphasis Advisory
-                  </p>
-                  <p className="text-[10px] text-slate-500">Authorized Signatory</p>
+                  <div className="p-2 border-t border-slate-400 text-center font-bold text-[10.5px]">
+                    Authorized signatory
+                  </div>
                 </div>
               </div>
             </div>
@@ -655,6 +707,7 @@ export function ViewInvoiceModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

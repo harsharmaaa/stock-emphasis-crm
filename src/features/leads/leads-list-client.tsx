@@ -37,6 +37,8 @@ import { AdminSelectedLeadsActionModal } from "./admin-selected-leads-action-mod
 import { AdminLeadTimelineModal } from "./admin-lead-timeline-modal";
 import { AddFreeTrialModal, ViewTrialModal } from "@/src/features/trials/trial-modals";
 import { AddPaymentModal, ViewPaymentModal } from "@/src/features/payments/payment-modals";
+import { ViewLeadInvoicesModal } from "@/src/features/invoices/lead-invoices-modal";
+import { AddInvoiceModal } from "@/src/features/invoices/add-invoice-modal";
 import {
   Search,
   Phone,
@@ -155,6 +157,8 @@ export function LeadsListClient({
   // Payment Modals State
   const [addPaymentModalLead, setAddPaymentModalLead] = useState<LeadListItem | null>(null);
   const [viewPaymentModalLead, setViewPaymentModalLead] = useState<LeadListItem | null>(null);
+  const [viewInvoiceModalLead, setViewInvoiceModalLead] = useState<LeadListItem | null>(null);
+  const [addInvoiceModalLead, setAddInvoiceModalLead] = useState<LeadListItem | null>(null);
 
   // Handle indeterminate checkbox state for Select All
   const currentPageLeadIds = leads.map((l) => l.id);
@@ -861,7 +865,7 @@ export function LeadsListClient({
                 key={lead.id}
                 onClick={() => handleOpenLeadDrawer(lead.id)}
                 className={cn(
-                  "group p-4 transition-all duration-150 cursor-pointer overflow-visible",
+                  "group relative hover:z-30 focus-within:z-30 p-4 transition-all duration-150 cursor-pointer overflow-visible",
                   isSelected
                     ? "border-[var(--brand)] ring-2 ring-[var(--brand)]/30 shadow-md bg-[var(--brand)]/[0.04] dark:bg-[var(--brand)]/10"
                     : isHighlighted
@@ -1005,64 +1009,76 @@ export function LeadsListClient({
                             </span>
                           </div>
 
-                          {/* Hover Popup: 3 Rows with [Add Icon] [View Icon] */}
-                          <div className="absolute right-0 top-full mt-1.5 hidden group-hover/actions:block w-44 rounded-xl bg-[var(--panel-solid)] border border-[var(--border)] shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1">
-                            {/* Trial Row */}
-                            <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[var(--glass-stroke)] transition-colors text-xs">
-                              <span className="font-semibold text-[var(--text)]">Trial</span>
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setAddTrialModalLead(lead)}
-                                  title="Add Trial"
-                                  className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
-                                >
-                                  <Plus className="size-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setViewTrialModalLead(lead)}
-                                  title="View Trial"
-                                  className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                                >
-                                  <Eye className="size-3" />
-                                </button>
+                          {/* Hover Popup: Continuous hover-bridge container with opaque high-contrast surface */}
+                          <div className="absolute right-0 top-full pt-1.5 hidden group-hover/actions:block z-50">
+                            <div className="min-w-[170px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1">
+                              {/* Trial Row */}
+                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">Trial</span>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setAddTrialModalLead(lead)}
+                                    title="Add Trial"
+                                    className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                  >
+                                    <Plus className="size-3.5 stroke-[2.5]" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewTrialModalLead(lead)}
+                                    title="View Trial"
+                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                  >
+                                    <Eye className="size-3.5" />
+                                  </button>
+                                </div>
                               </div>
-                            </div>
 
-                            {/* Payment Row */}
-                            <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[var(--glass-stroke)] transition-colors text-xs">
-                              <span className="font-semibold text-[var(--text)]">Payment</span>
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setAddPaymentModalLead(lead)}
-                                  title="Add Payment"
-                                  className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
-                                >
-                                  <Plus className="size-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setViewPaymentModalLead(lead)}
-                                  title="View Payment"
-                                  className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                                >
-                                  <Eye className="size-3" />
-                                </button>
+                              {/* Payment Row */}
+                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">Payment</span>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setAddPaymentModalLead(lead)}
+                                    title="Add Payment"
+                                    className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                  >
+                                    <Plus className="size-3.5 stroke-[2.5]" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewPaymentModalLead(lead)}
+                                    title="View Payment"
+                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                  >
+                                    <Eye className="size-3.5" />
+                                  </button>
+                                </div>
                               </div>
-                            </div>
 
-                            {/* Invoice Row */}
-                            <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[var(--glass-stroke)] transition-colors text-xs">
-                              <span className="font-semibold text-[var(--text)]">Invoice</span>
-                              <div className="flex items-center gap-1">
-                                <button type="button" title="Add Invoice" className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer">
-                                  <Plus className="size-3" />
-                                </button>
-                                <button type="button" title="View Invoice" className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer">
-                                  <Eye className="size-3" />
-                                </button>
+                              {/* Invoice Row */}
+                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">Invoice</span>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setAddInvoiceModalLead(lead)}
+                                    title="Add Invoice"
+                                    className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                  >
+                                    <Plus className="size-3.5 stroke-[2.5]" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewInvoiceModalLead(lead)}
+                                    title="View Invoice"
+                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                  >
+                                    <Eye className="size-3.5" />
+                                  </button>
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -1385,6 +1401,21 @@ export function LeadsListClient({
         isOpen={Boolean(viewPaymentModalLead)}
         onClose={() => setViewPaymentModalLead(null)}
         lead={viewPaymentModalLead}
+      />
+
+      {/* Invoice Modals */}
+      <AddInvoiceModal
+        isOpen={Boolean(addInvoiceModalLead)}
+        onClose={() => setAddInvoiceModalLead(null)}
+        lead={addInvoiceModalLead}
+        onSuccess={() => {
+          fetchLeads(currentPage, searchQuery, statusFilter, appliedCountFilters);
+        }}
+      />
+      <ViewLeadInvoicesModal
+        isOpen={Boolean(viewInvoiceModalLead)}
+        onClose={() => setViewInvoiceModalLead(null)}
+        lead={viewInvoiceModalLead}
       />
     </div>
   );

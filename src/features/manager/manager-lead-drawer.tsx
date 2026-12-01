@@ -31,12 +31,14 @@ import {
 } from "lucide-react";
 import { AddFreeTrialModal, ViewTrialModal } from "@/src/features/trials/trial-modals";
 import { AddPaymentModal, ViewPaymentModal } from "@/src/features/payments/payment-modals";
+import { ViewLeadInvoicesModal } from "@/src/features/invoices/lead-invoices-modal";
 
 interface ManagerLeadDrawerProps {
   leadId: string | null;
   isOpen: boolean;
   onClose: () => void;
   onLeadUpdated: () => void;
+  onOpenViewInvoiceModal?: (lead: ManagerLeadItem) => void;
 }
 
 export function ManagerLeadDrawer({
@@ -44,6 +46,7 @@ export function ManagerLeadDrawer({
   isOpen,
   onClose,
   onLeadUpdated,
+  onOpenViewInvoiceModal,
 }: ManagerLeadDrawerProps) {
   if (!isOpen || !leadId) return null;
 
@@ -53,6 +56,7 @@ export function ManagerLeadDrawer({
       leadId={leadId}
       onClose={onClose}
       onLeadUpdated={onLeadUpdated}
+      onOpenViewInvoiceModal={onOpenViewInvoiceModal}
     />
   );
 }
@@ -61,10 +65,12 @@ function ManagerLeadDrawerContent({
   leadId,
   onClose,
   onLeadUpdated,
+  onOpenViewInvoiceModal,
 }: {
   leadId: string;
   onClose: () => void;
   onLeadUpdated: () => void;
+  onOpenViewInvoiceModal?: (lead: ManagerLeadItem) => void;
 }) {
   const [lead, setLead] = useState<ManagerLeadItem | null>(null);
   const [loading, setLoading] = useState(true);
@@ -114,6 +120,10 @@ function ManagerLeadDrawerContent({
   const [isPaymentMenuOpen, setIsPaymentMenuOpen] = useState(false);
   const [isAddPaymentModalOpen, setIsAddPaymentModalOpen] = useState(false);
   const [isViewPaymentModalOpen, setIsViewPaymentModalOpen] = useState(false);
+
+  // Invoice Modal state
+  const [isInvoiceMenuOpen, setIsInvoiceMenuOpen] = useState(false);
+  const [isViewInvoiceModalOpen, setIsViewInvoiceModalOpen] = useState(false);
 
   useEffect(() => {
     getActiveManagerLeadResponsesAction().then((res) => {
@@ -319,7 +329,11 @@ function ManagerLeadDrawerContent({
                 <div className="relative">
                   <button
                     type="button"
-                    onClick={() => setIsTrialMenuOpen((prev) => !prev)}
+                    onClick={() => {
+                      setIsTrialMenuOpen((prev) => !prev);
+                      setIsPaymentMenuOpen(false);
+                      setIsInvoiceMenuOpen(false);
+                    }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all cursor-pointer shadow-xs"
                   >
                     <span>Trial</span>
@@ -361,6 +375,7 @@ function ManagerLeadDrawerContent({
                     onClick={() => {
                       setIsPaymentMenuOpen((prev) => !prev);
                       setIsTrialMenuOpen(false);
+                      setIsInvoiceMenuOpen(false);
                     }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all cursor-pointer shadow-xs"
                   >
@@ -389,6 +404,43 @@ function ManagerLeadDrawerContent({
                       >
                         <Eye className="size-3.5 text-blue-600 dark:text-blue-400" />
                         <span>View Payment</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Invoice Dropdown Button */}
+              {lead && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsInvoiceMenuOpen((prev) => !prev);
+                      setIsTrialMenuOpen(false);
+                      setIsPaymentMenuOpen(false);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-700 active:scale-95 transition-all cursor-pointer shadow-xs"
+                  >
+                    <span>Invoice</span>
+                    <ChevronDown className={`size-3.5 transition-transform ${isInvoiceMenuOpen ? "rotate-180" : ""}`} />
+                  </button>
+
+                  {isInvoiceMenuOpen && (
+                    <div
+                      className="absolute right-0 top-full mt-1.5 w-44 rounded-xl bg-white dark:bg-[#0c1220] border border-slate-200 dark:border-white/[0.1] shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1"
+                      onClick={() => setIsInvoiceMenuOpen(false)}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onOpenViewInvoiceModal) onOpenViewInvoiceModal(lead);
+                          else setIsViewInvoiceModalOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-500/10 hover:text-blue-700 dark:hover:text-blue-300 transition-colors text-left cursor-pointer"
+                      >
+                        <Eye className="size-3.5 text-blue-600 dark:text-blue-400" />
+                        <span>View Invoice</span>
                       </button>
                     </div>
                   )}
@@ -874,6 +926,11 @@ function ManagerLeadDrawerContent({
           <ViewPaymentModal
             isOpen={isViewPaymentModalOpen}
             onClose={() => setIsViewPaymentModalOpen(false)}
+            lead={lead}
+          />
+          <ViewLeadInvoicesModal
+            isOpen={isViewInvoiceModalOpen}
+            onClose={() => setIsViewInvoiceModalOpen(false)}
             lead={lead}
           />
         </>

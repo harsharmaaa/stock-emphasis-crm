@@ -8,6 +8,7 @@ import {
 } from "@/src/lib/auth-guard";
 import { prisma } from "@/src/lib/prisma";
 import { Prisma } from "@prisma/client";
+import { getLinkedPaymentMapBySerialAction } from "./actions";
 
 import type {
   InvoiceHistoryItem,
@@ -343,7 +344,17 @@ export async function getInvoiceHistoryAction(
     if (serials.length > 0) {
       const logs = await prisma.activityLog.findMany({
         where: {
-          action: { in: ["INVOICE_APPROVED", "UPDATE_INVOICE", "APPROVE_PAYMENT", "INVOICE_CANCELLED"] },
+          action: {
+            in: [
+              "INVOICE_EDITED",
+              "INVOICE_GENERATED",
+              "INVOICE_APPROVED",
+              "INVOICE_REJECTED",
+              "UPDATE_INVOICE",
+              "APPROVE_PAYMENT",
+              "INVOICE_CANCELLED",
+            ],
+          },
           OR: serials.map((s) => ({ details: { contains: s } })),
         },
         orderBy: { createdAt: "desc" },
@@ -366,6 +377,8 @@ export async function getInvoiceHistoryAction(
       }
     }
 
+    const paymentBySerial = await getLinkedPaymentMapBySerialAction(serials);
+
     const invoices: InvoiceHistoryItem[] = rawInvoices.map((inv) => {
       const rawStatus = (inv.status || "APPROVED").toUpperCase();
       const displayStatus =
@@ -374,6 +387,7 @@ export async function getInvoiceHistoryAction(
           : rawStatus === "CANCELLED"
           ? "Cancelled"
           : "Pending";
+      const linkedPmt = paymentBySerial[inv.serialNo];
 
       return {
         id: inv.id,
@@ -407,6 +421,10 @@ export async function getInvoiceHistoryAction(
         teamName: inv.team?.name || null,
         profile: inv.profile || null,
         createdAt: inv.createdAt.toISOString(),
+        paymentMode: linkedPmt?.paymentMode ?? null,
+        discount: linkedPmt?.discount ?? 0,
+        adjustment: linkedPmt?.adjustment ?? 0,
+        txnCharge: linkedPmt?.txnCharge ?? 0,
       };
     });
 

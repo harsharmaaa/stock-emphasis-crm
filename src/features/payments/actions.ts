@@ -659,6 +659,10 @@ export async function approvePaymentAction({
         });
       }
 
+      const extractedProductName =
+        payment.description?.match(/\[Items:\s*([^(\]]+?)\s*\(/)?.[1]?.trim() ||
+        "Advisory Service Package";
+
       // 3. Create linked Invoice record (Initial Status: PENDING for Compliance/Admin invoice approval)
       await tx.invoice.create({
         data: {
@@ -667,7 +671,7 @@ export async function approvePaymentAction({
           createdById: sessionUser.id,
           assignedToId: payment.leadOwnerId || payment.leadAddedById || sessionUser.id,
           teamId: payment.teamId,
-          productName: "Advisory Service Package",
+          productName: extractedProductName,
           planType: payment.paymentType || "Monthly",
           durationLabel,
           startDate,

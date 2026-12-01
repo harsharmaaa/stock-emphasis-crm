@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  requireAdminSession,
   requireComplianceOrAdminSession,
   requireEmployeeSession,
   requireManagerSession,
@@ -16,6 +17,8 @@ import type {
   InvoiceTimelineEvent,
   UpdateInvoiceInput,
   LeadInvoiceItem,
+  AdminInvoiceProductOption,
+  CreateAdminInvoiceInput,
 } from "./types";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -42,6 +45,82 @@ function formatLongDate(date: Date | null | undefined): string {
   const month = MONTH_NAMES[date.getMonth()];
   const year = date.getFullYear();
   return `${day} ${month} ${year}`;
+}
+
+interface LinkedPaymentSummary {
+  paymentMode: string | null;
+  discount: number;
+  adjustment: number;
+  txnCharge: number;
+}
+
+export async function getLinkedPaymentMapBySerialAction(
+  serials: string[]
+): Promise<Record<string, LinkedPaymentSummary>> {
+  const map: Record<string, LinkedPaymentSummary> = {};
+  if (serials.length === 0) return map;
+
+  const payments = await prisma.payment.findMany({
+    where: { invoiceNumber: { in: serials } },
+    select: {
+      invoiceNumber: true,
+      modeName: true,
+      amount: true,
+      description: true,
+      paymentMode: { select: { name: true, charges: true } },
+    },
+  });
+
+  for (const p of payments) {
+    if (!p.invoiceNumber || map[p.invoiceNumber]) continue;
+    const paymentMode = p.paymentMode?.name || p.modeName || null;
+    const pct = p.paymentMode?.charges || 0;
+    const txnCharge =
+      pct > 0 ? Math.round(Number(p.amount) * (pct / 100) * 100) / 100 : 0;
+
+    let discount = 0;
+    let adjustment = 0;
+    if (p.description) {
+      const discMatches = [...p.description.matchAll(/Disc:\s*₹\s*([0-9]+(?:\.[0-9]+)?)/gi)];
+      for (const m of discMatches) discount += parseFloat(m[1]) || 0;
+      const adjMatches = [...p.description.matchAll(/Adj:\s*₹\s*([0-9]+(?:\.[0-9]+)?)/gi)];
+      for (const m of adjMatches) adjustment += parseFloat(m[1]) || 0;
+    }
+
+    map[p.invoiceNumber] = { paymentMode, discount, adjustment, txnCharge };
+  }
+
+  // Fallback for direct Admin-created invoices without a linked Payment record
+  const missingSerials = serials.filter((s) => !map[s]);
+  if (missingSerials.length > 0) {
+    const genLogs = await prisma.activityLog.findMany({
+      where: {
+        action: "INVOICE_GENERATED",
+        OR: missingSerials.map((s) => ({ details: { contains: s } })),
+      },
+      orderBy: { createdAt: "desc" },
+      select: { details: true },
+    });
+
+    for (const log of genLogs) {
+      if (!log.details) continue;
+      for (const s of missingSerials) {
+        if (!map[s] && log.details.includes(s)) {
+          const modeMatch = log.details.match(/PaymentMode:\s*"([^"]+)"/i);
+          if (modeMatch && modeMatch[1]?.trim()) {
+            map[s] = {
+              paymentMode: modeMatch[1].trim(),
+              discount: 0,
+              adjustment: 0,
+              txnCharge: 0,
+            };
+          }
+        }
+      }
+    }
+  }
+
+  return map;
 }
 
 function formatDateTime(date: Date): string {
@@ -160,6 +239,8 @@ export async function getAdminApprovalInvoicesAction(params?: {
       }
     }
 
+    const paymentBySerial = await getLinkedPaymentMapBySerialAction(serials);
+
     const items: AdminApprovalInvoiceItem[] = invoices.map((inv) => {
       const rawStatus = (inv.status || "PENDING").toUpperCase();
       const status =
@@ -168,6 +249,7 @@ export async function getAdminApprovalInvoicesAction(params?: {
           : rawStatus === "CANCELLED"
           ? "Cancelled"
           : "Pending";
+      const linkedPmt = paymentBySerial[inv.serialNo];
 
       return {
         id: inv.id,
@@ -197,6 +279,10 @@ export async function getAdminApprovalInvoicesAction(params?: {
         assignedToName: inv.assignedTo?.name || null,
         teamName: inv.team?.name || null,
         createdAt: inv.createdAt.toISOString(),
+        paymentMode: linkedPmt?.paymentMode ?? null,
+        discount: linkedPmt?.discount ?? 0,
+        adjustment: linkedPmt?.adjustment ?? 0,
+        txnCharge: linkedPmt?.txnCharge ?? 0,
       };
     });
 
@@ -501,7 +587,10 @@ export async function updateInvoiceAction(
     });
 
     const diffSummary = diffs.length > 0 ? diffs.join(", ") : "Minor details updated";
-    const notesStr = input.notes?.trim() ? ` Note: "${input.notes.trim()}"` : "";
+    const sanitizedNotes = input.notes?.trim()
+      ? input.notes.trim().replace(/"/g, "'").replace(/\s+/g, " ")
+      : "";
+    const notesStr = sanitizedNotes ? ` Note: "${sanitizedNotes}"` : "";
 
     await logActivity({
       action: "INVOICE_EDITED",
@@ -765,6 +854,8 @@ export async function getLeadInvoicesAction(
     });
 
     const now = new Date();
+    const serials = invoices.map((inv) => inv.serialNo);
+    const paymentBySerial = await getLinkedPaymentMapBySerialAction(serials);
 
     const items: LeadInvoiceItem[] = invoices.map((inv) => {
       const baseAmount = Number(inv.baseAmount) || 0;
@@ -772,7 +863,11 @@ export async function getLeadInvoicesAction(
       const totalAmount = Number(inv.totalAmount) || 0;
       const prodPrice = Number(inv.product?.monthlyPrice) || (baseAmount > 0 ? baseAmount : totalAmount);
       const packPrice = Math.max(prodPrice, totalAmount);
-      const discount = Math.max(0, packPrice - totalAmount);
+      const linkedPmt = paymentBySerial[inv.serialNo];
+      const discount = linkedPmt ? linkedPmt.discount : Math.max(0, packPrice - totalAmount);
+      const adjustment = linkedPmt?.adjustment ?? 0;
+      const paymentMode = linkedPmt?.paymentMode ?? null;
+      const txnCharge = linkedPmt?.txnCharge ?? 0;
 
       let displayStatus = inv.status || "Approved";
       if (inv.endDate && new Date(inv.endDate) < now) {
@@ -802,7 +897,7 @@ export async function getLeadInvoicesAction(
         discount,
         paidAmount: totalAmount,
         gstAmount,
-        txnCharge: 0,
+        txnCharge,
         durationLabel: computedDuration || "—",
         startDate: formattedStartDate,
         endDate: formattedEndDate,
@@ -832,6 +927,10 @@ export async function getLeadInvoicesAction(
           createdByName: inv.createdBy?.name || "Staff",
           assignedToName: inv.assignedTo?.name || null,
           teamName: inv.team?.name || null,
+          paymentMode,
+          discount,
+          adjustment,
+          txnCharge,
         },
       };
     });
@@ -841,4 +940,209 @@ export async function getLeadInvoicesAction(
     return handleActionError(err, "Failed to load lead invoices.");
   }
 }
+
+/**
+ * Fetches active products with pack prices for Admin direct invoice creation.
+ */
+export async function getAdminInvoiceFormOptionsAction(): Promise<{
+  success: boolean;
+  products?: AdminInvoiceProductOption[];
+  paymentModes?: { id: string; name: string; charges: number }[];
+  error?: string;
+}> {
+  try {
+    await requireAdminSession({ redirect: false });
+
+    const [rawProducts, rawModes] = await Promise.all([
+      prisma.product.findMany({
+        where: { isActive: true },
+        select: {
+          id: true,
+          name: true,
+          monthlyPrice: true,
+          quarterlyPrice: true,
+          halfYearlyPrice: true,
+          yearlyPrice: true,
+        },
+        orderBy: { name: "asc" },
+      }),
+      prisma.paymentMode.findMany({
+        where: { isActive: true },
+        select: { id: true, name: true, charges: true },
+        orderBy: { name: "asc" },
+      }),
+    ]);
+
+    const products: AdminInvoiceProductOption[] = rawProducts.map((p) => ({
+      id: p.id,
+      name: p.name,
+      monthlyPrice: p.monthlyPrice !== null ? Number(p.monthlyPrice) : null,
+      quarterlyPrice: p.quarterlyPrice !== null ? Number(p.quarterlyPrice) : null,
+      halfYearlyPrice: p.halfYearlyPrice !== null ? Number(p.halfYearlyPrice) : null,
+      yearlyPrice: p.yearlyPrice !== null ? Number(p.yearlyPrice) : null,
+    }));
+
+    return { success: true, products, paymentModes: rawModes };
+  } catch (err) {
+    return handleActionError(err, "Failed to load invoice product options.");
+  }
+}
+
+async function generateNextInvoiceSerialNo(): Promise<string> {
+  const latestInvoices = await prisma.invoice.findMany({
+    select: { serialNo: true },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+  });
+
+  let highestNum = 1000;
+  for (const inv of latestInvoices) {
+    const match = inv.serialNo.match(/Inv-(\d+)/i);
+    if (match && match[1]) {
+      const n = parseInt(match[1], 10);
+      if (!isNaN(n) && n > highestNum) {
+        highestNum = n;
+      }
+    }
+  }
+
+  if (highestNum === 1000) {
+    const totalCount = await prisma.invoice.count();
+    highestNum = Math.max(1000, 1000 + totalCount);
+  }
+
+  let nextSerial = `Inv-${highestNum + 1}`;
+  let attempt = 1;
+  while (attempt < 10) {
+    const exists = await prisma.invoice.findUnique({
+      where: { serialNo: nextSerial },
+      select: { id: true },
+    });
+    if (!exists) break;
+    highestNum++;
+    nextSerial = `Inv-${highestNum + 1}`;
+    attempt++;
+  }
+
+  return nextSerial;
+}
+
+/**
+ * Creates a new invoice directly for a lead (Admin Leads List "+" action).
+ */
+export async function createAdminInvoiceAction(
+  input: CreateAdminInvoiceInput
+): Promise<{ success: boolean; serialNo?: string; error?: string }> {
+  try {
+    const sessionUser = await requireAdminSession({ redirect: false });
+
+    const leadId = input.leadId?.trim();
+    if (!leadId) {
+      return { success: false, error: "Lead ID is required." };
+    }
+
+    const totalAmount = Number(input.totalAmount);
+    if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+      return { success: false, error: "Total amount must be greater than zero." };
+    }
+
+    if (!input.invoiceDate) {
+      return { success: false, error: "Invoice date is required." };
+    }
+
+    const parsedInvoiceDate = new Date(input.invoiceDate);
+    if (isNaN(parsedInvoiceDate.getTime())) {
+      return { success: false, error: "Invalid invoice date." };
+    }
+
+    const lead = await prisma.lead.findUnique({
+      where: { id: leadId },
+      select: {
+        id: true,
+        name: true,
+        mobile: true,
+        allotToId: true,
+        teamId: true,
+        profile: true,
+      },
+    });
+
+    if (!lead) {
+      return { success: false, error: "Lead not found." };
+    }
+
+    const parsedStartDate = input.startDate ? new Date(input.startDate) : null;
+    const validStartDate = parsedStartDate && !isNaN(parsedStartDate.getTime()) ? parsedStartDate : null;
+
+    const parsedEndDate = input.endDate ? new Date(input.endDate) : null;
+    const validEndDate = parsedEndDate && !isNaN(parsedEndDate.getTime()) ? parsedEndDate : null;
+
+    let durationLabel: string | null = null;
+    if (validStartDate && validEndDate) {
+      const diffMs = validEndDate.getTime() - validStartDate.getTime();
+      const diffDays = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+      durationLabel = `${diffDays} Days`;
+    }
+
+    // Inclusive 18% GST (118 rule)
+    const baseAmount = Math.round(((totalAmount * 100) / 118) * 100) / 100;
+    const gstAmount = Math.round((totalAmount - baseAmount) * 100) / 100;
+
+    const serialNo = await generateNextInvoiceSerialNo();
+    const status = input.status === "PENDING" ? "PENDING" : "APPROVED";
+
+    await prisma.invoice.create({
+      data: {
+        serialNo,
+        leadId: lead.id,
+        productId: input.productId?.trim() || null,
+        productName: input.productName?.trim() || "Advisory Service Package",
+        planType: input.planType?.trim() || "Monthly",
+        durationLabel,
+        startDate: validStartDate,
+        endDate: validEndDate,
+        invoiceDate: parsedInvoiceDate,
+        baseAmount: new Prisma.Decimal(baseAmount.toFixed(2)),
+        gstAmount: new Prisma.Decimal(gstAmount.toFixed(2)),
+        totalAmount: new Prisma.Decimal(totalAmount.toFixed(2)),
+        status,
+        mailStatus: "Mail Not Sent",
+        createdById: sessionUser.id,
+        assignedToId: lead.allotToId || sessionUser.id,
+        teamId: lead.teamId || null,
+        profile: lead.profile || null,
+      },
+    });
+
+    const sanitizedComment = input.comment?.trim()
+      ? input.comment.trim().replace(/"/g, "'").replace(/\s+/g, " ")
+      : "";
+    const commentStr = sanitizedComment ? ` Note: "${sanitizedComment}"` : "";
+
+    const sanitizedPaymentMode = input.paymentMode?.trim()
+      ? input.paymentMode.trim().replace(/"/g, "'").replace(/\s+/g, " ")
+      : "";
+    const paymentModeStr = sanitizedPaymentMode
+      ? ` PaymentMode: "${sanitizedPaymentMode}"`
+      : "";
+
+    await logActivity({
+      action: "INVOICE_GENERATED",
+      details: `[Invoice: ${serialNo}] Created directly by Admin ${sessionUser.name} for lead "${lead.name}" (${lead.mobile}). Amount: ₹${totalAmount.toLocaleString("en-IN")} (Base: ₹${baseAmount}, GST: ₹${gstAmount}). Status: ${status}.${paymentModeStr}${commentStr}`,
+      actorId: sessionUser.id,
+      targetTeamId: lead.teamId || undefined,
+    });
+
+    revalidatePath("/admin/leads");
+    revalidatePath("/admin/history/invoices");
+    revalidatePath("/admin/approvals/invoices");
+    revalidatePath("/manager/history/invoices");
+    revalidatePath("/employee/invoices");
+
+    return { success: true, serialNo };
+  } catch (err) {
+    return handleActionError(err, "Failed to create invoice.");
+  }
+}
+
 
