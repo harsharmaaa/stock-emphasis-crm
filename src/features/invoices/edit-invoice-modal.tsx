@@ -17,6 +17,7 @@ import {
   getInvoiceProductsAction,
 } from "./actions";
 import { getLeadServiceRenewalAction } from "@/src/features/payments/actions";
+import { Select } from "@/src/components/ui/Select";
 
 interface EditInvoiceModalProps {
   invoice: AdminApprovalInvoiceItem | null;
@@ -231,10 +232,10 @@ export function EditInvoiceModal({
               Service / Product Name
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <select
+              <Select
                 value={productId || "custom"}
                 onChange={(e) => handleProductSelect(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="custom">-- Custom Product Name --</option>
                 {availableProducts.map((p) => (
@@ -242,7 +243,7 @@ export function EditInvoiceModal({
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
 
               <input
                 type="text"
@@ -250,7 +251,7 @@ export function EditInvoiceModal({
                 onChange={(e) => setProductName(e.target.value)}
                 placeholder="Product Name"
                 required
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="inp px-3 py-2 text-xs rounded-xl"
               />
             </div>
           </div>
@@ -261,17 +262,17 @@ export function EditInvoiceModal({
               <label className="font-semibold text-slate-700 dark:text-slate-300">
                 Plan Type
               </label>
-              <select
+              <Select
                 value={planType}
                 onChange={(e) => setPlanType(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="Monthly">Monthly</option>
                 <option value="Quarterly">Quarterly</option>
                 <option value="Half-Yearly">Half-Yearly</option>
                 <option value="Yearly">Yearly</option>
                 <option value="Special">Special / Custom</option>
-              </select>
+              </Select>
             </div>
 
             <div className="space-y-1.5">
@@ -285,7 +286,7 @@ export function EditInvoiceModal({
                   onChange={(e) => setDurationLabel(e.target.value)}
                   placeholder="e.g. 30 Days"
                   required
-                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="inp flex-1 px-3 py-2 text-xs rounded-xl"
                 />
               </div>
               {/* Presets */}
@@ -341,7 +342,7 @@ export function EditInvoiceModal({
                   setStartDate(e.target.value);
                   setRenewalHint(null);
                 }}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="inp px-3 py-2 text-xs rounded-xl"
               />
               {renewalHint && (
                 <span className="text-[10px] text-blue-600 dark:text-blue-400 font-medium block">
@@ -359,7 +360,7 @@ export function EditInvoiceModal({
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="inp px-3 py-2 text-xs rounded-xl"
               />
             </div>
           </div>
@@ -410,7 +411,7 @@ export function EditInvoiceModal({
                 value={totalAmount || ""}
                 onChange={(e) => setTotalAmount(parseFloat(e.target.value) || 0)}
                 required
-                className="w-full pl-8 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="inp pl-8 pr-4 py-2 text-xs rounded-xl font-mono font-bold"
               />
             </div>
 
@@ -459,7 +460,7 @@ export function EditInvoiceModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Record administrative or compliance notes/reason for this modification..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className="inp px-3 py-2 text-xs rounded-xl min-h-0 resize-none"
             />
           </div>
 

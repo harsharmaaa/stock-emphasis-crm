@@ -1,10 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Role } from "@prisma/client";
-import type { SafeUser } from "./actions";
-import { getUsersAction, deleteUserAction } from "./actions";
+import type { SafeUser, ProfileOption, ManagerOption } from "./actions";
+import {
+  getUsersAction,
+  deleteUserAction,
+  updateUserProfileInlineAction,
+  updateUserManagerInlineAction,
+} from "./actions";
 import {
   PageHeader,
   Card,
@@ -25,6 +32,9 @@ import {
   Trash2,
   UserCheck2,
   ShieldCheck,
+  ChevronDown,
+  Check,
+  Loader2,
 } from "lucide-react";
 
 interface UserManagementClientProps {
@@ -32,6 +42,16 @@ interface UserManagementClientProps {
   initialTotalCount: number;
   initialTotalPages: number;
   currentAdminId: string;
+  profiles?: ProfileOption[];
+  managers?: ManagerOption[];
+}
+
+interface ActiveInlinePopover {
+  userId: string;
+  type: "profile" | "manager";
+  top?: number;
+  bottom?: number;
+  left: number;
 }
 
 export function UserManagementClient({
@@ -39,7 +59,10 @@ export function UserManagementClient({
   initialTotalCount,
   initialTotalPages,
   currentAdminId,
+  profiles = [],
+  managers = [],
 }: UserManagementClientProps) {
+  const router = useRouter();
   const toast = useToast();
   const [users, setUsers] = useState<SafeUser[]>(initialUsers);
   const [totalCount, setTotalCount] = useState(initialTotalCount);
@@ -60,6 +83,172 @@ export function UserManagementClient({
 
   // Delete confirm dialog state
   const [deletingUser, setDeletingUser] = useState<SafeUser | null>(null);
+
+  // Inline Profile / Reporting Manager popover state
+  const [activePopover, setActivePopover] = useState<ActiveInlinePopover | null>(null);
+  const [savingCell, setSavingCell] = useState<{
+    userId: string;
+    type: "profile" | "manager";
+  } | null>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!activePopover) return;
+
+    const handleOutsideMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        popoverRef.current?.contains(target) ||
+        target?.closest("[data-inline-popover-trigger='true']")
+      ) {
+        return;
+      }
+      setActivePopover(null);
+    };
+
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActivePopover(null);
+      }
+    };
+
+    const handleScrollOrResize = (e: Event) => {
+      if (e.type === "scroll" && popoverRef.current?.contains(e.target as Node)) {
+        return;
+      }
+      setActivePopover(null);
+    };
+
+    document.addEventListener("mousedown", handleOutsideMouseDown);
+    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("resize", handleScrollOrResize);
+    window.addEventListener("scroll", handleScrollOrResize, true);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideMouseDown);
+      document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("resize", handleScrollOrResize);
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+    };
+  }, [activePopover]);
+
+  const toggleInlinePopover = (
+    triggerEl: HTMLButtonElement,
+    userId: string,
+    type: "profile" | "manager"
+  ) => {
+    if (activePopover?.userId === userId && activePopover.type === type) {
+      setActivePopover(null);
+      return;
+    }
+
+    const rect = triggerEl.getBoundingClientRect();
+    const viewportH = window.innerHeight;
+    const viewportW = window.innerWidth;
+    const spaceBelow = viewportH - rect.bottom;
+    const spaceAbove = rect.top;
+    const openUpward = spaceBelow < 250 && spaceAbove > spaceBelow;
+    const left = Math.max(8, Math.min(rect.left, viewportW - 248));
+
+    if (openUpward) {
+      setActivePopover({
+        userId,
+        type,
+        bottom: viewportH - rect.top + 6,
+        left,
+      });
+    } else {
+      setActivePopover({
+        userId,
+        type,
+        top: rect.bottom + 6,
+        left,
+      });
+    }
+  };
+
+  const handleSelectInlineProfile = async (
+    user: SafeUser,
+    employeeProfileId: string | null
+  ) => {
+    setActivePopover(null);
+    if (user.employeeProfileId === employeeProfileId) return;
+
+    setSavingCell({ userId: user.id, type: "profile" });
+    try {
+      const res = await updateUserProfileInlineAction({
+        userId: user.id,
+        employeeProfileId,
+      });
+      if (res.success && res.data) {
+        const updatedData = res.data;
+        setUsers((prev) =>
+          prev.map((row) =>
+            row.id === user.id
+              ? {
+                  ...row,
+                  employeeProfileId: updatedData.employeeProfileId,
+                  employeeProfileName: updatedData.profileName,
+                  departmentId: updatedData.departmentId,
+                  departmentName: updatedData.departmentName,
+                }
+              : row
+          )
+        );
+        toast.success(
+          "Profile Updated",
+          `${user.name} set to ${updatedData.profileName || "Unassigned"}.`
+        );
+      } else {
+        toast.error("Update Failed", res.error || "Failed to update employee profile.");
+      }
+    } catch {
+      toast.error("Network Error", "Failed to update profile due to connection failure.");
+    } finally {
+      setSavingCell(null);
+    }
+  };
+
+  const handleSelectInlineManager = async (
+    user: SafeUser,
+    managerId: string | null
+  ) => {
+    setActivePopover(null);
+    if (user.managerId === managerId) return;
+
+    setSavingCell({ userId: user.id, type: "manager" });
+    try {
+      const res = await updateUserManagerInlineAction({
+        userId: user.id,
+        managerId,
+      });
+      if (res.success && res.data) {
+        const updatedData = res.data;
+        setUsers((prev) =>
+          prev.map((row) =>
+            row.id === user.id
+              ? {
+                  ...row,
+                  managerId: updatedData.managerId,
+                  managerName: updatedData.managerName,
+                  managerProfileName: updatedData.managerProfileName,
+                }
+              : row
+          )
+        );
+        toast.success(
+          "Reporting Updated",
+          `${user.name} now reports to ${updatedData.managerName || "Direct Report"}.`
+        );
+      } else {
+        toast.error("Update Failed", res.error || "Failed to update reporting manager.");
+      }
+    } catch {
+      toast.error("Network Error", "Failed to update reporting manager due to connection failure.");
+    } finally {
+      setSavingCell(null);
+    }
+  };
 
   // Fetch / refresh users
   const fetchUsers = (
@@ -245,7 +434,7 @@ export function UserManagementClient({
                       description="No employee accounts match your search query or filter criteria."
                       actionLabel="Add Employee"
                       actionIcon="Plus"
-                      onAction={() => window.location.assign("/admin/users/add")}
+                      onAction={() => router.push("/admin/users/add")}
                     />
                   </td>
                 </tr>
@@ -272,30 +461,80 @@ export function UserManagementClient({
 
                       {/* Profile (Designation) */}
                       <td className="py-3.5 px-4">
-                        {u.employeeProfileName ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[var(--brand-soft)]/20 border border-[var(--brand)]/30 text-[var(--brand)] font-semibold text-[11px]">
-                            <UserCheck2 className="size-3 text-[var(--brand)]" />
-                            {u.employeeProfileName}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 italic text-[11px]">Unassigned</span>
-                        )}
+                        {(() => {
+                          const isSavingProfile =
+                            savingCell?.userId === u.id && savingCell.type === "profile";
+                          return u.employeeProfileName ? (
+                            <button
+                              type="button"
+                              data-inline-popover-trigger="true"
+                              disabled={isSavingProfile}
+                              onClick={(e) => toggleInlinePopover(e.currentTarget, u.id, "profile")}
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[var(--brand-soft)]/20 border border-[var(--brand)]/30 text-[var(--brand)] font-semibold text-[11px] hover:bg-[var(--brand)]/15 transition-colors cursor-pointer disabled:opacity-60"
+                              title="Click to change profile"
+                            >
+                              {isSavingProfile ? (
+                                <Loader2 className="size-3 animate-spin text-[var(--brand)]" />
+                              ) : (
+                                <UserCheck2 className="size-3 text-[var(--brand)]" />
+                              )}
+                              <span>{u.employeeProfileName}</span>
+                              <ChevronDown className="size-3 opacity-70" />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              data-inline-popover-trigger="true"
+                              disabled={isSavingProfile}
+                              onClick={(e) => toggleInlinePopover(e.currentTarget, u.id, "profile")}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-dashed border-slate-300 dark:border-slate-600 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:border-slate-400 italic text-[11px] transition-colors cursor-pointer disabled:opacity-60"
+                              title="Click to assign profile"
+                            >
+                              {isSavingProfile && (
+                                <Loader2 className="size-3 animate-spin" />
+                              )}
+                              <span>Unassigned</span>
+                              <ChevronDown className="size-3 opacity-70" />
+                            </button>
+                          );
+                        })()}
                       </td>
 
                       {/* Reporting Manager */}
                       <td className="py-3.5 px-4">
-                        {u.managerName ? (
-                          <div className="text-slate-800 dark:text-slate-200 font-medium">
-                            {u.managerName}
-                            {u.managerProfileName && (
-                              <span className="text-slate-400 text-[11px] ml-1">
-                                ({u.managerProfileName})
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-slate-400 italic text-[11px]">Direct Report</span>
-                        )}
+                        {(() => {
+                          const isSavingManager =
+                            savingCell?.userId === u.id && savingCell.type === "manager";
+                          return (
+                            <button
+                              type="button"
+                              data-inline-popover-trigger="true"
+                              disabled={isSavingManager}
+                              onClick={(e) => toggleInlinePopover(e.currentTarget, u.id, "manager")}
+                              className="inline-flex items-center gap-1.5 px-2 py-1 -mx-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer text-left disabled:opacity-60"
+                              title="Click to change reporting manager"
+                            >
+                              {isSavingManager && (
+                                <Loader2 className="size-3 animate-spin text-[var(--brand)] shrink-0" />
+                              )}
+                              {u.managerName ? (
+                                <span className="text-slate-800 dark:text-slate-200 font-medium">
+                                  {u.managerName}
+                                  {u.managerProfileName && (
+                                    <span className="text-slate-400 text-[11px] ml-1">
+                                      ({u.managerProfileName})
+                                    </span>
+                                  )}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400 italic text-[11px]">
+                                  Direct Report
+                                </span>
+                              )}
+                              <ChevronDown className="size-3 text-slate-400 shrink-0" />
+                            </button>
+                          );
+                        })()}
                       </td>
 
                       {/* Username */}
@@ -556,6 +795,126 @@ export function UserManagementClient({
           </div>
         </Modal>
       )}
+
+      {/* Inline Profile / Reporting Manager Glassmorphic Popover */}
+      {activePopover &&
+        typeof document !== "undefined" &&
+        (() => {
+          const targetUser = users.find((row) => row.id === activePopover.userId);
+          if (!targetUser) return null;
+
+          return createPortal(
+            <div
+              ref={popoverRef}
+              role="listbox"
+              aria-label={
+                activePopover.type === "profile"
+                  ? `Select profile for ${targetUser.name}`
+                  : `Select reporting manager for ${targetUser.name}`
+              }
+              className="glass glass-pop fixed z-[70] w-60 rounded-xl p-1.5 shadow-xl border border-[var(--field-border)] max-h-64 overflow-y-auto animate-in fade-in zoom-in-95 duration-100"
+              style={{
+                top: activePopover.top,
+                bottom: activePopover.bottom,
+                left: activePopover.left,
+              }}
+            >
+              {activePopover.type === "profile" ? (
+                <>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={targetUser.employeeProfileId === null}
+                    onClick={() => handleSelectInlineProfile(targetUser, null)}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${
+                      targetUser.employeeProfileId === null
+                        ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
+                        : "text-[var(--muted)] hover:bg-slate-900/5 dark:hover:bg-white/10"
+                    }`}
+                  >
+                    <span className="italic truncate">Unassigned</span>
+                    {targetUser.employeeProfileId === null && (
+                      <Check className="size-3.5 shrink-0 text-[var(--brand)]" />
+                    )}
+                  </button>
+                  {profiles.map((p) => {
+                    const isSelected = targetUser.employeeProfileId === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => handleSelectInlineProfile(targetUser, p.id)}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${
+                          isSelected
+                            ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
+                            : "text-[var(--text)] hover:bg-slate-900/5 dark:hover:bg-white/10"
+                        }`}
+                      >
+                        <span className="truncate">{p.name}</span>
+                        {isSelected && (
+                          <Check className="size-3.5 shrink-0 text-[var(--brand)]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={targetUser.managerId === null}
+                    onClick={() => handleSelectInlineManager(targetUser, null)}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${
+                      targetUser.managerId === null
+                        ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
+                        : "text-[var(--muted)] hover:bg-slate-900/5 dark:hover:bg-white/10"
+                    }`}
+                  >
+                    <span className="italic truncate">Direct Report</span>
+                    {targetUser.managerId === null && (
+                      <Check className="size-3.5 shrink-0 text-[var(--brand)]" />
+                    )}
+                  </button>
+                  {managers
+                    .filter((m) => m.id !== targetUser.id)
+                    .map((m) => {
+                      const isSelected = targetUser.managerId === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => handleSelectInlineManager(targetUser, m.id)}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${
+                            isSelected
+                              ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
+                              : "text-[var(--text)] hover:bg-slate-900/5 dark:hover:bg-white/10"
+                          }`}
+                        >
+                          <span className="truncate">
+                            {m.name}
+                            {m.profileName && (
+                              <span className="text-[11px] opacity-70 ml-1">
+                                ({m.profileName})
+                              </span>
+                            )}
+                          </span>
+                          {isSelected && (
+                            <Check className="size-3.5 shrink-0 text-[var(--brand)]" />
+                          )}
+                        </button>
+                      );
+                    })}
+                </>
+              )}
+            </div>,
+            document.body
+          );
+        })()}
     </div>
   );
 }

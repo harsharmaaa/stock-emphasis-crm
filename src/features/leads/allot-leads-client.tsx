@@ -170,7 +170,7 @@ export function AllotLeadsClient({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Form Box */}
         <Card className="lg:col-span-8 p-0 overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--subtle)] flex items-center justify-between">
+          <div className="p-4 sm:p-5 border-b border-[var(--line)] bg-slate-50/80 dark:bg-white/[0.03] flex items-center justify-between">
             <h2 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
               <UserCheck className="size-4 text-[var(--brand)]" />
               <span>Lead Allocation Details</span>
@@ -222,7 +222,7 @@ export function AllotLeadsClient({
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px]">
-                  <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                  <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
                     <span className="text-[var(--muted)] block font-medium">
                       Assigned To
                     </span>
@@ -230,7 +230,7 @@ export function AllotLeadsClient({
                       {result.employeeName}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                  <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
                     <span className="text-[var(--muted)] block font-medium">
                       Lead Source
                     </span>
@@ -238,7 +238,7 @@ export function AllotLeadsClient({
                       {result.source}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                  <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
                     <span className="text-[var(--muted)] block font-medium">
                       Profile
                     </span>
@@ -246,7 +246,7 @@ export function AllotLeadsClient({
                       {result.profile || "All Profiles"}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                  <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
                     <span className="text-[var(--muted)] block font-medium">
                       Allotted
                     </span>
@@ -386,7 +386,7 @@ export function AllotLeadsClient({
 
         {/* Right Sidebar: Leads Count Breakdown */}
         <Card className="lg:col-span-4 p-0 overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--subtle)] flex items-center justify-between">
+          <div className="p-4 sm:p-5 border-b border-[var(--line)] bg-slate-50/80 dark:bg-white/[0.03] flex items-center justify-between">
             <h3 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
               <Database className="size-4 text-[var(--brand)]" />
               <span>Unassigned Leads Count</span>
@@ -417,7 +417,7 @@ export function AllotLeadsClient({
                     className={`pt-2 first:pt-0 flex items-center justify-between text-xs cursor-pointer rounded-xl px-2.5 py-1.5 transition-colors ${
                       isSelected
                         ? "bg-[var(--brand-tint)] text-[var(--brand)] font-semibold border border-[var(--brand-border)]"
-                        : "hover:bg-[var(--subtle)] text-[var(--text)]"
+                        : "hover:bg-slate-50/90 dark:hover:bg-white/[0.04] text-[var(--text)]"
                     }`}
                   >
                     <span className="truncate">{src}</span>

@@ -26,6 +26,7 @@ import type {
   AdminLeadCountBulkActionInput,
   AdminLeadCountBulkActionResult,
 } from "@/src/features/leads/actions";
+import { Select } from "@/src/components/ui/Select";
 
 export interface LeadCountFilterApplyPayload {
   selectedKeys: string[];
@@ -181,9 +182,9 @@ function SearchableSelect({
             setSearch("");
           }
         }}
-        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none transition-colors text-left ${disabled
+        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--field-bg)] border border-[var(--field-border)] text-xs font-medium text-[var(--text)] focus:outline-none transition-colors text-left ${disabled
           ? "opacity-80 cursor-not-allowed"
-          : "cursor-pointer hover:border-slate-300 dark:hover:border-white/[0.2]"
+          : "cursor-pointer hover:border-[var(--brand)]/50"
           }`}
       >
         <span className="truncate">{displayLabel}</span>
@@ -195,7 +196,7 @@ function SearchableSelect({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-lg bg-white dark:bg-[#0c1220] border border-slate-300 dark:border-white/[0.15] shadow-xl p-1.5 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-100">
+        <div className="glass glass-pop absolute left-0 right-0 top-full mt-1 z-[70] rounded-xl border border-[var(--field-border)] shadow-xl p-1.5 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-100">
           {/* Search box matching old CRM screenshot with border */}
           <div className="p-1">
             <input
@@ -203,7 +204,7 @@ function SearchableSelect({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-2 py-1 text-xs rounded border border-slate-400 dark:border-white/30 bg-slate-50/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+              className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--field-border)] bg-[var(--field-bg)] text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-cyan-500"
             />
           </div>
 
@@ -863,7 +864,7 @@ function LeadCountModalContent({
           )}
 
           <div className="flex items-center gap-1.5">
-            <select
+            <Select
               value={month}
               onChange={(e) => {
                 const newM = parseInt(e.target.value, 10);
@@ -873,16 +874,16 @@ function LeadCountModalContent({
                   setCal1Month((newM - 1 + 12) % 12);
                 }
               }}
-              className="text-xs font-semibold bg-transparent text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.1] rounded px-1.5 py-0.5 cursor-pointer focus:outline-none"
+              className="w-auto min-w-[68px] text-xs font-semibold rounded-lg px-2 py-1"
             >
               {MONTH_NAMES.map((mName, mIdx) => (
                 <option key={mName} value={mIdx}>
                   {mName}
                 </option>
               ))}
-            </select>
+            </Select>
 
-            <select
+            <Select
               value={year}
               onChange={(e) => {
                 const newY = parseInt(e.target.value, 10);
@@ -892,14 +893,14 @@ function LeadCountModalContent({
                   setCal1Year(month === 0 ? newY - 1 : newY);
                 }
               }}
-              className="text-xs font-semibold bg-transparent text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.1] rounded px-1.5 py-0.5 cursor-pointer focus:outline-none"
+              className="w-auto min-w-[74px] text-xs font-semibold rounded-lg px-2 py-1"
             >
               {[2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030].map((y) => (
                 <option key={y} value={y}>
                   {y}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {isRightCal ? (
@@ -1258,15 +1259,15 @@ function LeadCountModalContent({
           {/* RIGHT COLUMN: Quick Filters Panel (5 cols on desktop - EXACT order from Screenshot (165).jpg) */}
           <div className="md:col-span-5 space-y-2.5">
             {/* 1. Last Update Date (Dropdown with 10 options) */}
-            <div className="relative flex items-center px-3 py-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs">
+            <div className="relative flex items-center px-3 py-2 rounded-xl bg-[var(--field-bg)] border border-[var(--field-border)] text-xs">
               <Calendar className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] mr-2 shrink-0" />
-              <select
+              <Select
                 value={lastUpdateDateType}
                 onChange={(e) => {
                   setLastUpdateDateType(e.target.value);
                   loadCounts({ lastUpdateDateType: e.target.value });
                 }}
-                className="w-full bg-transparent text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none pr-5"
+                className="w-full !bg-transparent !border-0 !shadow-none !px-0 !py-0 text-xs font-medium focus:!ring-0"
               >
                 <option value="">Last Update Date</option>
                 {LAST_UPDATE_DATE_OPTIONS.map((opt) => (
@@ -1274,8 +1275,7 @@ function LeadCountModalContent({
                     {opt}
                   </option>
                 ))}
-              </select>
-              <ChevronDown className="size-3.5 text-slate-400 absolute right-3 pointer-events-none" />
+              </Select>
             </div>
 
             {/* 2. Date Range Input + Interactive Popover matching datereange.PNG */}
@@ -1347,14 +1347,14 @@ function LeadCountModalContent({
             </div>
 
             {/* 3. -- Source -- Dropdown (Deduplicated) */}
-            <div className="relative">
-              <select
+            <div>
+              <Select
                 value={leadSource}
                 onChange={(e) => {
                   setLeadSource(e.target.value);
                   loadCounts({ leadSource: e.target.value });
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none pr-8"
+                className="w-full px-3 py-2 rounded-xl text-xs font-medium"
               >
                 <option value="">-- Source --</option>
                 {uniqueSources.map((s) => (
@@ -1362,19 +1362,18 @@ function LeadCountModalContent({
                     {s}
                   </option>
                 ))}
-              </select>
-              <ChevronDown className="size-3.5 text-slate-400 absolute right-3 top-3 pointer-events-none" />
+              </Select>
             </div>
 
             {/* 4. -- Call Response -- Dropdown (Deduplicated & Canonical) */}
-            <div className="relative">
-              <select
+            <div>
+              <Select
                 value={leadResponse}
                 onChange={(e) => {
                   setLeadResponse(e.target.value);
                   loadCounts({ leadResponse: e.target.value });
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none pr-8"
+                className="w-full px-3 py-2 rounded-xl text-xs font-medium"
               >
                 <option value="">-- Call Response --</option>
                 {uniqueResponses.map((r) => (
@@ -1382,19 +1381,18 @@ function LeadCountModalContent({
                     {r}
                   </option>
                 ))}
-              </select>
-              <ChevronDown className="size-3.5 text-slate-400 absolute right-3 top-3 pointer-events-none" />
+              </Select>
             </div>
 
             {/* 5. -- Trial Status -- Dropdown */}
-            <div className="relative">
-              <select
+            <div>
+              <Select
                 value={trialStatus}
                 onChange={(e) => {
                   setTrialStatus(e.target.value);
                   loadCounts({ trialStatus: e.target.value });
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none pr-8"
+                className="w-full px-3 py-2 rounded-xl text-xs font-medium"
               >
                 <option value="">-- Trial Status --</option>
                 <option value="APPROVED">Approved</option>
@@ -1402,38 +1400,36 @@ function LeadCountModalContent({
                 <option value="EXPIRED">Expired</option>
                 <option value="PENDING">Pending</option>
                 <option value="REJECTED">Rejected</option>
-              </select>
-              <ChevronDown className="size-3.5 text-slate-400 absolute right-3 top-3 pointer-events-none" />
+              </Select>
             </div>
 
             {/* 6. -- Service Status -- Dropdown */}
-            <div className="relative">
-              <select
+            <div>
+              <Select
                 value={serviceStatus}
                 onChange={(e) => {
                   setServiceStatus(e.target.value);
                   loadCounts({ serviceStatus: e.target.value });
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none pr-8"
+                className="w-full px-3 py-2 rounded-xl text-xs font-medium"
               >
                 <option value="">-- Service Status --</option>
                 <option value="APPROVED">Approved</option>
                 <option value="RUNNING">Running</option>
                 <option value="PENDING">Pending</option>
                 <option value="CANCELLED">Cancelled</option>
-              </select>
-              <ChevronDown className="size-3.5 text-slate-400 absolute right-3 top-3 pointer-events-none" />
+              </Select>
             </div>
 
             {/* 7. Service (Product) Dropdown */}
-            <div className="relative">
-              <select
+            <div>
+              <Select
                 value={serviceId}
                 onChange={(e) => {
                   setServiceId(e.target.value);
                   loadCounts({ serviceId: e.target.value });
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none pr-8"
+                className="w-full px-3 py-2 rounded-xl text-xs font-medium"
               >
                 <option value="">Service</option>
                 {data?.products?.map((p) => (
@@ -1441,8 +1437,7 @@ function LeadCountModalContent({
                     {p.name}
                   </option>
                 ))}
-              </select>
-              <ChevronDown className="size-3.5 text-slate-400 absolute right-3 top-3 pointer-events-none" />
+              </Select>
             </div>
 
             {/* 8. -- Lead Added By -- (Opens dropdown with Admin along with all employees) */}
@@ -1608,7 +1603,7 @@ function LeadCountModalContent({
                   onChange={(e) =>
                     setCustomNumberOfLeads(e.target.value === "" ? null : Math.max(1, parseInt(e.target.value, 10) || 0))
                   }
-                  className="w-24 px-2.5 py-1 text-xs font-mono font-bold rounded-lg border border-slate-300 dark:border-white/20 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="inp w-24 px-2.5 py-1 text-xs font-mono font-bold rounded-lg"
                 />
               </div>
             </div>
@@ -1645,10 +1640,10 @@ function LeadCountModalContent({
                   <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0">
                     User:
                   </span>
-                  <select
+                  <Select
                     value={targetUserId}
                     onChange={(e) => setTargetUserId(e.target.value)}
-                    className="max-w-[200px] px-2.5 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-white/20 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                    className="w-auto max-w-[200px] px-2.5 py-1.5 text-xs rounded-xl"
                   >
                     <option value="">-- Select Target User --</option>
                     {availableUsersList.map((u) => (
@@ -1656,7 +1651,7 @@ function LeadCountModalContent({
                         {u.name} ({u.role || "USER"}){"teamName" in u && u.teamName ? ` • ${u.teamName}` : ""}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Target Team */}
@@ -1664,10 +1659,10 @@ function LeadCountModalContent({
                   <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0">
                     Team:
                   </span>
-                  <select
+                  <Select
                     value={targetTeamId}
                     onChange={(e) => setTargetTeamId(e.target.value)}
-                    className="max-w-[180px] px-2.5 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-white/20 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                    className="w-auto max-w-[180px] px-2.5 py-1.5 text-xs rounded-xl"
                   >
                     <option value="">-- Auto / Select Team --</option>
                     {availableTeamsList.map((t) => (
@@ -1675,7 +1670,7 @@ function LeadCountModalContent({
                         {t.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Target Source (Optional for Transfer) */}
@@ -1683,10 +1678,10 @@ function LeadCountModalContent({
                   <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0">
                     Source:
                   </span>
-                  <select
+                  <Select
                     value={targetSource}
                     onChange={(e) => setTargetSource(e.target.value)}
-                    className="max-w-[180px] px-2.5 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-white/20 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                    className="w-auto max-w-[180px] px-2.5 py-1.5 text-xs rounded-xl"
                   >
                     <option value="">-- Keep Current Source --</option>
                     {uniqueSources.map((s) => (
@@ -1694,7 +1689,7 @@ function LeadCountModalContent({
                         {s}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
             )}
@@ -1704,10 +1699,10 @@ function LeadCountModalContent({
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 w-16 shrink-0">
                   Source
                 </span>
-                <select
+                <Select
                   value={targetSource}
                   onChange={(e) => setTargetSource(e.target.value)}
-                  className="flex-1 max-w-sm px-3 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-white/20 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer"
+                  className="flex-1 max-w-sm px-3 py-1.5 text-xs rounded-xl"
                 >
                   <option value="">-- Keep Current / Select Target Source --</option>
                   {uniqueSources.map((s) => (
@@ -1715,7 +1710,7 @@ function LeadCountModalContent({
                       {s}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             )}
 

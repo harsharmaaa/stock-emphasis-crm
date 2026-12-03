@@ -2,9 +2,6 @@
 
 import { useState, useTransition, useEffect } from "react";
 import {
-  Calendar,
-  MessageSquare,
-  Layers,
   Plus,
   Check,
 } from "lucide-react";
@@ -146,16 +143,6 @@ function LeadCallUpdateModalContent({
           <span className="text-xs font-normal text-[var(--muted)]">({lead.name})</span>
         </div>
       }
-      description={
-        <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--border)] mt-2">
-          <span className="font-semibold uppercase tracking-wider text-[11px] text-[var(--muted)]">
-            Call Response
-          </span>
-          <span className="text-[var(--muted)] font-medium">
-            Last Updated : {displayDate}
-          </span>
-        </div>
-      }
       footer={
         <div className="flex items-center justify-end gap-2.5">
           <Button
@@ -181,6 +168,14 @@ function LeadCallUpdateModalContent({
       }
     >
       <div className="space-y-4 pt-1">
+        <div className="flex items-center justify-between text-xs pb-2 border-b border-[var(--line)]">
+          <span className="font-semibold uppercase tracking-wider text-[11px] text-[var(--muted)]">
+            Call Response
+          </span>
+          <span className="text-[var(--muted)] font-medium">
+            Last Updated : {displayDate}
+          </span>
+        </div>
         {errorMessage && (
           <div className="p-3 text-xs rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400">
             {errorMessage}

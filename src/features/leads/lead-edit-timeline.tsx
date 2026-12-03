@@ -12,6 +12,7 @@ import {
   LEAD_EXPERIENCE_OPTIONS,
   mapStatusToLifecycleKey,
 } from "@/src/lib/utils";
+import { Select } from "@/src/components/ui/Select";
 import {
   Phone,
   MessageSquare,
@@ -555,7 +556,7 @@ export function LeadEditTimeline({
                       name="name"
                       value={formData.name}
                       onChange={handleInputChange}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="inp px-3 py-2 text-xs rounded-lg"
                     />
                   </div>
 
@@ -569,7 +570,7 @@ export function LeadEditTimeline({
                         name="mobile"
                         value={formData.mobile}
                         onChange={handleInputChange}
-                        className="flex-1 px-3 py-2 text-xs font-mono rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="inp flex-1 px-3 py-2 text-xs font-mono rounded-lg"
                       />
                       <a
                         href={`tel:${formData.mobile}`}
@@ -590,7 +591,7 @@ export function LeadEditTimeline({
                       name="email"
                       value={formData.email}
                       onChange={handleInputChange}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="inp px-3 py-2 text-xs rounded-lg"
                     />
                   </div>
 
@@ -604,7 +605,7 @@ export function LeadEditTimeline({
                       value={formData.alternateMobile}
                       onChange={handleInputChange}
                       placeholder="Alternate Mobile"
-                      className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="inp px-3 py-2 text-xs font-mono rounded-lg"
                     />
                   </div>
                 </div>
@@ -615,11 +616,11 @@ export function LeadEditTimeline({
                     <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
                       Response
                     </label>
-                    <select
+                    <Select
                       name="leadResponse"
                       value={formData.leadResponse}
                       onChange={handleInputChange}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="w-full px-3 py-2 text-xs rounded-lg"
                     >
                     <option value="">Select Response</option>
                       {formData.leadResponse &&
@@ -634,7 +635,7 @@ export function LeadEditTimeline({
                             {opt}
                           </option>
                         ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
@@ -646,7 +647,7 @@ export function LeadEditTimeline({
                       name="callbackDate"
                       value={formData.callbackDate}
                       onChange={handleInputChange}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="inp px-3 py-2 text-xs rounded-lg"
                     />
                   </div>
 
@@ -660,7 +661,7 @@ export function LeadEditTimeline({
                       onChange={handleInputChange}
                       rows={3}
                       placeholder="Start typing here..."
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
+                      className="inp px-3 py-2 text-xs rounded-lg min-h-0 resize-none"
                     />
                   </div>
                 </div>
@@ -679,7 +680,7 @@ export function LeadEditTimeline({
                     value={formData.state}
                     onChange={handleInputChange}
                     placeholder="State"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="inp px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
 
@@ -693,7 +694,7 @@ export function LeadEditTimeline({
                     value={formData.city}
                     onChange={handleInputChange}
                     placeholder="City"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="inp px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
 
@@ -707,7 +708,7 @@ export function LeadEditTimeline({
                     value={formData.district}
                     onChange={handleInputChange}
                     placeholder="District"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="inp px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
               </div>
@@ -724,7 +725,7 @@ export function LeadEditTimeline({
                     name="fatherName"
                     value={formData.fatherName}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="inp px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
 
@@ -737,7 +738,7 @@ export function LeadEditTimeline({
                     name="dob"
                     value={formData.dob}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="inp px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
 
@@ -751,7 +752,7 @@ export function LeadEditTimeline({
                     value={formData.aadhar}
                     onChange={handleInputChange}
                     placeholder="12-digit Aadhar"
-                    className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="inp px-3 py-2 text-xs font-mono rounded-lg"
                   />
                 </div>
 
@@ -765,7 +766,7 @@ export function LeadEditTimeline({
                     value={formData.pan}
                     onChange={handleInputChange}
                     placeholder="PAN Number"
-                    className="w-full px-3 py-2 text-xs font-mono uppercase rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="inp px-3 py-2 text-xs font-mono uppercase rounded-lg"
                   />
                 </div>
 
@@ -779,7 +780,7 @@ export function LeadEditTimeline({
                     value={formData.gstin}
                     onChange={handleInputChange}
                     placeholder="GSTIN"
-                    className="w-full px-3 py-2 text-xs font-mono uppercase rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="inp px-3 py-2 text-xs font-mono uppercase rounded-lg"
                   />
                 </div>
 
@@ -793,7 +794,7 @@ export function LeadEditTimeline({
                     value={formData.occupation}
                     onChange={handleInputChange}
                     placeholder="Occupation"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="inp px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
 
@@ -801,11 +802,11 @@ export function LeadEditTimeline({
                   <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
                     Profile
                   </label>
-                  <select
+                  <Select
                     name="profile"
                     value={formData.profile}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-3 py-2 text-xs rounded-lg"
                   >
                     <option value="">Select profile</option>
                     {LEAD_PROFILE_OPTIONS.map((p) => (
@@ -813,18 +814,18 @@ export function LeadEditTimeline({
                         {p}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
                     Experience
                   </label>
-                  <select
+                  <Select
                     name="experience"
                     value={formData.experience}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-3 py-2 text-xs rounded-lg"
                   >
                     <option value="">Select experience</option>
                     {LEAD_EXPERIENCE_OPTIONS.map((e) => (
@@ -832,18 +833,18 @@ export function LeadEditTimeline({
                         {e}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
                     Lead Source
                   </label>
-                  <select
+                  <Select
                     name="leadSource"
                     value={formData.leadSource}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-3 py-2 text-xs rounded-lg"
                   >
                     <option value="">-- Select Source --</option>
                     {formData.leadSource && !activeSources.includes(formData.leadSource) && (
@@ -854,18 +855,18 @@ export function LeadEditTimeline({
                         {s}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
                     Lead Owner (Assignee)
                   </label>
-                  <select
+                  <Select
                     name="allotToId"
                     value={formData.allotToId}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-3 py-2 text-xs rounded-lg"
                   >
                     <option value="">Unassigned (Admin Default)</option>
                     {allotmentUsers.map((u) => (
@@ -873,18 +874,18 @@ export function LeadEditTimeline({
                         {u.name} ({u.role}) {u.teamName ? `• ${u.teamName}` : ""}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
                     Lifecycle Status
                   </label>
-                  <select
+                  <Select
                     name="status"
                     value={formData.status}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
+                    className="w-full px-3 py-2 text-xs rounded-lg font-medium"
                   >
                     <option value="AVAILABLE">Available</option>
                     <option value="READ">Read</option>
@@ -898,7 +899,7 @@ export function LeadEditTimeline({
                     )}
                     <option value="DISPOSED">Disposed</option>
                     <option value="DELETED">Deleted</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
             )}
@@ -915,7 +916,7 @@ export function LeadEditTimeline({
                     value={formData.investment}
                     onChange={handleInputChange}
                     placeholder="e.g. 50,000 - 1,00,000"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="inp px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
 
@@ -929,7 +930,7 @@ export function LeadEditTimeline({
                     value={formData.segment}
                     onChange={handleInputChange}
                     placeholder="e.g. Equity Cash, Options, Future"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900/60 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="inp px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
               </div>

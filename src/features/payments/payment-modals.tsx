@@ -10,6 +10,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useToast } from "@/src/components/ui/Toast";
+import { Select } from "@/src/components/ui/Select";
 import {
   getPaymentFormOptionsAction,
   createPaymentAction,
@@ -419,17 +420,17 @@ export function AddPaymentModal({
                 <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Payment Mode *
                 </label>
-                <select
+                <Select
                   value={paymentModeId}
                   onChange={(e) => setPaymentModeId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/70 dark:bg-white/[0.04] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all cursor-pointer font-medium"
+                  className="w-full px-3 py-2 text-xs rounded-xl font-medium"
                 >
                   {paymentModes.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name} {m.charges > 0 ? `(${m.charges}% chg)` : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {/* Date */}
@@ -441,7 +442,7 @@ export function AddPaymentModal({
                   type="date"
                   value={paymentDate}
                   onChange={(e) => setPaymentDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/70 dark:bg-white/[0.04] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all font-medium"
+                  className="inp px-3 py-2 text-xs rounded-xl font-medium"
                 />
               </div>
 
@@ -455,7 +456,7 @@ export function AddPaymentModal({
                   placeholder="Transaction ID / UTR"
                   value={transactionId}
                   onChange={(e) => setTransactionId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/70 dark:bg-white/[0.04] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all font-mono"
+                  className="inp px-3 py-2 text-xs rounded-xl font-mono"
                 />
               </div>
 
@@ -469,7 +470,7 @@ export function AddPaymentModal({
                   placeholder="Call Id / Description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/70 dark:bg-white/[0.04] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all"
+                  className="inp px-3 py-2 text-xs rounded-xl"
                 />
               </div>
             </div>
@@ -498,10 +499,10 @@ export function AddPaymentModal({
                       >
                         {/* Product */}
                         <td className="py-2 px-3">
-                          <select
+                          <Select
                             value={row.productId}
                             onChange={(e) => handleProductChange(row.id, e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 font-medium"
+                            className="w-full px-2.5 py-1.5 text-xs rounded-lg font-medium"
                           >
                             <option value="">Select Product</option>
                             {products.map((p) => (
@@ -509,21 +510,21 @@ export function AddPaymentModal({
                                 {p.name}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </td>
 
                         {/* Pack */}
                         <td className="py-2 px-3">
-                          <select
+                          <Select
                             value={row.pack}
                             onChange={(e) => handlePackChange(row.id, e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 font-medium"
+                            className="w-full px-2.5 py-1.5 text-xs rounded-lg font-medium"
                           >
                             <option value="Monthly">Monthly</option>
                             <option value="Quarterly">Quarterly</option>
                             <option value="Half-Yearly">Half-Yearly</option>
                             <option value="Yearly">Yearly</option>
-                          </select>
+                          </Select>
                         </td>
 
                         {/* Service Rate+Tax */}
@@ -537,7 +538,7 @@ export function AddPaymentModal({
                               handleNumberFieldChange(row.id, "serviceRate", e.target.value)
                             }
                             placeholder="Rate"
-                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 font-mono font-medium"
+                            className="inp px-2.5 py-1.5 text-xs rounded-lg font-mono font-medium"
                           />
                         </td>
 
@@ -552,7 +553,7 @@ export function AddPaymentModal({
                               handleNumberFieldChange(row.id, "discount", e.target.value)
                             }
                             placeholder="0"
-                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 font-mono"
+                            className="inp px-2.5 py-1.5 text-xs rounded-lg font-mono"
                           />
                         </td>
 
@@ -567,7 +568,7 @@ export function AddPaymentModal({
                               handleNumberFieldChange(row.id, "adjustment", e.target.value)
                             }
                             placeholder="0"
-                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 font-mono"
+                            className="inp px-2.5 py-1.5 text-xs rounded-lg font-mono"
                           />
                         </td>
 
@@ -592,7 +593,7 @@ export function AddPaymentModal({
                             type="date"
                             value={row.fromDate}
                             onChange={(e) => handleFromDateChange(row.id, e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 font-medium"
+                            className="inp px-2.5 py-1.5 text-xs rounded-lg font-medium"
                           />
                           {idx === 0 && renewalHint && (
                             <span

@@ -36,6 +36,7 @@ export interface EmployeeTargetMilestone {
 }
 
 export interface EmployeePaymentCardData {
+  totalApprovedAmount: number;
   todayApprovedAmount: number;
   todayApprovedCount: number;
   lastPaymentAmount: number;

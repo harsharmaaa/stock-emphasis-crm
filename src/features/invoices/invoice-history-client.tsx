@@ -25,6 +25,7 @@ import {
   Button,
   Badge,
   Pagination,
+  Select,
 } from "@/src/components/ui";
 import { ViewInvoiceModal } from "./view-invoice-modal";
 import { EditInvoiceModal } from "./edit-invoice-modal";
@@ -338,7 +339,7 @@ export function InvoiceHistoryClient({
                 setFromDate(e.target.value);
                 executeFetch({ fromDate: e.target.value, page: 1 });
               }}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200"
+              className="inp px-2.5 py-1.5 text-xs rounded-xl"
             />
           </div>
 
@@ -352,20 +353,20 @@ export function InvoiceHistoryClient({
                 setToDate(e.target.value);
                 executeFetch({ toDate: e.target.value, page: 1 });
               }}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200"
+              className="inp px-2.5 py-1.5 text-xs rounded-xl"
             />
           </div>
 
           {/* Status */}
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-slate-500">Invoice Status</label>
-            <select
+            <Select
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value);
                 executeFetch({ status: e.target.value, page: 1 });
               }}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200"
+              className="w-full px-2.5 py-1.5 rounded-xl text-xs"
             >
               <option value="">All Statuses</option>
               {initialFilters.statuses.map((s) => (
@@ -373,19 +374,19 @@ export function InvoiceHistoryClient({
                   {s}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Product */}
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-slate-500">Product / Package</label>
-            <select
+            <Select
               value={productId}
               onChange={(e) => {
                 setProductId(e.target.value);
                 executeFetch({ productId: e.target.value, page: 1 });
               }}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200"
+              className="w-full px-2.5 py-1.5 rounded-xl text-xs"
             >
               <option value="">All Products</option>
               {initialFilters.products.map((p) => (
@@ -393,20 +394,20 @@ export function InvoiceHistoryClient({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Employee (for Admin / Manager) */}
           {portalRole !== "EMPLOYEE" && (
             <div className="space-y-1">
               <label className="text-[11px] font-medium text-slate-500">Employee</label>
-              <select
+              <Select
                 value={employeeId}
                 onChange={(e) => {
                   setEmployeeId(e.target.value);
                   executeFetch({ employeeId: e.target.value, page: 1 });
                 }}
-                className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200"
+                className="w-full px-2.5 py-1.5 rounded-xl text-xs"
               >
                 <option value="">All Employees</option>
                 {initialFilters.employees.map((emp) => (
@@ -414,7 +415,7 @@ export function InvoiceHistoryClient({
                     {emp.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 
@@ -422,13 +423,13 @@ export function InvoiceHistoryClient({
           {portalRole !== "EMPLOYEE" && (
             <div className="space-y-1">
               <label className="text-[11px] font-medium text-slate-500">Team</label>
-              <select
+              <Select
                 value={teamId}
                 onChange={(e) => {
                   setTeamId(e.target.value);
                   executeFetch({ teamId: e.target.value, page: 1 });
                 }}
-                className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200"
+                className="w-full px-2.5 py-1.5 rounded-xl text-xs"
               >
                 <option value="">All Teams</option>
                 {initialFilters.teams.map((t) => (
@@ -436,7 +437,7 @@ export function InvoiceHistoryClient({
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
         </div>
@@ -455,25 +456,25 @@ export function InvoiceHistoryClient({
                   executeFetch({ search, page: 1 });
                 }
               }}
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="inp pl-9 pr-3 py-1.5 rounded-xl text-xs"
             />
           </div>
 
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-slate-400">Rows:</span>
-            <select
+            <Select
               value={pageSize}
               onChange={(e) => {
                 const nextSize = Number(e.target.value);
                 setPageSize(nextSize);
                 executeFetch({ pageSize: nextSize, page: 1 });
               }}
-              className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200"
+              className="w-auto min-w-[68px] px-2.5 py-1 rounded-xl text-xs"
             >
               <option value={10}>10</option>
               <option value={25}>25</option>
               <option value={50}>50</option>
-            </select>
+            </Select>
           </div>
         </div>
       </Card>

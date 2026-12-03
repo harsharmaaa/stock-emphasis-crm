@@ -1,8 +1,8 @@
-@import "../styles/tokens.css";
-@import "../styles/ui-kit.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "../styles/tokens.css";
+@import "../styles/ui-kit.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -246,27 +246,30 @@
 }
 
 .glass-input {
-  background-color: rgba(255, 255, 255, 0.6);
+  background-color: var(--field-bg);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(203, 213, 225, 0.8);
+  border: 1px solid var(--field-border);
+  box-shadow: var(--field-shadow);
+  color: #1e293b;
   transition: all 0.15s ease-in-out;
 }
 
 .glass-input:focus {
-  background-color: rgba(255, 255, 255, 0.9);
-  border-color: rgba(79, 109, 245, 0.6);
+  background-color: #ffffff;
+  border-color: rgba(79, 109, 245, 0.65);
   box-shadow: 0 0 0 3px rgba(79, 109, 245, 0.15);
 }
 
 .dark .glass-input {
-  background-color: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.10);
+  background-color: var(--field-bg);
+  border-color: var(--field-border);
+  box-shadow: var(--field-shadow);
   color: #f8fafc;
 }
 
 .dark .glass-input:focus {
-  background-color: rgba(255, 255, 255, 0.08);
-  border-color: rgba(96, 165, 250, 0.6);
+  background-color: rgba(11, 17, 32, 0.94);
+  border-color: rgba(139, 174, 255, 0.65);
   box-shadow: 0 0 0 3px rgba(79, 109, 245, 0.25);
 }

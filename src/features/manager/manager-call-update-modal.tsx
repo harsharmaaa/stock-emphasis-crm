@@ -8,7 +8,7 @@ import {
   Plus,
   Check,
 } from "lucide-react";
-import { Modal, Button } from "@/src/components/ui";
+import { Modal, Button, Select } from "@/src/components/ui";
 import {
   updateManagerLeadCallAction,
   getActiveManagerLeadResponsesAction,
@@ -146,39 +146,39 @@ function ManagerCallUpdateModalContent({
           <div className="space-y-3.5">
             {/* 1. Select Response & Add Followup Button */}
             <div className="flex items-center gap-2.5">
-              <div className="flex-1 flex items-center rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
+              <div className="flex-1 flex items-center rounded-xl border border-slate-300/90 dark:border-slate-400/30 bg-white/95 dark:bg-slate-900/70 overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
                 <div className="flex items-center justify-center w-11 h-10 bg-slate-100/80 dark:bg-white/[0.05] border-r border-slate-200 dark:border-white/[0.08] text-[#4F6DF5] dark:text-[#60A5FA] shrink-0">
                   <Layers className="size-4" />
                 </div>
-                <select
+                <Select
                   value={response}
                   onChange={(e) => handleResponseChange(e.target.value)}
-                  className="w-full h-10 px-3 bg-transparent text-xs text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer"
+                  className="w-full h-10 px-3 !bg-transparent !border-0 !shadow-none text-xs focus:!ring-0"
                 >
                   {activeResponses.length === 0 && !response ? (
-                    <option value="" className="text-slate-400">
+                    <option value="">
                       {isLoadingResponses ? "Loading responses..." : "No responses configured in Settings"}
                     </option>
                   ) : (
                     <>
-                      <option value="" className="text-slate-400">
+                      <option value="">
                         Select Response
                       </option>
                       {response &&
                         !["CLIENT", "CLIENTS"].includes(response.trim().toUpperCase()) &&
                         !activeResponses.includes(response) && (
-                        <option value={response} className="text-slate-800 dark:text-slate-900">
+                        <option value={response}>
                           {response} (Existing)
                         </option>
                       )}
                       {activeResponses.map((opt) => (
-                        <option key={opt} value={opt} className="text-slate-800 dark:text-slate-900">
+                        <option key={opt} value={opt}>
                           {opt}
                         </option>
                       ))}
                     </>
                   )}
-                </select>
+                </Select>
               </div>
 
               {/* Add Followup Button */}
@@ -201,7 +201,7 @@ function ManagerCallUpdateModalContent({
             </div>
 
             {/* 2. Select Date */}
-            <div className="flex items-center rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
+            <div className="flex items-center rounded-xl border border-slate-300/90 dark:border-slate-400/30 bg-white/95 dark:bg-slate-900/70 overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
               <div className="flex items-center justify-center w-11 h-10 bg-slate-100/80 dark:bg-white/[0.05] border-r border-slate-200 dark:border-white/[0.08] text-[#4F6DF5] dark:text-[#60A5FA] shrink-0">
                 <Calendar className="size-4" />
               </div>
@@ -215,7 +215,7 @@ function ManagerCallUpdateModalContent({
             </div>
 
             {/* 3. Description / Remarks Box */}
-            <div className="flex items-start rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
+            <div className="flex items-start rounded-xl border border-slate-300/90 dark:border-slate-400/30 bg-white/95 dark:bg-slate-900/70 overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
               <div className="flex items-center justify-center w-11 h-10 bg-slate-100/80 dark:bg-white/[0.05] border-r border-slate-200 dark:border-white/[0.08] text-[#4F6DF5] dark:text-[#60A5FA] shrink-0">
                 <MessageSquare className="size-4" />
               </div>
@@ -224,7 +224,7 @@ function ManagerCallUpdateModalContent({
                 onChange={(e) => setComment(e.target.value)}
                 rows={3}
                 placeholder="Call notes / Remarks..."
-                className="w-full p-2.5 bg-transparent text-xs text-slate-800 dark:text-slate-100 focus:outline-none resize-none"
+                className="w-full p-2.5 bg-transparent text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none resize-none"
               />
             </div>
           </div>

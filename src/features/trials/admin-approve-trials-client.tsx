@@ -340,7 +340,7 @@ export function AdminApproveTrialsClient({
                           value={currentComment}
                           onChange={(e) => handleCommentChange(trial.id, e.target.value)}
                           placeholder="Admin review notes..."
-                          className="w-full px-2.5 py-1 text-xs rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#4F6DF5]"
+                          className="inp px-2.5 py-1 text-xs rounded-lg"
                         />
                       </td>
 

@@ -5,6 +5,7 @@ import { cn } from "@/src/lib/utils";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
 import { Pagination } from "./Pagination";
+import { Select } from "./Select";
 import { Skeleton } from "./Skeleton";
 
 export interface Column<T> {
@@ -121,9 +122,8 @@ export function DataTable<T>({
           >
             Sort by
           </label>
-          <select
+          <Select
             id="rt-sort-select"
-            className="inp"
             value={sort ? `${sort.key}:${sort.dir}` : ""}
             onChange={onSelect}
           >
@@ -136,7 +136,7 @@ export function DataTable<T>({
                 {c.header} (high → low)
               </option>,
             ])}
-          </select>
+          </Select>
         </div>
       )}
 

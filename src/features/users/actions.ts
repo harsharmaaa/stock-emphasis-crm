@@ -1028,7 +1028,205 @@ export async function verifyEmployeeLeadFetchPermissionAction(
     }
 
     return { allowed: true };
-  } catch (err) {
+  } catch {
     return { allowed: false, error: "Failed to verify lead fetch permission." };
+  }
+}
+
+/**
+ * Inline Employee Directory update for Designation / Profile.
+ * Syncs departmentId to the selected profile's departmentId without altering role or leadFetchPermission.
+ */
+export async function updateUserProfileInlineAction(input: {
+  userId: string;
+  employeeProfileId: string | null;
+}): Promise<{
+  success: boolean;
+  data?: {
+    employeeProfileId: string | null;
+    profileName: string | null;
+    departmentId: string | null;
+    departmentName: string | null;
+  };
+  error?: string;
+}> {
+  try {
+    const admin = await requireAdminSession({ redirect: false });
+    const userId = input.userId?.trim();
+    if (!userId) {
+      return { success: false, error: "Employee ID is required." };
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, username: true, deletedAt: true },
+    });
+    if (!existingUser || existingUser.deletedAt) {
+      return { success: false, error: "Employee account not found." };
+    }
+
+    const nextProfileId = input.employeeProfileId?.trim() || null;
+    let updateData: { employeeProfileId: string | null; departmentId?: string | null } = {
+      employeeProfileId: null,
+    };
+
+    if (nextProfileId) {
+      const profile = await prisma.employeeProfile.findUnique({
+        where: { id: nextProfileId },
+        select: { id: true, name: true, departmentId: true, isActive: true },
+      });
+      if (!profile || !profile.isActive) {
+        return { success: false, error: "Selected profile does not exist or is inactive." };
+      }
+      updateData = {
+        employeeProfileId: profile.id,
+        ...(profile.departmentId ? { departmentId: profile.departmentId } : {}),
+      };
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: updateData,
+      select: {
+        employeeProfileId: true,
+        departmentId: true,
+        employeeProfile: { select: { name: true } },
+        department: { select: { name: true } },
+      },
+    });
+
+    await logActivity({
+      action: "EMPLOYEE_UPDATED",
+      details: `Admin ${admin.name} updated profile for ${existingUser.name} (@${existingUser.username || existingUser.id}) to ${updated.employeeProfile?.name || "Unassigned"}`,
+      actorId: admin.id,
+      targetUserId: existingUser.id,
+    });
+
+    revalidatePath("/admin/users");
+    revalidatePath("/admin/leads/allot");
+
+    return {
+      success: true,
+      data: {
+        employeeProfileId: updated.employeeProfileId,
+        profileName: updated.employeeProfile?.name ?? null,
+        departmentId: updated.departmentId,
+        departmentName: updated.department?.name ?? null,
+      },
+    };
+  } catch (err) {
+    return handleActionError(err, "Failed to update employee profile.");
+  }
+}
+
+/**
+ * Inline Employee Directory update for Reporting Manager.
+ * Prevents self-assignment and multi-hop circular reporting loops.
+ */
+export async function updateUserManagerInlineAction(input: {
+  userId: string;
+  managerId: string | null;
+}): Promise<{
+  success: boolean;
+  data?: {
+    managerId: string | null;
+    managerName: string | null;
+    managerProfileName: string | null;
+  };
+  error?: string;
+}> {
+  try {
+    const admin = await requireAdminSession({ redirect: false });
+    const userId = input.userId?.trim();
+    if (!userId) {
+      return { success: false, error: "Employee ID is required." };
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, username: true, deletedAt: true },
+    });
+    if (!existingUser || existingUser.deletedAt) {
+      return { success: false, error: "Employee account not found." };
+    }
+
+    const nextManagerId = input.managerId?.trim() || null;
+
+    if (nextManagerId) {
+      if (nextManagerId === userId) {
+        return {
+          success: false,
+          error: "An employee cannot be assigned as their own reporting manager.",
+        };
+      }
+
+      const targetManager = await prisma.user.findUnique({
+        where: { id: nextManagerId },
+        select: { id: true, isActive: true, deletedAt: true, managerId: true },
+      });
+
+      if (!targetManager || !targetManager.isActive || targetManager.deletedAt) {
+        return {
+          success: false,
+          error: "Selected reporting manager does not exist or is inactive.",
+        };
+      }
+
+      // Prevent multi-hop reporting cycles by walking up the manager chain
+      let cursorId: string | null = targetManager.managerId;
+      const visited = new Set<string>([targetManager.id]);
+      let steps = 0;
+      while (cursorId && steps < 25) {
+        if (cursorId === userId) {
+          return {
+            success: false,
+            error: "Cannot assign this reporting manager because it would create a circular reporting loop.",
+          };
+        }
+        if (visited.has(cursorId)) break;
+        visited.add(cursorId);
+        const parent = await prisma.user.findUnique({
+          where: { id: cursorId },
+          select: { managerId: true },
+        });
+        cursorId = parent?.managerId ?? null;
+        steps += 1;
+      }
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: { managerId: nextManagerId },
+      select: {
+        managerId: true,
+        manager: {
+          select: {
+            name: true,
+            employeeProfile: { select: { name: true } },
+          },
+        },
+      },
+    });
+
+    await logActivity({
+      action: "EMPLOYEE_UPDATED",
+      details: `Admin ${admin.name} updated reporting manager for ${existingUser.name} (@${existingUser.username || existingUser.id}) to ${updated.manager?.name || "Direct Report"}`,
+      actorId: admin.id,
+      targetUserId: existingUser.id,
+    });
+
+    revalidatePath("/admin/users");
+    revalidatePath("/admin/leads/allot");
+
+    return {
+      success: true,
+      data: {
+        managerId: updated.managerId,
+        managerName: updated.manager?.name ?? null,
+        managerProfileName: updated.manager?.employeeProfile?.name ?? null,
+      },
+    };
+  } catch (err) {
+    return handleActionError(err, "Failed to update reporting manager.");
   }
 }

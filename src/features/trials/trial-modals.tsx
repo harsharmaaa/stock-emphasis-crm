@@ -278,7 +278,7 @@ export function AddFreeTrialModal({
                 type="date"
                 value={startDate}
                 onChange={(e) => handleStartDateChange(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                className="inp px-3 py-2 rounded-xl text-xs"
                 required
               />
             </div>
@@ -294,7 +294,7 @@ export function AddFreeTrialModal({
                   setEndDate(e.target.value);
                   setIsEndDateUserEdited(true);
                 }}
-                className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                className="inp px-3 py-2 rounded-xl text-xs"
                 required
               />
             </div>
@@ -310,7 +310,7 @@ export function AddFreeTrialModal({
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
               placeholder="E.g., Interested in Nifty futures, 2 days service requested..."
-              className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="inp px-3 py-2 rounded-xl text-xs min-h-0"
             />
           </div>
 

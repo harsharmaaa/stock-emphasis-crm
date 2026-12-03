@@ -556,7 +556,7 @@ export function AdminApproveInvoicesClient({
                           placeholder="Add comment..."
                           value={comments[inv.id] || ""}
                           onChange={(e) => handleCommentChange(inv.id, e.target.value)}
-                          className="w-36 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          className="inp w-36 px-2.5 py-1 rounded-lg text-[11px]"
                         />
                       </td>
 

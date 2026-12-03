@@ -13,6 +13,7 @@ import {
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
 } from "@/src/lib/utils";
+import { Select } from "@/src/components/ui/Select";
 import {
   X,
   User,
@@ -564,10 +565,10 @@ function ManagerLeadDrawerContent({
                       <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                         Lifecycle Status
                       </label>
-                      <select
+                      <Select
                         value={editStatus}
                         onChange={(e) => setEditStatus(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="w-full px-3 py-2 text-xs rounded-xl"
                       >
                         <option value="UNFOLLOWED">Unfollowed</option>
                         <option value="UNREAD">Unread</option>
@@ -576,7 +577,7 @@ function ManagerLeadDrawerContent({
                         <option value="TRIAL">Trial</option>
                         <option value="CLIENT">Client</option>
                         <option value="DISPOSED">Disposed</option>
-                      </select>
+                      </Select>
                     </div>
 
                     {/* Lead Response */}
@@ -584,10 +585,10 @@ function ManagerLeadDrawerContent({
                       <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                         Lead Response
                       </label>
-                      <select
+                      <Select
                         value={editResponse}
                         onChange={(e) => setEditResponse(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="w-full px-3 py-2 text-xs rounded-xl"
                       >
                         <option value="">Select response...</option>
                         {activeResponses.map((r) => (
@@ -595,7 +596,7 @@ function ManagerLeadDrawerContent({
                             {r}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     {/* Profile */}
@@ -603,10 +604,10 @@ function ManagerLeadDrawerContent({
                       <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                         Client Profile
                       </label>
-                      <select
+                      <Select
                         value={editProfile}
                         onChange={(e) => setEditProfile(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="w-full px-3 py-2 text-xs rounded-xl"
                       >
                         <option value="">Select profile...</option>
                         {LEAD_PROFILE_OPTIONS.map((p) => (
@@ -614,7 +615,7 @@ function ManagerLeadDrawerContent({
                             {p}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     {/* Experience */}
@@ -622,10 +623,10 @@ function ManagerLeadDrawerContent({
                       <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                         Trading Experience
                       </label>
-                      <select
+                      <Select
                         value={editExperience}
                         onChange={(e) => setEditExperience(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="w-full px-3 py-2 text-xs rounded-xl"
                       >
                         <option value="">Select experience...</option>
                         {LEAD_EXPERIENCE_OPTIONS.map((exp) => (
@@ -633,7 +634,7 @@ function ManagerLeadDrawerContent({
                             {exp}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     {/* Segment */}

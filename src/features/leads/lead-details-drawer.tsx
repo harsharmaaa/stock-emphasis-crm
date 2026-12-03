@@ -293,9 +293,9 @@ export function LeadDetailsDrawer({
       />
 
       {/* Slide-over Drawer Panel */}
-      <div className="relative w-full max-w-2xl bg-[var(--panel-solid)] backdrop-blur-2xl border-l border-[var(--border)] shadow-[0_0_50px_rgba(0,0,0,0.35)] h-full flex flex-col z-10 overflow-hidden animate-in slide-in-from-right duration-200">
+      <div className="relative w-full max-w-2xl bg-[var(--glass-pop)] backdrop-blur-2xl border-l border-[var(--line)] shadow-[0_0_50px_rgba(0,0,0,0.35)] h-full flex flex-col z-10 overflow-hidden animate-in slide-in-from-right duration-200">
         {/* Drawer Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)] bg-[var(--glass-stroke)] shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--line)] bg-slate-100/80 dark:bg-white/[0.06] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="flex items-center justify-center size-9 rounded-xl bg-[var(--brand)]/15 text-[var(--brand)] font-bold border border-[var(--brand)]/30 shrink-0">
               {lead ? lead.name.slice(0, 2).toUpperCase() : <User className="size-4.5" />}
@@ -340,7 +340,7 @@ export function LeadDetailsDrawer({
 
             <button
               onClick={handleCloseDrawer}
-              className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--glass-stroke)] transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
               aria-label="Close details drawer"
             >
               <X className="size-5" />
@@ -588,7 +588,7 @@ export function LeadDetailsDrawer({
                   onClick={() => setIsDetailsExpanded((prev) => !prev)}
                   aria-expanded={isDetailsExpanded}
                   aria-controls="expandable-lead-details"
-                  className="w-full flex items-center justify-between p-4 text-left hover:bg-[var(--glass-stroke)] transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between p-4 text-left hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
                     <User className="size-4 text-[var(--brand)]" />
@@ -616,7 +616,7 @@ export function LeadDetailsDrawer({
                     className="px-4 pb-4 pt-1 border-t border-[var(--border)] animate-in fade-in duration-150"
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2">
-                      <div className="p-3 rounded-xl bg-[var(--glass-stroke)] border border-[var(--border)]">
+                      <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-white/[0.06] border border-[var(--line)]">
                         <span className="text-[10px] font-semibold text-[var(--muted)] block uppercase tracking-wider">
                           Full Name
                         </span>
@@ -624,7 +624,7 @@ export function LeadDetailsDrawer({
                           {lead.name || "—"}
                         </span>
                       </div>
-                      <div className="p-3 rounded-xl bg-[var(--glass-stroke)] border border-[var(--border)]">
+                      <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-white/[0.06] border border-[var(--line)]">
                         <span className="text-[10px] font-semibold text-[var(--muted)] block uppercase tracking-wider">
                           Email Address
                         </span>
@@ -632,7 +632,7 @@ export function LeadDetailsDrawer({
                           {lead.email || "—"}
                         </span>
                       </div>
-                      <div className="p-3 rounded-xl bg-[var(--glass-stroke)] border border-[var(--border)]">
+                      <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-white/[0.06] border border-[var(--line)]">
                         <span className="text-[10px] font-semibold text-[var(--muted)] block uppercase tracking-wider">
                           State
                         </span>
@@ -640,7 +640,7 @@ export function LeadDetailsDrawer({
                           {lead.state || "—"}
                         </span>
                       </div>
-                      <div className="p-3 rounded-xl bg-[var(--glass-stroke)] border border-[var(--border)]">
+                      <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-white/[0.06] border border-[var(--line)]">
                         <span className="text-[10px] font-semibold text-[var(--muted)] block uppercase tracking-wider">
                           City
                         </span>

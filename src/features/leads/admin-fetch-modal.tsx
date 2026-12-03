@@ -14,7 +14,6 @@ import {
   useToast,
 } from "@/src/components/ui";
 import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
-import { cn } from "@/src/lib/utils";
 
 interface AdminFetchModalProps {
   isOpen: boolean;
@@ -220,7 +219,7 @@ function AdminFetchModalContent({
                   return (
                     <tr
                       key={item.source}
-                      className="hover:bg-[var(--glass-stroke)] transition-colors"
+                      className="hover:bg-slate-50/90 dark:hover:bg-white/[0.04] transition-colors"
                     >
                       {/* 1. Lead Source Name */}
                       <td className="py-3.5 px-3 text-left font-bold text-[var(--text)] text-[13px]">

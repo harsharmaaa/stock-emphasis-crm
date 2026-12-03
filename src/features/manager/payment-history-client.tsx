@@ -25,6 +25,7 @@ import {
   Card,
   Badge,
   Pagination,
+  Select,
 } from "@/src/components/ui";
 
 interface PaymentHistoryClientProps {
@@ -334,13 +335,13 @@ export function PaymentHistoryClient({
 
           {/* 2. Payment Status */}
           <div>
-            <select
+            <Select
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value);
                 executeFetch({ status: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+              className="w-full px-3 py-2 text-xs rounded-lg"
             >
               <option value="">--- Payment Status ---</option>
               {initialFilters.statuses.map((s) => (
@@ -348,18 +349,18 @@ export function PaymentHistoryClient({
                   {s}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* 3. Lead Added By */}
           <div>
-            <select
+            <Select
               value={leadAddedById}
               onChange={(e) => {
                 setLeadAddedById(e.target.value);
                 executeFetch({ leadAddedById: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+              className="w-full px-3 py-2 text-xs rounded-lg"
             >
               <option value="">--- Lead Added By ---</option>
               {initialFilters.users.map((u) => (
@@ -367,18 +368,18 @@ export function PaymentHistoryClient({
                   {u.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* 4. Payment Added By */}
           <div>
-            <select
+            <Select
               value={paymentAddedById}
               onChange={(e) => {
                 setPaymentAddedById(e.target.value);
                 executeFetch({ paymentAddedById: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+              className="w-full px-3 py-2 text-xs rounded-lg"
             >
               <option value="">--- Payment Added By ---</option>
               {initialFilters.users.map((u) => (
@@ -386,18 +387,18 @@ export function PaymentHistoryClient({
                   {u.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* 5. Lead Owner */}
           <div>
-            <select
+            <Select
               value={leadOwnerId}
               onChange={(e) => {
                 setLeadOwnerId(e.target.value);
                 executeFetch({ leadOwnerId: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+              className="w-full px-3 py-2 text-xs rounded-lg"
             >
               <option value="">--- Lead Owner ---</option>
               {initialFilters.users.map((u) => (
@@ -405,18 +406,18 @@ export function PaymentHistoryClient({
                   {u.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* 6. Team */}
           <div>
-            <select
+            <Select
               value={teamId}
               onChange={(e) => {
                 setTeamId(e.target.value);
                 executeFetch({ teamId: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+              className="w-full px-3 py-2 text-xs rounded-lg"
             >
               <option value="">--- Team ---</option>
               {initialFilters.teams.map((t) => (
@@ -424,7 +425,7 @@ export function PaymentHistoryClient({
                   {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -449,13 +450,13 @@ export function PaymentHistoryClient({
 
           {/* 2. Payment Mode */}
           <div>
-            <select
+            <Select
               value={paymentModeId}
               onChange={(e) => {
                 setPaymentModeId(e.target.value);
                 executeFetch({ paymentModeId: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+              className="w-full px-3 py-2 text-xs rounded-lg"
             >
               <option value="">--- Payment Mode ---</option>
               {initialFilters.paymentModes.map((m) => (
@@ -463,18 +464,18 @@ export function PaymentHistoryClient({
                   {m.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* 3. Lead Source */}
           <div>
-            <select
+            <Select
               value={leadSource}
               onChange={(e) => {
                 setLeadSource(e.target.value);
                 executeFetch({ leadSource: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+              className="w-full px-3 py-2 text-xs rounded-lg"
             >
               <option value="">--- Lead Source ---</option>
               {initialFilters.leadSources.map((src) => (
@@ -482,7 +483,7 @@ export function PaymentHistoryClient({
                   {src}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* 4. Invoice Id */}
@@ -503,13 +504,13 @@ export function PaymentHistoryClient({
 
           {/* 5. Payment Type */}
           <div>
-            <select
+            <Select
               value={paymentType}
               onChange={(e) => {
                 setPaymentType(e.target.value);
                 executeFetch({ paymentType: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+              className="w-full px-3 py-2 text-xs rounded-lg"
             >
               <option value="">--- Payment Type ---</option>
               {initialFilters.paymentTypes.map((t) => (
@@ -517,7 +518,7 @@ export function PaymentHistoryClient({
                   {t}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* 6. Reset Filters */}
@@ -564,20 +565,20 @@ export function PaymentHistoryClient({
           {/* Page Size Selector */}
           <div className="flex items-center gap-2 self-end sm:self-auto">
             <span className="text-xs text-slate-500 dark:text-slate-400">=</span>
-            <select
+            <Select
               value={pageSize}
               onChange={(e) => {
                 const nextSize = parseInt(e.target.value, 10);
                 setPageSize(nextSize);
                 executeFetch({ pageSize: nextSize, page: 1 });
               }}
-              className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors font-medium"
+              className="w-auto min-w-[72px] px-2.5 py-1.5 text-xs rounded-lg font-medium"
             >
               <option value="10">10</option>
               <option value="25">25</option>
               <option value="50">50</option>
               <option value="100">100</option>
-            </select>
+            </Select>
           </div>
         </div>
 

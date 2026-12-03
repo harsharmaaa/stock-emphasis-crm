@@ -265,7 +265,7 @@ export function AdminSelectedLeadsActionModal({
                   "flex flex-col items-center justify-center p-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer text-center gap-1.5",
                   active
                     ? "bg-[var(--brand)]/15 border-[var(--brand)] text-[var(--brand)] shadow-xs"
-                    : "bg-[var(--glass-stroke)] border-[var(--border)] text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--glass-stroke)]/80"
+                    : "bg-slate-100/80 dark:bg-white/[0.06] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] hover:bg-slate-200/70 dark:hover:bg-white/[0.1]"
                 )}
               >
                 <Icon className={cn("size-4", active ? "text-[var(--brand)]" : "text-[var(--muted)]")} />

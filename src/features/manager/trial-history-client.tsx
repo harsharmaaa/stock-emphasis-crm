@@ -27,6 +27,7 @@ import {
   Card,
   Badge,
   Pagination,
+  Select,
 } from "@/src/components/ui";
 
 interface TrialHistoryClientProps {
@@ -295,23 +296,21 @@ export function TrialHistoryClient({
               <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-400 shrink-0">
                 <Layers className="size-3.5" />
               </div>
-              <select
+              <Select
                 value={profile}
                 onChange={(e) => {
                   setProfile(e.target.value);
                   executeFetch({ profile: e.target.value, page: 1 });
                 }}
-                className="w-full h-9 px-2.5 bg-transparent text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+                className="w-full h-9 px-2.5 !bg-transparent !border-0 !shadow-none text-xs focus:!ring-0"
               >
-                <option value="" className="text-slate-800 dark:text-slate-900">
-                  All Profiles
-                </option>
+                <option value="">All Profiles</option>
                 {initialFilters.profiles.map((p) => (
-                  <option key={p} value={p} className="text-slate-800 dark:text-slate-900">
+                  <option key={p} value={p}>
                     {p}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -324,23 +323,21 @@ export function TrialHistoryClient({
               <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-400 shrink-0">
                 <User className="size-3.5" />
               </div>
-              <select
+              <Select
                 value={employeeId}
                 onChange={(e) => {
                   setEmployeeId(e.target.value);
                   executeFetch({ employeeId: e.target.value, page: 1 });
                 }}
-                className="w-full h-9 px-2.5 bg-transparent text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+                className="w-full h-9 px-2.5 !bg-transparent !border-0 !shadow-none text-xs focus:!ring-0"
               >
-                <option value="" className="text-slate-800 dark:text-slate-900">
-                  All Employees
-                </option>
+                <option value="">All Employees</option>
                 {initialFilters.employees.map((emp) => (
-                  <option key={emp.id} value={emp.id} className="text-slate-800 dark:text-slate-900">
+                  <option key={emp.id} value={emp.id}>
                     {emp.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -353,23 +350,21 @@ export function TrialHistoryClient({
               <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-400 shrink-0">
                 <Tag className="size-3.5" />
               </div>
-              <select
+              <Select
                 value={leadSource}
                 onChange={(e) => {
                   setLeadSource(e.target.value);
                   executeFetch({ leadSource: e.target.value, page: 1 });
                 }}
-                className="w-full h-9 px-2.5 bg-transparent text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+                className="w-full h-9 px-2.5 !bg-transparent !border-0 !shadow-none text-xs focus:!ring-0"
               >
-                <option value="" className="text-slate-800 dark:text-slate-900">
-                  All Lead Sources
-                </option>
+                <option value="">All Lead Sources</option>
                 {initialFilters.leadSources.map((src) => (
-                  <option key={src} value={src} className="text-slate-800 dark:text-slate-900">
+                  <option key={src} value={src}>
                     {src}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -424,23 +419,21 @@ export function TrialHistoryClient({
               <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-400 shrink-0">
                 <Users className="size-3.5" />
               </div>
-              <select
+              <Select
                 value={teamId}
                 onChange={(e) => {
                   setTeamId(e.target.value);
                   executeFetch({ teamId: e.target.value, page: 1 });
                 }}
-                className="w-full h-9 px-2.5 bg-transparent text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+                className="w-full h-9 px-2.5 !bg-transparent !border-0 !shadow-none text-xs focus:!ring-0"
               >
-                <option value="" className="text-slate-800 dark:text-slate-900">
-                  All Teams
-                </option>
+                <option value="">All Teams</option>
                 {initialFilters.teams.map((t) => (
-                  <option key={t.id} value={t.id} className="text-slate-800 dark:text-slate-900">
+                  <option key={t.id} value={t.id}>
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
         </div>
@@ -491,24 +484,16 @@ export function TrialHistoryClient({
             <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
               =
             </span>
-            <select
+            <Select
               value={pageSize}
               onChange={(e) => handlePageSizeChange(Number(e.target.value))}
-              className="h-8 px-2 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-white/[0.08] text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+              className="w-auto min-w-[68px] h-8 px-2 rounded-xl text-xs"
             >
-              <option value="10" className="text-slate-900">
-                10
-              </option>
-              <option value="25" className="text-slate-900">
-                25
-              </option>
-              <option value="50" className="text-slate-900">
-                50
-              </option>
-              <option value="100" className="text-slate-900">
-                100
-              </option>
-            </select>
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </Select>
           </div>
         </div>
       </Card>

@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { Card } from "@/src/components/ui/Card";
 import { Badge } from "@/src/components/ui/Badge";
+import { Select } from "@/src/components/ui/Select";
 import { Button } from "@/src/components/ui/Button";
 import { Tabs } from "@/src/components/ui/Tabs";
 import { TargetProgress } from "@/src/components/ui/TargetProgress";
@@ -865,25 +866,19 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
               </div>
             </div>
 
-            <div className="flex items-baseline justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-                  ₹{formatINR(payment.lastPaymentAmount)}
-                </div>
-                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 block truncate">
-                  {payment.lastPaymentDaysAgo !== null
-                    ? `${payment.lastPaymentDaysAgo} Days ago`
-                    : "No past payment"}
-                </span>
-              </div>
-              <div className="text-right min-w-0">
-                <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight truncate">
-                  ₹{formatINR(payment.todayApprovedAmount)}
-                </div>
-                <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 mt-0.5 block truncate">
-                  Today
-                </span>
-              </div>
+            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
+              ₹{formatINR(payment.totalApprovedAmount)}
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium">
+              <span className="text-slate-500 dark:text-slate-400 truncate">
+                {payment.lastPaymentDaysAgo !== null
+                  ? `${payment.lastPaymentDaysAgo} Days ago`
+                  : "No past payment"}:{" "}
+                <span className="font-bold text-slate-700 dark:text-slate-200">₹{formatINR(payment.lastPaymentAmount)}</span>
+              </span>
+              <span className="text-emerald-600 dark:text-emerald-400 truncate">
+                Today: <span className="font-bold">₹{formatINR(payment.todayApprovedAmount)}</span>
+              </span>
             </div>
           </div>
 
@@ -1815,10 +1810,10 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                   <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Source
                   </label>
-                  <select
+                  <Select
                     value={reportSourceFilter}
                     onChange={(e) => setReportSourceFilter(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/40"
+                    className="w-full text-xs px-3 py-2 rounded-xl"
                   >
                     <option value="ALL">All Source</option>
                     {tabbedReports.sources.map((src) => (
@@ -1826,7 +1821,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                         {src}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Date Range: Last Updated Date */}
@@ -1986,10 +1981,10 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
 
               {/* Source Dropdown */}
               <div className="relative">
-                <select
+                <Select
                   value={reportSourceFilter}
                   onChange={(e) => setReportSourceFilter(e.target.value)}
-                  className="appearance-none text-xs pl-3 pr-8 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/40 cursor-pointer"
+                  className="w-auto min-w-[150px] text-xs px-3 py-2 rounded-xl"
                 >
                   <option value="ALL">Lead Source wise</option>
                   {tabbedReports.sources.map((src) => (
@@ -1997,8 +1992,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                       {src}
                     </option>
                   ))}
-                </select>
-                <ChevronDown className="size-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </Select>
               </div>
 
               {isReportFilterActive && (

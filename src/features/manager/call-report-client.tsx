@@ -23,6 +23,7 @@ import {
 import {
   PageHeader,
   Card,
+  Select,
   Badge,
   Pagination,
 } from "@/src/components/ui";
@@ -269,13 +270,13 @@ export function CallReportClient({
 
           {/* 3. Employee */}
           <div>
-            <select
+            <Select
               value={employeeId}
               onChange={(e) => {
                 setEmployeeId(e.target.value);
                 executeFetch({ employeeId: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+              className="w-full px-3 py-2 text-xs rounded-lg"
             >
               <option value="">--- Employee ---</option>
               {initialFilters.employees.map((emp) => (
@@ -283,18 +284,18 @@ export function CallReportClient({
                   {emp.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* 4. Team */}
           <div>
-            <select
+            <Select
               value={teamId}
               onChange={(e) => {
                 setTeamId(e.target.value);
                 executeFetch({ teamId: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+              className="w-full px-3 py-2 text-xs rounded-lg"
             >
               <option value="">--- Team ---</option>
               {initialFilters.teams.map((t) => (
@@ -302,18 +303,18 @@ export function CallReportClient({
                   {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* 5. Extension */}
           <div>
-            <select
+            <Select
               value={extension}
               onChange={(e) => {
                 setExtension(e.target.value);
                 executeFetch({ extension: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
+              className="w-full px-3 py-2 text-xs rounded-lg"
             >
               <option value="">--- Extension ---</option>
               {initialFilters.extensions.map((ext) => (
@@ -321,7 +322,7 @@ export function CallReportClient({
                   {ext}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* 6. Reset Filters */}
@@ -368,20 +369,20 @@ export function CallReportClient({
           {/* Page Size Selector */}
           <div className="flex items-center gap-2 self-end sm:self-auto">
             <span className="text-xs text-slate-500 dark:text-slate-400">=</span>
-            <select
+            <Select
               value={pageSize}
               onChange={(e) => {
                 const nextSize = parseInt(e.target.value, 10);
                 setPageSize(nextSize);
                 executeFetch({ pageSize: nextSize, page: 1 });
               }}
-              className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors font-medium"
+              className="w-auto min-w-[72px] px-2.5 py-1.5 text-xs rounded-lg font-medium"
             >
               <option value="10">10</option>
               <option value="25">25</option>
               <option value="50">50</option>
               <option value="100">100</option>
-            </select>
+            </Select>
           </div>
         </div>
 

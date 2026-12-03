@@ -24,6 +24,7 @@ import {
   EmptyState,
   ConfirmDialog,
   Input,
+  Select,
   useToast,
 } from "@/src/components/ui";
 import { LeadDetailsDrawer } from "./lead-details-drawer";
@@ -558,10 +559,10 @@ export function LeadsListClient({
               <label className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
                 Lead Source
               </label>
-              <select
+              <Select
                 value={quickFilterSource}
                 onChange={(e) => setQuickFilterSource(e.target.value)}
-                className="inp text-xs py-1.5 h-8 w-full"
+                className="text-xs py-1.5 h-8 w-full"
               >
                 <option value="">All Sources</option>
                 {availableSources.map((s) => (
@@ -569,7 +570,7 @@ export function LeadsListClient({
                     {s}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Call Response */}
@@ -577,10 +578,10 @@ export function LeadsListClient({
               <label className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
                 Call Response
               </label>
-              <select
+              <Select
                 value={quickFilterResponse}
                 onChange={(e) => setQuickFilterResponse(e.target.value)}
-                className="inp text-xs py-1.5 h-8 w-full"
+                className="text-xs py-1.5 h-8 w-full"
               >
                 <option value="">All Responses</option>
                 {availableResponses.map((r) => (
@@ -588,7 +589,7 @@ export function LeadsListClient({
                     {r}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Lead Owner */}
@@ -596,10 +597,10 @@ export function LeadsListClient({
               <label className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
                 Lead Owner
               </label>
-              <select
+              <Select
                 value={quickFilterOwnerId}
                 onChange={(e) => setQuickFilterOwnerId(e.target.value)}
-                className="inp text-xs py-1.5 h-8 w-full"
+                className="text-xs py-1.5 h-8 w-full"
               >
                 <option value="">All Owners</option>
                 {allotmentUsers.map((u) => (
@@ -607,7 +608,7 @@ export function LeadsListClient({
                     {u.name} ({u.role})
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Team */}
@@ -615,10 +616,10 @@ export function LeadsListClient({
               <label className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
                 Team
               </label>
-              <select
+              <Select
                 value={quickFilterTeamId}
                 onChange={(e) => setQuickFilterTeamId(e.target.value)}
-                className="inp text-xs py-1.5 h-8 w-full"
+                className="text-xs py-1.5 h-8 w-full"
               >
                 <option value="">All Teams</option>
                 {availableTeams.map((t) => (
@@ -626,7 +627,7 @@ export function LeadsListClient({
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Lead Assignment */}
@@ -634,15 +635,15 @@ export function LeadsListClient({
               <label className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
                 Assignment
               </label>
-              <select
+              <Select
                 value={quickFilterAssignment}
                 onChange={(e) => setQuickFilterAssignment(e.target.value)}
-                className="inp text-xs py-1.5 h-8 w-full"
+                className="text-xs py-1.5 h-8 w-full"
               >
                 <option value="">Assigned / Fetched (Default)</option>
                 <option value="ALL">All (Assigned & Pool)</option>
                 <option value="UNALLOTED">Unassigned Pool Only</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -731,7 +732,7 @@ export function LeadsListClient({
         {/* Right side: Select All + Action + Count */}
         <div className="flex items-center gap-2 self-end sm:self-auto">
           {/* Select All Checkbox */}
-          <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[var(--text)] hover:bg-[var(--glass-stroke)] transition-colors cursor-pointer select-none border border-transparent hover:border-[var(--border)]">
+          <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[var(--text)] hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer select-none border border-transparent hover:border-[var(--border)]">
             <input
               ref={selectAllCheckboxRef}
               type="checkbox"
@@ -889,7 +890,7 @@ export function LeadsListClient({
                           className="size-4 rounded border-[var(--border)] text-[var(--brand)] focus:ring-[var(--brand)]/30 cursor-pointer"
                           aria-label={`Select lead ${lead.name}`}
                         />
-                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--muted)] bg-[var(--glass-stroke)] px-2 py-0.5 rounded-md border border-[var(--border)]">
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--muted)] bg-slate-100/80 dark:bg-white/[0.06] px-2 py-0.5 rounded-md border border-[var(--border)]">
                           <Hash className="size-3 text-[var(--muted)]" />
                           ID: {lead.id.slice(-8)}
                         </span>
@@ -984,7 +985,7 @@ export function LeadsListClient({
                         </Badge>
 
                         {lead.segment && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--glass-stroke)] text-[var(--text)] border border-[var(--border)]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100/80 dark:bg-white/[0.06] text-[var(--text)] border border-[var(--border)]">
                             <TrendingUp className="size-2.5 text-[var(--brand)]" />
                             {lead.segment}
                           </span>
@@ -1000,7 +1001,7 @@ export function LeadsListClient({
                               type="button"
                               title="Actions"
                               aria-label="Actions"
-                              className="size-7 rounded-lg flex items-center justify-center bg-[var(--glass-stroke)] hover:bg-[var(--brand)]/15 text-[var(--text)] hover:text-[var(--brand)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                              className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-[var(--brand)]/15 text-[var(--text)] hover:text-[var(--brand)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
                             >
                               <SlidersHorizontal className="size-3.5" />
                             </button>
@@ -1091,7 +1092,7 @@ export function LeadsListClient({
                             onClick={() => setCallUpdateModalLead(lead)}
                             title="Add Update"
                             aria-label="Add Update"
-                            className="size-7 rounded-lg flex items-center justify-center bg-[var(--glass-stroke)] hover:bg-[var(--brand)]/15 text-[var(--text)] hover:text-[var(--brand)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-[var(--brand)]/15 text-[var(--text)] hover:text-[var(--brand)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
                           >
                             <Headphones className="size-3.5" />
                           </button>
@@ -1107,7 +1108,7 @@ export function LeadsListClient({
                             onClick={() => handleOpenLeadDrawer(lead.id)}
                             title="Edit"
                             aria-label="Edit lead"
-                            className="size-7 rounded-lg flex items-center justify-center bg-[var(--glass-stroke)] hover:bg-emerald-500/15 text-[var(--text)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-emerald-500/15 text-[var(--text)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
                           >
                             <Pencil className="size-3.5" />
                           </button>
@@ -1125,7 +1126,7 @@ export function LeadsListClient({
                             }}
                             title="Call"
                             aria-label="Call lead"
-                            className="size-7 rounded-lg flex items-center justify-center bg-[var(--glass-stroke)] hover:bg-blue-500/15 text-[var(--text)] hover:text-blue-600 dark:hover:text-blue-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-blue-500/15 text-[var(--text)] hover:text-blue-600 dark:hover:text-blue-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
                           >
                             <Phone className="size-3.5" />
                           </button>
@@ -1145,8 +1146,8 @@ export function LeadsListClient({
                             className={cn(
                               "size-7 rounded-lg flex items-center justify-center border transition-colors shadow-2xs",
                               lead.status === "DISPOSED"
-                                ? "bg-[var(--glass-stroke)] text-[var(--muted)] opacity-50 cursor-not-allowed"
-                                : "bg-[var(--glass-stroke)] hover:bg-rose-500/15 text-[var(--text)] hover:text-rose-600 dark:hover:text-rose-400 border-[var(--border)] cursor-pointer"
+                                ? "bg-slate-100/80 dark:bg-white/[0.06] text-[var(--muted)] opacity-50 cursor-not-allowed"
+                                : "bg-slate-100/80 dark:bg-white/[0.06] hover:bg-rose-500/15 text-[var(--text)] hover:text-rose-600 dark:hover:text-rose-400 border-[var(--border)] cursor-pointer"
                             )}
                           >
                             {isDisposingId === lead.id ? (
@@ -1167,7 +1168,7 @@ export function LeadsListClient({
                             onClick={() => setTimelineModalLead(lead)}
                             title="Timeline"
                             aria-label="View Timeline"
-                            className="size-7 rounded-lg flex items-center justify-center bg-[var(--glass-stroke)] hover:bg-cyan-500/15 text-[var(--text)] hover:text-cyan-600 dark:hover:text-cyan-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-cyan-500/15 text-[var(--text)] hover:text-cyan-600 dark:hover:text-cyan-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
                           >
                             <Clock className="size-3.5" />
                           </button>
@@ -1187,7 +1188,7 @@ export function LeadsListClient({
                             }}
                             title="WhatsApp"
                             aria-label="WhatsApp"
-                            className="size-7 rounded-lg flex items-center justify-center bg-[var(--glass-stroke)] hover:bg-emerald-500/15 text-[var(--text)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-emerald-500/15 text-[var(--text)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
                           >
                             <MessageCircle className="size-3.5" />
                           </button>

@@ -29,6 +29,7 @@ import {
 import { Card } from "@/src/components/ui/Card";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
+import { Select } from "@/src/components/ui/Select";
 import { LeaderboardCard } from "@/src/features/dashboard/leaderboard-card";
 import type { ManagerOverviewStep1Data, ManagerPerformerBarItem } from "./types";
 
@@ -975,23 +976,16 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
               </div>
             </div>
 
-            <div className="flex items-baseline justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-                  ₹{formatINR(payment.yesterdayApprovedAmount)}
-                </div>
-                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 block truncate">
-                  1 Days ago
-                </span>
-              </div>
-              <div className="text-right min-w-0">
-                <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight truncate">
-                  ₹{formatINR(payment.todayApprovedAmount)}
-                </div>
-                <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 mt-0.5 block truncate">
-                  Today
-                </span>
-              </div>
+            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
+              ₹{formatINR(payment.totalApprovedAmount)}
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium">
+              <span className="text-slate-500 dark:text-slate-400 truncate">
+                1 Days ago: <span className="font-bold text-slate-700 dark:text-slate-200">₹{formatINR(payment.yesterdayApprovedAmount)}</span>
+              </span>
+              <span className="text-emerald-600 dark:text-emerald-400 truncate">
+                Today: <span className="font-bold">₹{formatINR(payment.todayApprovedAmount)}</span>
+              </span>
             </div>
           </div>
 
@@ -1375,10 +1369,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
 
               {/* Dropdown Filters */}
               <div className="flex items-center gap-2 flex-wrap">
-                <select
+                <Select
                   value={followupEmployeeFilter}
                   onChange={(e) => setFollowupEmployeeFilter(e.target.value)}
-                  className="text-xs px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#4F6DF5]"
+                  className="w-auto min-w-[115px] text-xs px-2.5 py-1.5 rounded-xl"
                 >
                   <option value="ALL">Employee</option>
                   {charts.employees.map((emp) => (
@@ -1386,12 +1380,12 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                       {emp.name}
                     </option>
                   ))}
-                </select>
+                </Select>
 
-                <select
+                <Select
                   value={followupTeamFilter}
                   onChange={(e) => setFollowupTeamFilter(e.target.value)}
-                  className="text-xs px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#4F6DF5]"
+                  className="w-auto min-w-[115px] text-xs px-2.5 py-1.5 rounded-xl"
                 >
                   <option value="ALL">Team Wise</option>
                   {charts.teams.map((tm) => (
@@ -1399,7 +1393,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                       {tm.name}
                     </option>
                   ))}
-                </select>
+                </Select>
 
                 <button
                   type="button"
@@ -1518,10 +1512,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
 
               {/* Dropdown Filters */}
               <div className="flex items-center gap-2 flex-wrap">
-                <select
+                <Select
                   value={fetchEmployeeFilter}
                   onChange={(e) => setFetchEmployeeFilter(e.target.value)}
-                  className="text-xs px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#4F6DF5]"
+                  className="w-auto min-w-[115px] text-xs px-2.5 py-1.5 rounded-xl"
                 >
                   <option value="ALL">Employee</option>
                   {charts.employees.map((emp) => (
@@ -1529,12 +1523,12 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                       {emp.name}
                     </option>
                   ))}
-                </select>
+                </Select>
 
-                <select
+                <Select
                   value={fetchTeamFilter}
                   onChange={(e) => setFetchTeamFilter(e.target.value)}
-                  className="text-xs px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#4F6DF5]"
+                  className="w-auto min-w-[115px] text-xs px-2.5 py-1.5 rounded-xl"
                 >
                   <option value="ALL">Team Wise</option>
                   {charts.teams.map((tm) => (
@@ -1542,7 +1536,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                       {tm.name}
                     </option>
                   ))}
-                </select>
+                </Select>
 
                 <button
                   type="button"
@@ -1680,10 +1674,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
 
               {/* Dropdown Filters */}
               <div className="flex items-center gap-2 flex-wrap">
-                <select
+                <Select
                   value={paymentEmployeeFilter}
                   onChange={(e) => setPaymentEmployeeFilter(e.target.value)}
-                  className="text-xs px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#4F6DF5]"
+                  className="w-auto min-w-[130px] text-xs px-2.5 py-1.5 rounded-xl"
                 >
                   <option value="ALL">Employee (All)</option>
                   {charts.employees.map((emp) => (
@@ -1691,12 +1685,12 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                       {emp.name}
                     </option>
                   ))}
-                </select>
+                </Select>
 
-                <select
+                <Select
                   value={paymentTeamFilter}
                   onChange={(e) => setPaymentTeamFilter(e.target.value)}
-                  className="text-xs px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#4F6DF5]"
+                  className="w-auto min-w-[115px] text-xs px-2.5 py-1.5 rounded-xl"
                 >
                   <option value="ALL">Team Wise</option>
                   {charts.teams.map((tm) => (
@@ -1704,7 +1698,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                       {tm.name}
                     </option>
                   ))}
-                </select>
+                </Select>
 
                 <button
                   type="button"
@@ -1829,10 +1823,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
 
               {/* Caller Filter */}
               <div className="flex items-center gap-2 flex-wrap">
-                <select
+                <Select
                   value={callingEmployeeFilter}
                   onChange={(e) => setCallingEmployeeFilter(e.target.value)}
-                  className="text-xs px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#4F6DF5] min-w-[130px]"
+                  className="w-auto min-w-[145px] text-xs px-2.5 py-1.5 rounded-xl"
                 >
                   <option value="ALL">All Callers / Staff</option>
                   {charts.employees.map((emp) => (
@@ -1840,7 +1834,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                       {emp.name}
                     </option>
                   ))}
-                </select>
+                </Select>
 
                 <button
                   type="button"
@@ -2074,10 +2068,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                   <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Source
                   </label>
-                  <select
+                  <Select
                     value={reportSourceFilter}
                     onChange={(e) => setReportSourceFilter(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#4F6DF5]"
+                    className="w-full text-xs px-3 py-2 rounded-xl"
                   >
                     <option value="ALL">All Source</option>
                     {charts.knownSources.map((src) => (
@@ -2085,7 +2079,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                         {src}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Date Range: Last Updated Date */}
@@ -2116,10 +2110,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                   <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Employee
                   </label>
-                  <select
+                  <Select
                     value={reportEmployeeFilter}
                     onChange={(e) => setReportEmployeeFilter(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#4F6DF5]"
+                    className="w-full text-xs px-3 py-2 rounded-xl"
                   >
                     <option value="ALL">All Employee</option>
                     {charts.employees.map((emp) => (
@@ -2127,7 +2121,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                         {emp.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Team */}
@@ -2135,10 +2129,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                   <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Team
                   </label>
-                  <select
+                  <Select
                     value={reportTeamFilter}
                     onChange={(e) => setReportTeamFilter(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#4F6DF5]"
+                    className="w-full text-xs px-3 py-2 rounded-xl"
                   >
                     <option value="ALL">All Teams</option>
                     {charts.teams.map((tm) => (
@@ -2146,7 +2140,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                         {tm.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -2277,10 +2271,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
 
               {/* Source Dropdown */}
               <div className="relative">
-                <select
+                <Select
                   value={reportSourceFilter}
                   onChange={(e) => setReportSourceFilter(e.target.value)}
-                  className="appearance-none text-xs pl-3 pr-8 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/40 cursor-pointer"
+                  className="w-auto min-w-[145px] text-xs px-3 py-2 rounded-xl"
                 >
                   <option value="ALL">Lead Source wise</option>
                   {charts.knownSources.map((src) => (
@@ -2288,17 +2282,16 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                       {src}
                     </option>
                   ))}
-                </select>
-                <ChevronDown className="size-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </Select>
               </div>
 
               {/* Team Filter */}
               {charts.teams.length > 0 && (
                 <div className="relative">
-                  <select
+                  <Select
                     value={reportTeamFilter}
                     onChange={(e) => setReportTeamFilter(e.target.value)}
-                    className="appearance-none text-xs pl-3 pr-8 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/40 cursor-pointer"
+                    className="w-auto min-w-[120px] text-xs px-3 py-2 rounded-xl"
                   >
                     <option value="ALL">All Teams</option>
                     {charts.teams.map((t) => (
@@ -2306,18 +2299,17 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                         {t.name}
                       </option>
                     ))}
-                  </select>
-                  <ChevronDown className="size-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </Select>
                 </div>
               )}
 
               {/* Employee Filter */}
               {charts.employees.length > 0 && (
                 <div className="relative">
-                  <select
+                  <Select
                     value={reportEmployeeFilter}
                     onChange={(e) => setReportEmployeeFilter(e.target.value)}
-                    className="appearance-none text-xs pl-3 pr-8 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/40 cursor-pointer"
+                    className="w-auto min-w-[140px] text-xs px-3 py-2 rounded-xl"
                   >
                     <option value="ALL">All Employees</option>
                     {charts.employees.map((emp) => (
@@ -2325,8 +2317,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                         {emp.name}
                       </option>
                     ))}
-                  </select>
-                  <ChevronDown className="size-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </Select>
                 </div>
               )}
 

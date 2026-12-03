@@ -272,7 +272,7 @@ export function UploadLeadsClient({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Form Box */}
         <Card className="lg:col-span-8 p-0 overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--subtle)]">
+          <div className="p-4 sm:p-5 border-b border-[var(--line)] bg-[var(--glass-strong)]">
             <h2 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
               <FileSpreadsheet className="size-4 text-[var(--brand)]" />
               <span>CSV File Upload &amp; Column Configuration</span>
@@ -317,7 +317,7 @@ export function UploadLeadsClient({
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
-                  <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                  <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
                     <span className="text-[var(--muted)] block font-medium">
                       Imported
                     </span>
@@ -325,7 +325,7 @@ export function UploadLeadsClient({
                       {result.importedCount}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                  <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
                     <span className="text-[var(--muted)] block font-medium">
                       Skipped (Duplicate)
                     </span>
@@ -333,7 +333,7 @@ export function UploadLeadsClient({
                       {result.skippedDuplicates.length}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+                  <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
                     <span className="text-[var(--muted)] block font-medium">
                       Invalid Rows
                     </span>
@@ -356,7 +356,7 @@ export function UploadLeadsClient({
                         Skipped Duplicates ({result.skippedDuplicates.length}):
                       </span>
                     </span>
-                    <div className="max-h-24 overflow-y-auto text-[10px] font-mono text-[var(--muted)] bg-[var(--surface)] p-2 rounded-lg border border-[var(--border)] space-y-0.5">
+                    <div className="max-h-24 overflow-y-auto text-[10px] font-mono text-[var(--muted)] bg-[var(--glass-strong)] p-2 rounded-lg border border-[var(--line)] space-y-0.5">
                       {result.skippedDuplicates.map((dup, idx) => (
                         <div key={idx}>• Skipped (Duplicate): {dup}</div>
                       ))}
@@ -377,7 +377,7 @@ export function UploadLeadsClient({
                         Invalid Rows ({result.invalidRows.length}):
                       </span>
                     </span>
-                    <div className="max-h-24 overflow-y-auto text-[10px] font-mono text-[var(--muted)] bg-[var(--surface)] p-2 rounded-lg border border-[var(--border)] space-y-0.5">
+                    <div className="max-h-24 overflow-y-auto text-[10px] font-mono text-[var(--muted)] bg-[var(--glass-strong)] p-2 rounded-lg border border-[var(--line)] space-y-0.5">
                       {result.invalidRows.map((r, idx) => (
                         <div key={idx}>
                           • Row {r.rowNumber}: {r.reason}
@@ -435,12 +435,12 @@ export function UploadLeadsClient({
                 type="file"
                 accept=".csv,text/csv"
                 onChange={handleFileChange}
-                className="block w-full text-xs text-[var(--muted)] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[var(--brand-tint)] file:text-[var(--brand)] hover:file:opacity-90 file:cursor-pointer cursor-pointer border border-[var(--border)] rounded-xl bg-[var(--surface)] p-1 transition-colors"
+                className="block w-full text-xs text-[var(--muted)] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[var(--brand-tint)] file:text-[var(--brand)] hover:file:opacity-90 file:cursor-pointer cursor-pointer border border-[var(--field-border)] rounded-xl bg-[var(--field-bg)] p-1 transition-colors"
               />
             </Field>
 
             {/* Column Mapping Section */}
-            <div className="pt-2 border-t border-[var(--border)]">
+            <div className="pt-2 border-t border-[var(--line)]">
               <div className="flex items-center gap-1.5 mb-3 text-xs font-semibold text-[var(--brand)]">
                 <Icon name="Info" size={14} />
                 <span>* Note :- Column Count start with 0.</span>
@@ -484,7 +484,7 @@ export function UploadLeadsClient({
             </div>
 
             {/* Submit Button */}
-            <div className="pt-4 border-t border-[var(--border)]">
+            <div className="pt-4 border-t border-[var(--line)]">
               <Button
                 type="submit"
                 variant="primary"
@@ -501,7 +501,7 @@ export function UploadLeadsClient({
 
         {/* Right Sidebar: Leads Count Breakdown (Total vs Unassigned) */}
         <Card className="lg:col-span-4 p-0 overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--subtle)]">
+          <div className="p-4 sm:p-5 border-b border-[var(--line)] bg-[var(--glass-strong)]">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
                 <Database className="size-4 text-[var(--brand)]" />
@@ -512,7 +512,7 @@ export function UploadLeadsClient({
               </Badge>
             </div>
             {/* Header Column Labels */}
-            <div className="flex items-center justify-between text-[11px] font-bold text-[var(--muted)] px-1 pt-1 border-t border-[var(--border)]">
+            <div className="flex items-center justify-between text-[11px] font-bold text-[var(--muted)] px-1 pt-1 border-t border-[var(--line)]">
               <span>Source</span>
               <div className="flex items-center gap-4 text-right">
                 <span className="w-14">Total</span>
@@ -521,7 +521,7 @@ export function UploadLeadsClient({
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 space-y-2.5 divide-y divide-[var(--border)]">
+          <div className="p-4 sm:p-5 space-y-2.5 divide-y divide-[var(--line)]">
             {displaySources.map((src: string) => {
               const totalCount = counts.total[src] || 0;
               const unassignedCount = counts.unassigned[src] || 0;

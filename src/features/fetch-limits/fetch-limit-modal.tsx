@@ -358,7 +358,7 @@ export function FetchLimitModal({
                     "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer",
                     isSelected
                       ? "bg-[var(--brand)] text-white shadow-xs ring-2 ring-[var(--brand-border)]"
-                      : "bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--subtle)] border border-[var(--border)]"
+                      : "bg-[var(--glass-strong)] text-[var(--text)] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-[var(--line)]"
                   )}
                 >
                   <span>{p.name}</span>
@@ -397,12 +397,12 @@ export function FetchLimitModal({
           </div>
 
           {eligibleEmployees.length === 0 ? (
-            <div className="p-4 rounded-xl bg-[var(--subtle)] border border-[var(--border)] text-center text-xs text-[var(--muted)]">
+            <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-[var(--line)] text-center text-xs text-[var(--muted)]">
               Please select an Employee Profile above to view eligible staff, or
               active Managers will appear automatically.
             </div>
           ) : (
-            <div className="max-h-48 overflow-y-auto p-3 rounded-2xl bg-[var(--subtle)] border border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+            <div className="max-h-48 overflow-y-auto p-3 rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-[var(--line)] grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
               {eligibleEmployees.map((emp) => {
                 const isChecked = selectedEmployeeIds.includes(emp.id);
                 const isManager = emp.role === "MANAGER";
@@ -413,7 +413,7 @@ export function FetchLimitModal({
                       "flex items-center gap-2 p-2 rounded-xl text-xs cursor-pointer border transition-colors",
                       isChecked
                         ? "bg-[var(--brand-tint)] border-[var(--brand-border)] text-[var(--text)] font-medium"
-                        : "bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--subtle)]"
+                        : "bg-[var(--glass-strong)] border-[var(--line)] text-[var(--text)] hover:bg-slate-100 dark:hover:bg-white/[0.08]"
                     )}
                   >
                     <input
@@ -449,7 +449,7 @@ export function FetchLimitModal({
 
         {/* Edit Mode: Usage Counter & Reset Option */}
         {isEdit && initialRule && initialRule.usages.length > 0 && (
-          <div className="p-3.5 rounded-xl bg-[var(--subtle)] border border-[var(--border)] space-y-2 text-xs">
+          <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-[var(--line)] space-y-2 text-xs">
             <div className="flex items-center justify-between font-semibold text-[var(--text)]">
               <span className="flex items-center gap-1.5">
                 <Icon

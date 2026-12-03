@@ -11,7 +11,7 @@ import {
   previewLeadOperationsMatchCountAction,
   executeLeadOperationAction,
 } from "./actions";
-import { Button, Badge, Modal, useToast } from "@/src/components/ui";
+import { Button, Badge, Modal, Select, useToast } from "@/src/components/ui";
 
 interface LeadOperationsClientProps {
   bootstrapData: LeadOperationsBootstrapData;
@@ -290,14 +290,14 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
             <label htmlFor="from-profile" className="font-medium text-[var(--text)]">
               Profile
             </label>
-            <select
+            <Select
               id="from-profile"
               value={profileId}
               onChange={(e) => {
                 setProfileId(e.target.value);
                 setEmployeeId(""); // reset employee filter on profile change
               }}
-              className="inp text-xs sm:text-sm py-1.5 px-3 w-full bg-white dark:bg-background"
+              className="text-xs sm:text-sm py-1.5 px-3 w-full"
             >
               <option value="">All Profile</option>
               {bootstrapData.profiles.map((p) => (
@@ -305,7 +305,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Row 2: Employee */}
@@ -313,11 +313,11 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
             <label htmlFor="from-employee" className="font-medium text-[var(--text)]">
               Employee
             </label>
-            <select
+            <Select
               id="from-employee"
               value={employeeId}
               onChange={(e) => setEmployeeId(e.target.value)}
-              className="inp text-xs sm:text-sm py-1.5 px-3 w-full bg-white dark:bg-background"
+              className="text-xs sm:text-sm py-1.5 px-3 w-full"
             >
               <option value="">All Employee</option>
               <option value="UNALLOTED">-- Unalloted Pool Only --</option>
@@ -326,7 +326,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                   {e.name} {e.profileName ? `(${e.profileName})` : ""} {e.teamName ? `• ${e.teamName}` : ""}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Row 3: Lead Source */}
@@ -334,11 +334,11 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
             <label htmlFor="from-source" className="font-medium text-[var(--text)]">
               Lead Source
             </label>
-            <select
+            <Select
               id="from-source"
               value={leadSource}
               onChange={(e) => setLeadSource(e.target.value)}
-              className="inp text-xs sm:text-sm py-1.5 px-3 w-full bg-white dark:bg-background"
+              className="text-xs sm:text-sm py-1.5 px-3 w-full"
             >
               <option value="">All Source</option>
               {bootstrapData.leadSources.map((s) => (
@@ -346,7 +346,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                   {s}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Row 4: Lead Response */}
@@ -354,11 +354,11 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
             <label htmlFor="from-response" className="font-medium text-[var(--text)]">
               Lead Response
             </label>
-            <select
+            <Select
               id="from-response"
               value={leadResponse}
               onChange={(e) => setLeadResponse(e.target.value)}
-              className="inp text-xs sm:text-sm py-1.5 px-3 w-full bg-white dark:bg-background"
+              className="text-xs sm:text-sm py-1.5 px-3 w-full"
             >
               <option value="">All Response</option>
               {bootstrapData.leadResponses.map((r) => (
@@ -366,7 +366,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                   {r}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Row 5: Number Of Leads */}
@@ -381,7 +381,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
               placeholder="e.g. 50 (leave empty for all matching)"
               value={numberOfLeads}
               onChange={(e) => setNumberOfLeads(e.target.value)}
-              className="inp text-xs sm:text-sm py-1.5 px-3 w-full bg-white dark:bg-background"
+              className="inp text-xs sm:text-sm py-1.5 px-3 w-full"
             />
           </div>
 
@@ -391,11 +391,11 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
               Date
             </label>
             <div className="space-y-2">
-              <select
+              <Select
                 id="from-date"
                 value={datePreset}
                 onChange={(e) => setDatePreset(e.target.value)}
-                className="inp text-xs sm:text-sm py-1.5 px-3 w-full bg-white dark:bg-background"
+                className="text-xs sm:text-sm py-1.5 px-3 w-full"
               >
                 <option value="">Select</option>
                 <option value="TODAY">Today</option>
@@ -404,7 +404,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                 <option value="THIS_MONTH">This Month</option>
                 <option value="LAST_MONTH">Last Month</option>
                 <option value="CUSTOM">Custom Date Range</option>
-              </select>
+              </Select>
 
               {datePreset === "CUSTOM" && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -414,7 +414,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="inp text-xs py-1.5 px-2.5 w-full bg-white dark:bg-background"
+                      className="inp text-xs py-1.5 px-2.5 w-full"
                     />
                   </div>
                   <div>
@@ -423,7 +423,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                       type="date"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
-                      className="inp text-xs py-1.5 px-2.5 w-full bg-white dark:bg-background"
+                      className="inp text-xs py-1.5 px-2.5 w-full"
                     />
                   </div>
                 </div>
@@ -578,7 +578,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
             <label htmlFor="to-profile" className="font-medium text-[var(--text)]">
               Profile
             </label>
-            <select
+            <Select
               id="to-profile"
               value={targetProfileId}
               disabled={operation !== "TRANSFER"}
@@ -586,7 +586,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                 setTargetProfileId(e.target.value);
                 setTargetUserId("");
               }}
-              className="inp text-xs sm:text-sm py-1.5 px-3 w-full bg-white dark:bg-background"
+              className="text-xs sm:text-sm py-1.5 px-3 w-full"
             >
               <option value="">Profile</option>
               {bootstrapData.profiles.map((p) => (
@@ -594,7 +594,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Row 2: Employee */}
@@ -602,12 +602,12 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
             <label htmlFor="to-employee" className="font-medium text-[var(--text)]">
               Employee
             </label>
-            <select
+            <Select
               id="to-employee"
               value={targetUserId}
               disabled={operation !== "TRANSFER"}
               onChange={(e) => setTargetUserId(e.target.value)}
-              className="inp text-xs sm:text-sm py-1.5 px-3 w-full bg-white dark:bg-background"
+              className="text-xs sm:text-sm py-1.5 px-3 w-full"
             >
               <option value="">Change Employee</option>
               {filteredToEmployees.map((e) => (
@@ -615,7 +615,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                   {e.name} {e.profileName ? `(${e.profileName})` : ""} {e.teamName ? `• ${e.teamName}` : ""}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Row 3: Lead Source */}
@@ -623,12 +623,12 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
             <label htmlFor="to-source" className="font-medium text-[var(--text)]">
               Lead Source
             </label>
-            <select
+            <Select
               id="to-source"
               value={targetLeadSource}
               disabled={operation !== "TRANSFER"}
               onChange={(e) => setTargetLeadSource(e.target.value)}
-              className="inp text-xs sm:text-sm py-1.5 px-3 w-full bg-white dark:bg-background"
+              className="text-xs sm:text-sm py-1.5 px-3 w-full"
             >
               <option value="">Change Source</option>
               {bootstrapData.leadSources.map((s) => (
@@ -636,7 +636,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                   {s}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Row 4: Lead Response */}
@@ -644,12 +644,12 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
             <label htmlFor="to-response" className="font-medium text-[var(--text)]">
               Lead Response
             </label>
-            <select
+            <Select
               id="to-response"
               value={targetLeadResponse}
               disabled={operation !== "TRANSFER"}
               onChange={(e) => setTargetLeadResponse(e.target.value)}
-              className="inp text-xs sm:text-sm py-1.5 px-3 w-full bg-white dark:bg-background"
+              className="text-xs sm:text-sm py-1.5 px-3 w-full"
             >
               <option value="">Change Response</option>
               {bootstrapData.leadResponses.map((r) => (
@@ -657,7 +657,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                   {r}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
       </div>

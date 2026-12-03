@@ -290,7 +290,7 @@ export function FetchLimitsClient({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--subtle)] text-[var(--muted)] font-semibold uppercase tracking-wider text-[10px]">
+              <tr className="border-b border-[var(--line)] bg-slate-50/80 dark:bg-white/[0.03] text-[var(--muted)] font-semibold uppercase tracking-wider text-[10px]">
                 <th className="py-3.5 pl-6 pr-3 w-12 text-center">#</th>
                 <th className="py-3.5 px-4 min-w-[280px]">Employee / Profiles</th>
                 <th className="py-3.5 px-4 text-center">Available Limit</th>
@@ -324,7 +324,7 @@ export function FetchLimitsClient({
                   return (
                     <tr
                       key={rule.id}
-                      className="hover:bg-[var(--subtle)] transition-colors"
+                      className="hover:bg-slate-50/90 dark:hover:bg-white/[0.04] transition-colors"
                     >
                       {/* # Row Index */}
                       <td className="py-4 pl-6 pr-3 text-center text-[var(--muted)] font-mono">

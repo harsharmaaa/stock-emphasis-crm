@@ -13,6 +13,7 @@ import {
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
 } from "@/src/lib/utils";
+import { Select } from "@/src/components/ui/Select";
 import {
   AlertCircle,
   CheckCircle2,
@@ -90,8 +91,8 @@ export function AddLeadForm({
     portal === "manager"
       ? "/manager/leads"
       : portal === "employee"
-      ? "/employee/leads"
-      : "/admin/leads";
+        ? "/employee/leads"
+        : "/admin/leads";
   const executeCreate = customCreateAction || createLeadAction;
   const executeCheckPhone = customCheckPhoneAction || checkPhoneDuplicateAction;
 
@@ -375,11 +376,11 @@ export function AddLeadForm({
                   Allot To
                 </label>
                 <div className="col-span-8">
-                  <select
+                  <Select
                     name="allotToId"
                     value={formData.allotToId || ""}
                     onChange={handleChange}
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full h-8 px-2.5 text-xs rounded-md"
                   >
                     <option value="">Select Employee</option>
                     {allotmentUsers.map((u) => (
@@ -387,7 +388,7 @@ export function AddLeadForm({
                         {u.name} ({u.role})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -406,9 +407,9 @@ export function AddLeadForm({
                       onChange={handleChange}
                       onBlur={handleMobileBlur}
                       placeholder="Mobile"
-                      className={`w-full h-8 px-2.5 text-xs rounded-md border bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none ${phoneDuplicateError
-                          ? "border-rose-500 text-rose-600 focus:border-rose-600"
-                          : "border-slate-250 dark:border-slate-800 focus:border-blue-500"
+                      className={`inp h-8 px-2.5 text-xs rounded-md ${phoneDuplicateError
+                        ? "!border-rose-500 text-rose-600"
+                        : ""
                         }`}
                     />
                     {phoneChecking && (
@@ -437,7 +438,7 @@ export function AddLeadForm({
                     value={formData.email || ""}
                     onChange={handleChange}
                     placeholder="Email"
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs rounded-md"
                   />
                 </div>
               </div>
@@ -454,7 +455,7 @@ export function AddLeadForm({
                     value={formData.district || ""}
                     onChange={handleChange}
                     placeholder="Select"
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs rounded-md"
                   />
                 </div>
               </div>
@@ -471,7 +472,7 @@ export function AddLeadForm({
                     value={formData.alternateMobile || ""}
                     onChange={handleChange}
                     placeholder="Alternate Mobile"
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs rounded-md"
                   />
                 </div>
               </div>
@@ -488,7 +489,7 @@ export function AddLeadForm({
                     value={formData.dob || ""}
                     onChange={handleChange}
                     placeholder="Date of Birth"
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs rounded-md"
                   />
                 </div>
               </div>
@@ -506,7 +507,7 @@ export function AddLeadForm({
                     value={formData.aadhar || ""}
                     onChange={handleChange}
                     placeholder="Aadhaar Number"
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs rounded-md"
                   />
                 </div>
               </div>
@@ -529,7 +530,7 @@ export function AddLeadForm({
                       }));
                     }}
                     placeholder="Start typing here..."
-                    className="w-full px-2.5 py-1.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 resize-none"
+                    className="inp px-2.5 py-1.5 text-xs rounded-md min-h-0 resize-none"
                   />
                 </div>
               </div>
@@ -550,7 +551,7 @@ export function AddLeadForm({
                     value={formData.name}
                     onChange={handleChange}
                     placeholder="Full Name"
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs rounded-md"
                   />
                 </div>
               </div>
@@ -567,7 +568,7 @@ export function AddLeadForm({
                     value={formData.fatherName || ""}
                     onChange={handleChange}
                     placeholder="Father Name"
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs rounded-md"
                   />
                 </div>
               </div>
@@ -578,11 +579,11 @@ export function AddLeadForm({
                   State
                 </label>
                 <div className="col-span-8">
-                  <select
+                  <Select
                     name="state"
                     value={formData.state || ""}
                     onChange={handleChange}
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full h-8 px-2.5 text-xs rounded-md"
                   >
                     <option value="">Select</option>
                     {INDIAN_STATES.map((s) => (
@@ -590,7 +591,7 @@ export function AddLeadForm({
                         {s}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -606,7 +607,7 @@ export function AddLeadForm({
                     value={formData.city || ""}
                     onChange={handleChange}
                     placeholder="City"
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs rounded-md"
                   />
                 </div>
               </div>
@@ -624,7 +625,7 @@ export function AddLeadForm({
                     value={formData.pan || ""}
                     onChange={handleChange}
                     placeholder="Pancard Number"
-                    className="w-full h-8 px-2.5 text-xs uppercase rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs uppercase rounded-md"
                   />
                 </div>
               </div>
@@ -642,7 +643,7 @@ export function AddLeadForm({
                     value={formData.gstin || ""}
                     onChange={handleChange}
                     placeholder="GST Number"
-                    className="w-full h-8 px-2.5 text-xs uppercase rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs uppercase rounded-md"
                   />
                 </div>
               </div>
@@ -659,7 +660,7 @@ export function AddLeadForm({
                     value={formData.occupation || ""}
                     onChange={handleChange}
                     placeholder="Occupation"
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs rounded-md"
                   />
                 </div>
               </div>
@@ -683,11 +684,11 @@ export function AddLeadForm({
                   Segment
                 </label>
                 <div className="col-span-8">
-                  <select
+                  <Select
                     name="segment"
                     value={formData.segment || ""}
                     onChange={handleChange}
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full h-8 px-2.5 text-xs rounded-md"
                   >
                     <option value="">Segment</option>
                     <option value="Equity Cash">Equity Cash</option>
@@ -696,7 +697,7 @@ export function AddLeadForm({
                     <option value="Commodity">Commodity</option>
                     <option value="Currency / Forex">Currency / Forex</option>
                     <option value="Multiple Segments">Multiple Segments</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -706,11 +707,11 @@ export function AddLeadForm({
                   Profile
                 </label>
                 <div className="col-span-8">
-                  <select
+                  <Select
                     name="profile"
                     value={formData.profile || ""}
                     onChange={handleChange}
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full h-8 px-2.5 text-xs rounded-md"
                   >
                     <option value="">Select Profile</option>
                     {LEAD_PROFILE_OPTIONS.map((opt) => (
@@ -718,7 +719,7 @@ export function AddLeadForm({
                         {opt}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -728,11 +729,11 @@ export function AddLeadForm({
                   Lead Response
                 </label>
                 <div className="col-span-8">
-                  <select
+                  <Select
                     name="leadResponse"
                     value={formData.leadResponse || ""}
                     onChange={handleChange}
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full h-8 px-2.5 text-xs rounded-md"
                   >
                     {leadResponses.length === 0 ? (
                       <option value="">No responses configured - please add in Settings</option>
@@ -746,7 +747,7 @@ export function AddLeadForm({
                         ))}
                       </>
                     )}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -756,11 +757,11 @@ export function AddLeadForm({
                   Lead Source
                 </label>
                 <div className="col-span-8">
-                  <select
+                  <Select
                     name="leadSource"
                     value={formData.leadSource || ""}
                     onChange={handleChange}
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full h-8 px-2.5 text-xs rounded-md"
                   >
                     {leadSources.length === 0 ? (
                       <option value="">No sources configured - please add in Settings</option>
@@ -774,7 +775,7 @@ export function AddLeadForm({
                         ))}
                       </>
                     )}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -790,7 +791,7 @@ export function AddLeadForm({
                     value={formData.description || ""}
                     onChange={handleChange}
                     placeholder="Start typing here..."
-                    className="w-full px-2.5 py-1.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 resize-none"
+                    className="inp px-2.5 py-1.5 text-xs rounded-md min-h-0 resize-none"
                   />
                 </div>
               </div>
@@ -810,7 +811,7 @@ export function AddLeadForm({
                     value={formData.investment || ""}
                     onChange={handleChange}
                     placeholder="Investment"
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs rounded-md"
                   />
                 </div>
               </div>
@@ -821,11 +822,11 @@ export function AddLeadForm({
                   Experience
                 </label>
                 <div className="col-span-8">
-                  <select
+                  <Select
                     name="experience"
                     value={formData.experience || ""}
                     onChange={handleChange}
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full h-8 px-2.5 text-xs rounded-md"
                   >
                     <option value="">Select</option>
                     {LEAD_EXPERIENCE_OPTIONS.map((opt) => (
@@ -833,7 +834,7 @@ export function AddLeadForm({
                         {opt}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -843,11 +844,11 @@ export function AddLeadForm({
                   Lead Status
                 </label>
                 <div className="col-span-8">
-                  <select
+                  <Select
                     name="status"
                     value={formData.status || "UNFOLLOWED"}
                     onChange={handleChange}
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full h-8 px-2.5 text-xs rounded-md"
                   >
                     <option value="UNFOLLOWED">Select Status</option>
                     <option value="UNFOLLOWED">Unfollowed</option>
@@ -857,7 +858,7 @@ export function AddLeadForm({
                     <option value="TRIAL">Trials</option>
                     <option value="CLIENT">Clients</option>
                     <option value="DISPOSED">Disposed</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -873,7 +874,7 @@ export function AddLeadForm({
                     value={formData.callbackDate ? formData.callbackDate.split("T")[0] : ""}
                     onChange={handleChange}
                     placeholder="Pick a date"
-                    className="w-full h-8 px-2.5 text-xs rounded-md border border-slate-250 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="inp h-8 px-2.5 text-xs rounded-md"
                   />
                 </div>
               </div>

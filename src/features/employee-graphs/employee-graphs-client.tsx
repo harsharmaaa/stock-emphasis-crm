@@ -3,7 +3,6 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
-  Plus,
   ArrowLeft,
   Edit2,
   Trash2,
@@ -28,6 +27,7 @@ import {
   Card,
   Button,
   Badge,
+  Select,
   ConfirmDialog,
   useToast,
 } from "@/src/components/ui";
@@ -360,17 +360,17 @@ export function EmployeeGraphsClient({
             <label className="text-xs font-semibold text-muted-foreground">
               Select Graph to Inspect:
             </label>
-            <select
+            <Select
               value={singleGraphId}
               onChange={(e) => setSingleGraphId(e.target.value)}
-              className="text-xs px-3 py-2 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-brand/20"
+              className="w-auto min-w-[220px] text-xs px-3 py-2 rounded-xl"
             >
               {configs.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title} ({c.profile} - {c.type})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="max-w-4xl mx-auto">
@@ -474,11 +474,10 @@ function GraphPreviewCard({
               <div key={idx} className="w-full flex items-center">
                 <span className="w-12 text-right pr-2 shrink-0">{val}</span>
                 <div
-                  className={`flex-1 border-b ${
-                    val === 0
-                      ? "border-border/80"
-                      : "border-border/40"
-                  }`}
+                  className={`flex-1 border-b ${val === 0
+                    ? "border-border/80"
+                    : "border-border/40"
+                    }`}
                 />
               </div>
             ))}
@@ -495,8 +494,8 @@ function GraphPreviewCard({
                 items.length === 1
                   ? "w-28 sm:w-36 max-w-[160px]"
                   : items.length === 2
-                  ? "w-20 sm:w-28 max-w-[120px]"
-                  : "w-14 sm:w-20 max-w-[90px]";
+                    ? "w-20 sm:w-28 max-w-[120px]"
+                    : "w-14 sm:w-20 max-w-[90px]";
 
               return (
                 <div

@@ -16,6 +16,7 @@ import {
 import { Modal } from "@/src/components/ui/Modal";
 import { Button } from "@/src/components/ui/Button";
 import { Badge } from "@/src/components/ui/Badge";
+import { Select } from "@/src/components/ui/Select";
 import { useToast } from "@/src/components/ui/Toast";
 
 interface EmployeeCallUpdateModalProps {
@@ -184,13 +185,13 @@ function EmployeeCallUpdateModalContent({
         <div className="space-y-3.5">
           {/* Row 1: Icon + Select + Add Followup button */}
           <div className="flex items-center gap-2.5">
-            <div className="flex-1 flex items-center px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-slate-50/50 dark:bg-slate-900/60 focus-within:border-[#4F6DF5] dark:focus-within:border-[#60A5FA] transition-colors">
+            <div className="flex-1 flex items-center px-3.5 py-2.5 rounded-2xl border border-slate-300/90 dark:border-slate-400/30 bg-white/95 dark:bg-slate-900/70 focus-within:border-[#4F6DF5] dark:focus-within:border-[#60A5FA] transition-colors">
               <Layers className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] mr-2.5 shrink-0" />
-              <select
+              <Select
                 value={response}
                 onChange={(e) => handleResponseChange(e.target.value)}
                 disabled={isLoadingResponses}
-                className="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer disabled:opacity-50"
+                className="w-full !bg-transparent !border-0 !shadow-none !px-0 !py-0 text-xs sm:text-sm font-medium focus:!ring-0"
               >
                 <option value="">-- Select Call Response --</option>
                 {activeResponses.map((opt) => (
@@ -203,7 +204,7 @@ function EmployeeCallUpdateModalContent({
                   !["CLIENT", "CLIENTS"].includes(response.trim().toUpperCase()) && (
                     <option value={response}>{response}</option>
                   )}
-              </select>
+              </Select>
             </div>
 
             <button
@@ -230,7 +231,7 @@ function EmployeeCallUpdateModalContent({
           </div>
 
           {/* Row 2: Scheduled Callback datetime (Retaining native datetime-local for accurate time) */}
-          <div className="flex items-center px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-slate-50/50 dark:bg-slate-900/60 focus-within:border-[#4F6DF5] dark:focus-within:border-[#60A5FA] transition-colors">
+          <div className="flex items-center px-3.5 py-2.5 rounded-2xl border border-slate-300/90 dark:border-slate-400/30 bg-white/95 dark:bg-slate-900/70 focus-within:border-[#4F6DF5] dark:focus-within:border-[#60A5FA] transition-colors">
             <Calendar className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] mr-2.5 shrink-0" />
             <input
               type="datetime-local"
@@ -242,14 +243,14 @@ function EmployeeCallUpdateModalContent({
           </div>
 
           {/* Row 3: Comment Notes */}
-          <div className="flex items-start px-3.5 py-2.5 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-slate-50/50 dark:bg-slate-900/60 focus-within:border-[#4F6DF5] dark:focus-within:border-[#60A5FA] transition-colors">
+          <div className="flex items-start px-3.5 py-2.5 rounded-2xl border border-slate-300/90 dark:border-slate-400/30 bg-white/95 dark:bg-slate-900/70 focus-within:border-[#4F6DF5] dark:focus-within:border-[#60A5FA] transition-colors">
             <MessageSquare className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] mr-2.5 mt-0.5 shrink-0" />
             <textarea
               rows={3}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Call notes / summary..."
-              className="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none resize-none"
+              className="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none resize-none"
             />
           </div>
         </div>

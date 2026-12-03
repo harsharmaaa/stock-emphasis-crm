@@ -15,6 +15,7 @@ export * from "./Menu";
 export * from "./Modal";
 export * from "./PageHeader";
 export * from "./Pagination";
+export * from "./Select";
 export * from "./Skeleton";
 export * from "./Tabs";
 export * from "./TargetProgress";

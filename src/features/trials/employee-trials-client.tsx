@@ -14,6 +14,7 @@ import {
   Badge,
   Input,
   Pagination,
+  Select,
   EmptyState,
 } from "@/src/components/ui";
 import {
@@ -184,13 +185,13 @@ export function EmployeeTrialsClient({
             <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
               Employee
             </label>
-            <select
+            <Select
               value={selectedEmployeeId}
               onChange={(e) => {
                 setSelectedEmployeeId(e.target.value);
                 fetchTrials({ employeeId: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full px-3 py-2 rounded-xl text-xs"
             >
               <option value="ALL">All</option>
               {employees.map((emp) => (
@@ -198,7 +199,7 @@ export function EmployeeTrialsClient({
                   {emp.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Dropdown 2: Lead Source */}
@@ -206,13 +207,13 @@ export function EmployeeTrialsClient({
             <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
               Lead Source
             </label>
-            <select
+            <Select
               value={selectedLeadSource}
               onChange={(e) => {
                 setSelectedLeadSource(e.target.value);
                 fetchTrials({ leadSource: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full px-3 py-2 rounded-xl text-xs"
             >
               <option value="ALL">Lead Source</option>
               {leadSources.map((src) => (
@@ -220,7 +221,7 @@ export function EmployeeTrialsClient({
                   {src}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Input 3: From Date */}
@@ -262,13 +263,13 @@ export function EmployeeTrialsClient({
             <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
               Team
             </label>
-            <select
+            <Select
               value={selectedTeamId}
               onChange={(e) => {
                 setSelectedTeamId(e.target.value);
                 fetchTrials({ teamId: e.target.value, page: 1 });
               }}
-              className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full px-3 py-2 rounded-xl text-xs"
             >
               <option value="ALL">Team</option>
               {teams.map((t) => (
@@ -276,7 +277,7 @@ export function EmployeeTrialsClient({
                   {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="flex items-center gap-2 self-end sm:self-center">
@@ -318,20 +319,20 @@ export function EmployeeTrialsClient({
             </form>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <select
+              <Select
                 value={pageSize}
                 onChange={(e) => {
                   const size = Number(e.target.value);
                   setPageSize(size);
                   fetchTrials({ pageSize: size, page: 1 });
                 }}
-                className="px-2.5 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                className="w-auto min-w-[72px] px-2.5 py-1.5 rounded-xl text-xs"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
                 <option value={50}>50</option>
                 <option value={100}>100</option>
-              </select>
+              </Select>
             </div>
           </div>
         </div>

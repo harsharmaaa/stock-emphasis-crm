@@ -109,6 +109,7 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
     // 2. Execute strictly-scoped parallel queries bounded to employeeId
     const [
       achievedThisMonthAggregate,
+      totalApprovedPaymentAggregate,
       todayApprovedPaymentAggregate,
       lastApprovedPaymentBeforeToday,
       todayApprovedPaymentFallback,
@@ -149,6 +150,15 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
           status: "APPROVED",
           leadOwnerId: employeeId,
           paymentDate: { gte: startOfMonth, lte: endOfMonth },
+        },
+      }),
+
+      // 1b. All-time Approved Payments Total (No date reset)
+      prisma.payment.aggregate({
+        _sum: { amount: true },
+        where: {
+          status: "APPROVED",
+          leadOwnerId: employeeId,
         },
       }),
 
@@ -515,6 +525,7 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
           : 0;
 
     // Payment Calculations
+    const totalApprovedAmount = Number(totalApprovedPaymentAggregate._sum.amount ?? 0);
     const todayApprovedAmount = Number(todayApprovedPaymentAggregate._sum.amount ?? 0);
     const todayApprovedCount = todayApprovedPaymentAggregate._count._all;
 
@@ -812,6 +823,7 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
           daysLeftInMonth,
         },
         payment: {
+          totalApprovedAmount,
           todayApprovedAmount,
           todayApprovedCount,
           lastPaymentAmount,

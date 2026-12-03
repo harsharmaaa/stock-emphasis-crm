@@ -472,7 +472,7 @@ export function AdminApprovePaymentsClient({
                           placeholder="Comment..."
                           value={comments[p.id] || ""}
                           onChange={(e) => handleCommentChange(p.id, e.target.value)}
-                          className="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          className="inp px-2 py-1 text-xs rounded-lg"
                         />
                       </td>
 

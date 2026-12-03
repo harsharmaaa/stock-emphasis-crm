@@ -20,6 +20,7 @@ import { ManagerFetchModal } from "./manager-fetch-modal";
 import { AddFreeTrialModal, ViewTrialModal } from "@/src/features/trials/trial-modals";
 import { AddPaymentModal, ViewPaymentModal } from "@/src/features/payments/payment-modals";
 import { ViewLeadInvoicesModal } from "@/src/features/invoices/lead-invoices-modal";
+import { Select } from "@/src/components/ui/Select";
 import {
   Plus,
   Search,
@@ -710,19 +711,19 @@ export function ManagerLeadsClient({
         {/* Page size dropdown */}
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-[11px] text-muted-foreground hidden sm:inline">Per page:</span>
-          <select
+          <Select
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
               setCurrentPage(1);
             }}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-[#4F6DF5] cursor-pointer"
+            className="w-auto min-w-[72px] px-2.5 py-1.5 rounded-xl text-xs font-semibold"
           >
             <option value={10}>10</option>
             <option value={25}>25</option>
             <option value={50}>50</option>
             <option value={100}>100</option>
-          </select>
+          </Select>
         </div>
       </Card>
 
