@@ -1,4 +1,5 @@
 import { requireManagerSession } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { getManagerLeadsAction } from "@/src/features/manager/lead-actions";
 import { ManagerLeadsClient } from "@/src/features/manager/manager-leads-client";
 import { normalizeStatusFilter } from "@/src/lib/utils";
@@ -21,7 +22,8 @@ interface ManagerLeadsPageProps {
 export default async function ManagerLeadsPage({
   searchParams,
 }: ManagerLeadsPageProps) {
-  await requireManagerSession();
+  const manager = await requireManagerSession();
+  const permissionContext = await getUserPermissionContext(manager.id, manager.role);
 
   const resolvedParams = await searchParams;
   const rawStatus = resolvedParams.status || "ALL";
@@ -45,6 +47,7 @@ export default async function ManagerLeadsPage({
       initialStatus={normalizedStatus}
       initialSearch={search}
       initialStatusCounts={statusCounts}
+      permissionContext={permissionContext}
     />
   );
 }

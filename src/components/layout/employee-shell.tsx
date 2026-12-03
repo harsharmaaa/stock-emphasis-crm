@@ -6,6 +6,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { EmployeeNav } from "./employee-nav";
 import { WelcomeToast } from "@/src/components/shared/welcome-toast";
+import type { PermissionMatrix } from "@/src/features/permissions/types";
 import {
   Menu,
   Boxes,
@@ -35,6 +36,11 @@ interface EmployeeShellProps {
   employeeName: string;
   employeeEmail: string;
   employeeRole?: string;
+  permissionContext?: {
+    bypassAll: boolean;
+    useRoleFallback: boolean;
+    effective: PermissionMatrix;
+  } | null;
   children: React.ReactNode;
 }
 
@@ -127,6 +133,7 @@ export function EmployeeShell({
   employeeName,
   employeeEmail,
   employeeRole = "EMPLOYEE",
+  permissionContext = null,
   children,
 }: EmployeeShellProps) {
   const pathname = usePathname();
@@ -362,6 +369,7 @@ export function EmployeeShell({
             employeeName={employeeName}
             employeeEmail={employeeEmail}
             employeeRole={employeeRole}
+            permissionContext={permissionContext}
             isCollapsed={isDesktopCollapsed}
             isPinned={isPinned}
             onToggleCollapse={handleToggleCollapse}

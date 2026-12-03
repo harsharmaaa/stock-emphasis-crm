@@ -1,4 +1,5 @@
 import { requireEmployeeSession } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import {
   getEmployeeLeadsAction,
   getEmployeeLeadFilterOptionsAction,
@@ -24,7 +25,8 @@ interface EmployeeLeadsPageProps {
 export default async function EmployeeLeadsPage({
   searchParams,
 }: EmployeeLeadsPageProps) {
-  await requireEmployeeSession();
+  const employee = await requireEmployeeSession();
+  const permissionContext = await getUserPermissionContext(employee.id, employee.role);
 
   const resolvedParams = await searchParams;
   const rawStatus = resolvedParams.status || "ALL";
@@ -55,6 +57,7 @@ export default async function EmployeeLeadsPage({
       initialSearch={search}
       initialStatusCounts={statusCounts}
       initialFilterOptions={initialFilterOptions}
+      permissionContext={permissionContext}
     />
   );
 }

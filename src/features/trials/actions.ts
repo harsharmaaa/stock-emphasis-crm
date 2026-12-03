@@ -5,6 +5,7 @@ import {
   requireAdminSession,
   handleActionError,
 } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { prisma } from "@/src/lib/prisma";
 import { logActivity } from "@/src/lib/activity-logger";
 import { Prisma } from "@prisma/client";
@@ -151,6 +152,10 @@ export async function createFreeTrialsAction(
 ): Promise<{ success: boolean; count?: number; error?: string }> {
   try {
     const sessionUser = await requireEmployeeSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.trial.enabled) {
+      return { success: false, error: "Forbidden: Trial permission is disabled for your profile." };
+    }
 
     if (!input.leadId || !input.leadId.trim()) {
       return { success: false, error: "Lead ID is required." };

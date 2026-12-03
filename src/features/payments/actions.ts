@@ -5,6 +5,7 @@ import {
   requireComplianceOrAdminSession,
   handleActionError,
 } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { prisma } from "@/src/lib/prisma";
 import { logActivity } from "@/src/lib/activity-logger";
 import { Prisma } from "@prisma/client";
@@ -265,6 +266,14 @@ export async function createPaymentAction(
 ): Promise<{ success: boolean; paymentId?: string; error?: string }> {
   try {
     const sessionUser = await requireEmployeeSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.useRoleFallback &&
+      (!permCtx.effective.payment.enabled || !permCtx.effective.payment.add)
+    ) {
+      return { success: false, error: "Forbidden: Add Payment permission is disabled for your profile." };
+    }
 
     if (!input.leadId || !input.leadId.trim()) {
       return { success: false, error: "Lead ID is required." };
@@ -329,6 +338,19 @@ export async function createPaymentAction(
 
     if (!lead) {
       return { success: false, error: "Target lead not found." };
+    }
+
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.useRoleFallback &&
+      lead.allotToId &&
+      lead.allotToId !== sessionUser.id &&
+      !permCtx.effective.payment.addAnotherClientsPayment
+    ) {
+      return {
+        success: false,
+        error: "Forbidden: You do not have permission to add payments for another employee's client.",
+      };
     }
 
     // Compile items summary for the description
@@ -568,6 +590,10 @@ export async function approvePaymentAction({
 }): Promise<{ success: boolean; invoiceSerial?: string; error?: string }> {
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.payment.approve) {
+      return { success: false, error: "Forbidden: Payment approval permission is disabled for your profile." };
+    }
 
     if (!paymentId) {
       return { success: false, error: "Payment ID is required." };
@@ -732,6 +758,10 @@ export async function denyPaymentAction({
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.payment.approve) {
+      return { success: false, error: "Forbidden: Payment approval permission is disabled for your profile." };
+    }
 
     if (!paymentId) {
       return { success: false, error: "Payment ID is required." };

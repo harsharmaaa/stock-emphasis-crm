@@ -7,6 +7,7 @@ import {
   requireManagerSession,
   handleActionError,
 } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { prisma } from "@/src/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { logActivity } from "@/src/lib/activity-logger";
@@ -336,6 +337,10 @@ export async function approveInvoiceAction({
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.invoice.approve) {
+      return { success: false, error: "Forbidden: Invoice approval permission is disabled for your profile." };
+    }
 
     if (!invoiceId) {
       return { success: false, error: "Invoice ID is required." };
@@ -396,6 +401,10 @@ export async function rejectInvoiceAction({
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.invoice.approve) {
+      return { success: false, error: "Forbidden: Invoice approval permission is disabled for your profile." };
+    }
 
     if (!invoiceId) {
       return { success: false, error: "Invoice ID is required." };
@@ -507,6 +516,14 @@ export async function updateInvoiceAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.useRoleFallback &&
+      (!permCtx.effective.invoice.enabled || !permCtx.effective.invoice.update)
+    ) {
+      return { success: false, error: "Forbidden: Invoice update permission is disabled for your profile." };
+    }
 
     if (!input.invoiceId) {
       return { success: false, error: "Invoice ID is required." };
@@ -784,6 +801,18 @@ export async function logInvoicePrintAction({
       return { success: false, error: "Unauthorized." };
     }
 
+    const permCtx = await getUserPermissionContext(
+      sessionUser.id,
+      sessionUser.role as "ADMIN" | "MANAGER" | "EMPLOYEE"
+    );
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.useRoleFallback &&
+      (!permCtx.effective.invoice.enabled || !permCtx.effective.invoice.download)
+    ) {
+      return { success: false, error: "Forbidden: Invoice download/print permission is disabled for your profile." };
+    }
+
     await logActivity({
       action: "INVOICE_PRINTED",
       details: `[Invoice: ${serialNo}] Tax Invoice was viewed, printed, or downloaded as PDF by ${sessionUser.name} (${sessionUser.role}).`,
@@ -825,7 +854,11 @@ export async function getLeadInvoicesAction(
   leadId: string
 ): Promise<{ success: boolean; invoices?: LeadInvoiceItem[]; error?: string }> {
   try {
-    await requireEmployeeSession({ redirect: false });
+    const sessionUser = await requireEmployeeSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.invoice.enabled) {
+      return { success: false, error: "Forbidden: Invoice permission is disabled for your profile." };
+    }
 
     if (!leadId || !leadId.trim()) {
       return { success: false, error: "Lead ID is required." };

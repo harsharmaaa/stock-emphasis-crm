@@ -642,24 +642,24 @@ export function AdminShell({
                         </div>
                       </Link>
 
-                      {/* Permissions (Placeholder - Non-functional) */}
-                      <div
-                        className="flex items-start gap-3 p-2.5 rounded-xl text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group cursor-not-allowed"
-                        title="Permission rules managed per role and Fetch Limits."
+                      {/* Permissions */}
+                      <Link
+                        href="/admin/settings/permissions"
+                        onClick={() => setIsSettingsMenuOpen(false)}
+                        className="flex items-start gap-3 p-2.5 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#4F6DF5]/10 dark:hover:bg-[#4F6DF5]/15 transition-colors group cursor-pointer"
                       >
-                        <div className="size-10 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/50 flex items-center justify-center text-slate-400 dark:text-slate-500 shrink-0">
+                        <div className="size-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-center text-[#4F6DF5] dark:text-[#60A5FA] group-hover:scale-105 transition-transform shrink-0">
                           <ShieldCheck className="size-5" />
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Permissions</span>
-                            <span className="text-[9px] px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">Fixed</span>
+                          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
+                            Permissions
                           </div>
-                          <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                             User permission allotment..
                           </p>
                         </div>
-                      </div>
+                      </Link>
 
                       {/* More Button */}
                       <div className="p-2.5 flex items-center">

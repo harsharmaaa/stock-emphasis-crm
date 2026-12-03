@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
 import { BrandLogo } from "@/src/components/shared/brand-logo";
+import type { PermissionMatrix } from "@/src/features/permissions/types";
 
 interface EmployeeNavProps {
   isOpen: boolean;
@@ -27,6 +28,11 @@ interface EmployeeNavProps {
   employeeName: string;
   employeeEmail: string;
   employeeRole?: string;
+  permissionContext?: {
+    bypassAll: boolean;
+    useRoleFallback: boolean;
+    effective: PermissionMatrix;
+  } | null;
   isCollapsed?: boolean;
   isPinned?: boolean;
   onToggleCollapse?: () => void;
@@ -130,6 +136,7 @@ export function EmployeeNav({
   employeeName,
   employeeEmail,
   employeeRole = "EMPLOYEE",
+  permissionContext = null,
   isCollapsed = false,
   isPinned = false,
   onToggleCollapse,
@@ -143,6 +150,34 @@ export function EmployeeNav({
     communication: false,
   });
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
+
+  const isItemVisible = (item: NavItem): boolean => {
+    if (!permissionContext || permissionContext.bypassAll || permissionContext.useRoleFallback) {
+      return true;
+    }
+    const eff = permissionContext.effective;
+    switch (item.href) {
+      case "/employee/leads":
+        return eff.leads.enabled;
+      case "/employee/trials":
+        return eff.trial.enabled;
+      case "/employee/payments":
+        return eff.payment.enabled;
+      case "/employee/invoices":
+        return eff.invoice.enabled;
+      case "/employee/sms":
+        return eff.sms.enabled;
+      case "/employee/calling":
+        return eff.callingReport.enabled;
+      default:
+        return true;
+    }
+  };
+
+  const visibleGroups = NAVIGATION_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(isItemVisible),
+  })).filter((group) => group.items.length > 0);
 
   // Auto-expand group if any of its active children match current pathname
   useEffect(() => {
@@ -240,7 +275,7 @@ export function EmployeeNav({
 
         {/* Primary Navigation Groups */}
         <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5 scrollbar-thin">
-          {NAVIGATION_GROUPS.map((group) => {
+          {visibleGroups.map((group) => {
             const isGroupCollapsed = collapsedGroups[group.id] && !collapsed;
 
             return (

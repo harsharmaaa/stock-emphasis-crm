@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
 import { BrandLogo } from "@/src/components/shared/brand-logo";
+import type { PermissionMatrix } from "@/src/features/permissions/types";
 
 interface ManagerNavProps {
   isOpen: boolean;
@@ -35,6 +36,11 @@ interface ManagerNavProps {
   managerName: string;
   managerEmail: string;
   managerRole?: string;
+  permissionContext?: {
+    bypassAll: boolean;
+    useRoleFallback: boolean;
+    effective: PermissionMatrix;
+  } | null;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   onMouseEnter?: () => void;
@@ -196,6 +202,7 @@ export function ManagerNav({
   managerName,
   managerEmail,
   managerRole = "MANAGER",
+  permissionContext = null,
   isCollapsed = false,
   onToggleCollapse,
   onMouseEnter,
@@ -209,6 +216,40 @@ export function ManagerNav({
     reports: false,
   });
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
+
+  const isItemVisible = (item: NavItem): boolean => {
+    if (!permissionContext || permissionContext.bypassAll || permissionContext.useRoleFallback) {
+      return true;
+    }
+    const eff = permissionContext.effective;
+    switch (item.href) {
+      case "/manager/history/trials":
+        return eff.trial.enabled;
+      case "/manager/history/payments":
+        return eff.payment.enabled;
+      case "/manager/history/invoices":
+        return eff.invoice.enabled;
+      case "/manager/calling/reports":
+        return eff.callingReport.enabled;
+      case "/manager/calling/monitor":
+        return eff.callingReport.enabled && eff.callingReport.callMonitor;
+      case "/manager/calling/logs":
+        return eff.callingReport.enabled && eff.callingReport.callingLogs;
+      case "/manager/calling/settings":
+        return eff.callingReport.enabled && eff.callingReport.serverSettings;
+      case "/manager/reports/tips":
+        return eff.report.enabled && eff.report.tips;
+      case "/manager/reports/invoices":
+        return eff.report.enabled && eff.report.invoice;
+      default:
+        return true;
+    }
+  };
+
+  const visibleGroups = NAVIGATION_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(isItemVisible),
+  })).filter((group) => group.items.length > 0);
 
   // Auto-expand group if any of its active children match current pathname
   useEffect(() => {
@@ -306,7 +347,7 @@ export function ManagerNav({
 
         {/* Primary Navigation Groups */}
         <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5 scrollbar-thin">
-          {NAVIGATION_GROUPS.map((group) => {
+          {visibleGroups.map((group) => {
             const isGroupCollapsed = collapsedGroups[group.id] && !collapsed;
 
             return (

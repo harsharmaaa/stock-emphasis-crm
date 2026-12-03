@@ -1,4 +1,5 @@
 import { requireManagerSession } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { ManagerShell } from "@/src/components/layout/manager-shell";
 
 export const instant = false;
@@ -14,12 +15,14 @@ export default async function ManagerLayout({
   children: React.ReactNode;
 }) {
   const manager = await requireManagerSession();
+  const permissionContext = await getUserPermissionContext(manager.id, manager.role);
 
   return (
     <ManagerShell
       managerName={manager.name}
       managerEmail={manager.email}
       managerRole={manager.role}
+      permissionContext={permissionContext}
     >
       {children}
     </ManagerShell>

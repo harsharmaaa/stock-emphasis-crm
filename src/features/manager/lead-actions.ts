@@ -1,6 +1,11 @@
 "use server";
 
 import { requireManagerSession, handleActionError } from "@/src/lib/auth-guard";
+import {
+  getUserPermissionContext,
+  buildCustomLeadScopeWhere,
+} from "@/src/features/permissions/server";
+import { maskMobileNumber } from "@/src/features/permissions/utils";
 import { prisma } from "@/src/lib/prisma";
 import {
   normalizePhoneNumber,
@@ -211,6 +216,12 @@ export async function getManagerLeadsAction(
   try {
     // 1. Authentication & Role Check
     const manager = await requireManagerSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(manager.id, manager.role);
+    const customScope = await buildCustomLeadScopeWhere(manager.id, permCtx);
+    const shouldHideMobile =
+      !permCtx.bypassAll &&
+      !permCtx.useRoleFallback &&
+      permCtx.effective.leads.sections.hideMobile;
 
     // Parse status, search and pagination parameters
     const isOptionsObj = typeof statusOrOptions === "object" && statusOrOptions !== null;
@@ -258,7 +269,9 @@ export async function getManagerLeadsAction(
 
     let managerLeadsFilter: Prisma.LeadWhereInput;
 
-    if (manager.role === "ADMIN" || managerUser?.role === "ADMIN") {
+    if (customScope !== null) {
+      managerLeadsFilter = customScope;
+    } else if (manager.role === "ADMIN" || managerUser?.role === "ADMIN") {
       // Administrators have full management oversight across all assigned leads
       managerLeadsFilter = { allotToId: { not: null } };
     } else {
@@ -627,12 +640,14 @@ export async function getManagerLeadsAction(
       return {
         id: l.id,
         name: l.name,
-        mobile: l.mobile,
+        mobile: shouldHideMobile ? maskMobileNumber(l.mobile) : l.mobile,
         email: l.email,
         state: l.state,
         city: l.city,
         district: l.district,
-        alternateMobile: l.alternateMobile,
+        alternateMobile: shouldHideMobile
+          ? maskMobileNumber(l.alternateMobile)
+          : l.alternateMobile,
         dob: l.dob ? l.dob.toISOString() : null,
         aadhar: l.aadhar,
         fatherName: l.fatherName,
@@ -1255,6 +1270,14 @@ export async function createManagerLeadAction(
 ): Promise<{ success: boolean; leadId?: string; error?: string }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(manager.id, manager.role);
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.useRoleFallback &&
+      (!permCtx.effective.leads.enabled || !permCtx.effective.leads.sections.addLead)
+    ) {
+      return { success: false, error: "Forbidden: Add Lead permission is disabled for your profile." };
+    }
 
     const name = input.name?.trim();
     if (!name || name.length < 2) {
@@ -1730,6 +1753,14 @@ export async function disposeManagerLeadAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(manager.id, manager.role);
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.useRoleFallback &&
+      !permCtx.effective.leadUpdate.enabled
+    ) {
+      return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
+    }
     const { leadId, reason } = input;
     if (!leadId) {
       return { success: false, error: "Lead ID is required." };
@@ -2091,6 +2122,8 @@ export async function getManagerFetchSourcesAction(): Promise<{
         id: true,
         employeeProfileId: true,
         role: true,
+        leadFetchSources: true,
+        leadFetchPermissions: { select: { leadSource: true } },
       },
     });
 
@@ -2098,7 +2131,7 @@ export async function getManagerFetchSourcesAction(): Promise<{
       return { success: true, sources: [] };
     }
 
-    // 1. Query ONLY rules assigned directly to this manager or their profile
+    // 1. Query rules assigned directly to this manager or their profile
     const permittedRules = await prisma.fetchLimitRule.findMany({
       where: {
         OR: [
@@ -2115,7 +2148,18 @@ export async function getManagerFetchSourcesAction(): Promise<{
       orderBy: { createdAt: "desc" },
     });
 
-    if (permittedRules.length === 0) {
+    const allottedSources = Array.from(
+      new Set(
+        [
+          ...(managerUser.leadFetchSources || []),
+          ...(managerUser.leadFetchPermissions?.map((p) => p.leadSource) || []),
+        ]
+          .map((s) => s.trim())
+          .filter(Boolean)
+      )
+    );
+
+    if (permittedRules.length === 0 && allottedSources.length === 0) {
       return { success: true, sources: [] };
     }
 
@@ -2135,9 +2179,19 @@ export async function getManagerFetchSourcesAction(): Promise<{
     }
 
     const distinctRules = Array.from(sourceRuleMap.values());
+    const coveredSourcesLower = new Set(
+      distinctRules.map((r) => r.leadSource.trim().toLowerCase())
+    );
+    const fallbackSources = allottedSources.filter(
+      (s) => !coveredSourcesLower.has(s.toLowerCase())
+    );
+
+    const DEFAULT_FALLBACK_AVAILABLE_LIMIT = 25;
+    const DEFAULT_FALLBACK_BATCH_SIZE = 10;
+    const DEFAULT_FALLBACK_FETCH_COUNT = 100;
 
     // 3. For each permitted source, calculate availability, limits, and status
-    const sourceItems: ManagerFetchSourceItem[] = await Promise.all(
+    const ruleSourceItems: ManagerFetchSourceItem[] = await Promise.all(
       distinctRules.map(async (rule) => {
         const source = rule.leadSource;
         const availableLimit = rule.availableLimit;
@@ -2173,10 +2227,6 @@ export async function getManagerFetchSourcesAction(): Promise<{
           },
         });
 
-        // Determine status:
-        // - If availableLeadsCount > rule.availableLimit: "LEADS_AVAILABLE" (Blue badge: "Leads Available") and block fetching.
-        // - If availableLeadsCount <= rule.availableLimit: allow fetching ("CAN_FETCH", Green button: "Fetch") provided poolAvailableCount > 0 and remainingFetches > 0.
-        // - Otherwise (pool has 0 leads or remaining fetches is 0): "NO_LEADS" (Orange badge: "No Leads").
         let status: "LEADS_AVAILABLE" | "CAN_FETCH" | "NO_LEADS";
         if (availableLeadsCount > availableLimit) {
           status = "LEADS_AVAILABLE";
@@ -2200,7 +2250,48 @@ export async function getManagerFetchSourcesAction(): Promise<{
       })
     );
 
-    return { success: true, sources: sourceItems };
+    const fallbackSourceItems: ManagerFetchSourceItem[] = await Promise.all(
+      fallbackSources.map(async (source) => {
+        const availableLeadsCount = await prisma.lead.count({
+          where: {
+            allotToId: manager.id,
+            leadSource: source,
+            status: { in: ["UNREAD", "UNFOLLOWED"] },
+          },
+        });
+
+        const poolAvailableCount = await prisma.lead.count({
+          where: {
+            leadSource: source,
+            allotToId: null,
+            teamId: null,
+          },
+        });
+
+        let status: "LEADS_AVAILABLE" | "CAN_FETCH" | "NO_LEADS";
+        if (availableLeadsCount > DEFAULT_FALLBACK_AVAILABLE_LIMIT) {
+          status = "LEADS_AVAILABLE";
+        } else if (poolAvailableCount <= 0) {
+          status = "NO_LEADS";
+        } else {
+          status = "CAN_FETCH";
+        }
+
+        return {
+          source,
+          availableLeadsCount,
+          remainingLimit: DEFAULT_FALLBACK_FETCH_COUNT,
+          totalLimit: DEFAULT_FALLBACK_FETCH_COUNT,
+          formattedRemaining: `${DEFAULT_FALLBACK_FETCH_COUNT}/${DEFAULT_FALLBACK_FETCH_COUNT}`,
+          poolAvailableCount,
+          status,
+          batchSize: DEFAULT_FALLBACK_BATCH_SIZE,
+          availableLimit: DEFAULT_FALLBACK_AVAILABLE_LIMIT,
+        };
+      })
+    );
+
+    return { success: true, sources: [...ruleSourceItems, ...fallbackSourceItems] };
   } catch (err) {
     return handleActionError(err, "Failed to load manager fetch sources.");
   }
@@ -2220,6 +2311,14 @@ export async function managerFetchSourceLeadsAction(
 }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(manager.id, manager.role);
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.useRoleFallback &&
+      (!permCtx.effective.leadUpdate.enabled || !permCtx.effective.leadUpdate.leadFetch)
+    ) {
+      return { success: false, error: "Forbidden: Lead Fetch permission is disabled for your profile." };
+    }
     const requestedSource = source?.trim();
     if (!requestedSource) {
       return { success: false, error: "Please specify a lead source to fetch." };
@@ -2234,6 +2333,8 @@ export async function managerFetchSourceLeadsAction(
         employeeProfileId: true,
         employeeProfile: { select: { name: true } },
         ledTeams: { select: { id: true } },
+        leadFetchSources: true,
+        leadFetchPermissions: { select: { leadSource: true } },
       },
     });
 
@@ -2258,7 +2359,21 @@ export async function managerFetchSourceLeadsAction(
       orderBy: { createdAt: "desc" },
     });
 
-    if (matchingRules.length === 0) {
+    const allottedSources = Array.from(
+      new Set(
+        [
+          ...(managerUser.leadFetchSources || []),
+          ...(managerUser.leadFetchPermissions?.map((p) => p.leadSource) || []),
+        ]
+          .map((s) => s.trim())
+          .filter(Boolean)
+      )
+    );
+    const hasAllottedSource = allottedSources.some(
+      (s) => s.toLowerCase() === requestedSource.toLowerCase()
+    );
+
+    if (matchingRules.length === 0 && !hasAllottedSource) {
       return {
         success: false,
         error: `You are not permitted to fetch leads for source "${requestedSource}". Please contact your Administrator.`,
@@ -2268,11 +2383,11 @@ export async function managerFetchSourceLeadsAction(
     const directRule = matchingRules.find((r) =>
       r.assignedUsers.some((u) => u.id === manager.id)
     );
-    const winningRule = directRule || matchingRules[0];
+    const winningRule = directRule || matchingRules[0] || null;
 
-    const availableLimit = winningRule.availableLimit;
-    const fetchLimit = winningRule.fetchLimit;
-    const fetchCount = winningRule.fetchCount;
+    const availableLimit = winningRule ? winningRule.availableLimit : 25;
+    const fetchLimit = winningRule ? winningRule.fetchLimit : 10;
+    const fetchCount = winningRule ? winningRule.fetchCount : null;
 
     // 2. Check unattended leads threshold
     const availableLeadsCount = await prisma.lead.count({
@@ -2290,18 +2405,21 @@ export async function managerFetchSourceLeadsAction(
       };
     }
 
-    // 3. Check remaining quota
-    const existingUsage = await prisma.employeeFetchUsage.findUnique({
-      where: {
-        userId_ruleId: { userId: manager.id, ruleId: winningRule.id },
-      },
-    });
-    const usedFetches = existingUsage?.successfulFetches || 0;
-    if (usedFetches >= fetchCount) {
-      return {
-        success: false,
-        error: `Fetch quota reached: You have completed all ${fetchCount} allowed fetch requests for "${requestedSource}".`,
-      };
+    // 3. Check remaining quota (only when a FetchLimitRule applies)
+    let usedFetches = 0;
+    if (winningRule && fetchCount !== null) {
+      const existingUsage = await prisma.employeeFetchUsage.findUnique({
+        where: {
+          userId_ruleId: { userId: manager.id, ruleId: winningRule.id },
+        },
+      });
+      usedFetches = existingUsage?.successfulFetches || 0;
+      if (usedFetches >= fetchCount) {
+        return {
+          success: false,
+          error: `Fetch quota reached: You have completed all ${fetchCount} allowed fetch requests for "${requestedSource}".`,
+        };
+      }
     }
 
     const assignedTeamId = managerUser.teamId || managerUser.ledTeams[0]?.id || null;
@@ -2344,33 +2462,37 @@ export async function managerFetchSourceLeadsAction(
         return { allocatedCount: 0 };
       }
 
-      // Update or create usage
-      const usage = await tx.employeeFetchUsage.upsert({
-        where: {
-          userId_ruleId: { userId: manager.id, ruleId: winningRule.id },
-        },
-        create: {
-          userId: manager.id,
-          ruleId: winningRule.id,
-          leadSource: requestedSource,
-          successfulFetches: 1,
-          lastFetchedAt: new Date(),
-        },
-        update: {
-          successfulFetches: { increment: 1 },
-          lastFetchedAt: new Date(),
-        },
-      });
+      // Update or create usage when a FetchLimitRule applies
+      let requestNumber = usedFetches + 1;
+      if (winningRule) {
+        const usage = await tx.employeeFetchUsage.upsert({
+          where: {
+            userId_ruleId: { userId: manager.id, ruleId: winningRule.id },
+          },
+          create: {
+            userId: manager.id,
+            ruleId: winningRule.id,
+            leadSource: requestedSource,
+            successfulFetches: 1,
+            lastFetchedAt: new Date(),
+          },
+          update: {
+            successfulFetches: { increment: 1 },
+            lastFetchedAt: new Date(),
+          },
+        });
+        requestNumber = usage.successfulFetches;
+      }
 
       // Audit log
       await tx.leadFetchLog.create({
         data: {
           userId: manager.id,
-          ruleId: winningRule.id,
+          ruleId: winningRule ? winningRule.id : null,
           leadSource: requestedSource,
           appliedProfile: managerUser.employeeProfile?.name || "Manager",
           leadsCount: updateResult.count,
-          requestNumber: usage.successfulFetches,
+          requestNumber,
           leadIds: candidateIds.slice(0, updateResult.count),
         },
       });

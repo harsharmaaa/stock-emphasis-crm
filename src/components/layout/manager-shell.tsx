@@ -6,6 +6,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { ManagerNav } from "./manager-nav";
 import { WelcomeToast } from "@/src/components/shared/welcome-toast";
+import type { PermissionMatrix } from "@/src/features/permissions/types";
 import {
   Menu,
   Briefcase,
@@ -36,6 +37,11 @@ interface ManagerShellProps {
   managerName: string;
   managerEmail: string;
   managerRole?: string;
+  permissionContext?: {
+    bypassAll: boolean;
+    useRoleFallback: boolean;
+    effective: PermissionMatrix;
+  } | null;
   children: React.ReactNode;
 }
 
@@ -70,6 +76,7 @@ export function ManagerShell({
   managerName,
   managerEmail,
   managerRole = "MANAGER",
+  permissionContext = null,
   children,
 }: ManagerShellProps) {
   const router = useRouter();
@@ -286,6 +293,7 @@ export function ManagerShell({
           managerName={managerName}
           managerEmail={managerEmail}
           managerRole={managerRole}
+          permissionContext={permissionContext}
           isCollapsed={isDesktopCollapsed}
           onToggleCollapse={() => {
             setIsPinned((prev) => !prev);

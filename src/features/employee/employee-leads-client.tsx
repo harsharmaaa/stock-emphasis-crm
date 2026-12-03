@@ -70,6 +70,8 @@ import { ConfirmDialog } from "@/src/components/ui/ConfirmDialog";
 import { EmptyState } from "@/src/components/ui/EmptyState";
 import { useToast } from "@/src/components/ui/Toast";
 import { cn } from "@/src/lib/utils";
+import type { PermissionMatrix } from "@/src/features/permissions/types";
+import { isLeadStatusTabAllowed } from "@/src/features/permissions/utils";
 
 export interface EmployeeLeadFiltersState {
   lastUpdateDateType?: string;
@@ -111,6 +113,11 @@ interface EmployeeLeadsClientProps {
   initialSearch?: string;
   initialStatusCounts?: EmployeeStatusCounts;
   initialFilterOptions?: EmployeeFilterDropdownOptions;
+  permissionContext?: {
+    bypassAll: boolean;
+    useRoleFallback: boolean;
+    effective: PermissionMatrix;
+  } | null;
 }
 
 const STATUS_TABS = [
@@ -177,7 +184,26 @@ export function EmployeeLeadsClient({
   initialSearch = "",
   initialStatusCounts,
   initialFilterOptions,
+  permissionContext = null,
 }: EmployeeLeadsClientProps) {
+  const enforcePerm = Boolean(
+    permissionContext &&
+      !permissionContext.bypassAll &&
+      !permissionContext.useRoleFallback
+  );
+  const effPerm = permissionContext?.effective;
+  const canAddLead = !enforcePerm || Boolean(effPerm?.leads.sections.addLead);
+  const canFetchLeads =
+    !enforcePerm ||
+    Boolean(effPerm?.leadUpdate.enabled && effPerm?.leadUpdate.leadFetch);
+  const canUpdateLead = !enforcePerm || Boolean(effPerm?.leadUpdate.enabled);
+  const canShowTimeline =
+    !enforcePerm || !effPerm?.leads.sections.hideTimeline;
+  const canTrial = !enforcePerm || Boolean(effPerm?.trial.enabled);
+  const canPayment = !enforcePerm || Boolean(effPerm?.payment.enabled);
+  const canAddPayment =
+    !enforcePerm || Boolean(effPerm?.payment.enabled && effPerm?.payment.add);
+  const canInvoice = !enforcePerm || Boolean(effPerm?.invoice.enabled);
   const router = useRouter();
   const searchParams = useSearchParams();
   const { success: toastSuccess, error: toastError } = useToast();
@@ -648,7 +674,9 @@ export function EmployeeLeadsClient({
   // Status tabs items definition for universal Tabs component
   const statusTabItems = useMemo(
     () =>
-      STATUS_TABS.map((tab) => {
+      STATUS_TABS.filter(
+        (tab) => !enforcePerm || !effPerm || isLeadStatusTabAllowed(tab.value, effPerm)
+      ).map((tab) => {
         const isActive = activeStatus === tab.value;
         const count = statusCounts[tab.value as keyof typeof statusCounts] ?? 0;
         return {
@@ -670,7 +698,7 @@ export function EmployeeLeadsClient({
           ),
         };
       }),
-    [activeStatus, statusCounts]
+    [activeStatus, statusCounts, enforcePerm, effPerm]
   );
 
   return (
@@ -679,13 +707,15 @@ export function EmployeeLeadsClient({
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Left: + Add Button + Quick Status Filter Pills with live counts */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none flex-wrap sm:flex-nowrap">
-          <Link
-            href="/employee/leads/add"
-            className="btn btn-primary text-xs px-3.5 py-1.5 h-8 rounded-xl font-bold inline-flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all shrink-0 cursor-pointer"
-          >
-            <Plus className="size-3.5 stroke-[3]" />
-            <span>Add</span>
-          </Link>
+          {canAddLead && (
+            <Link
+              href="/employee/leads/add"
+              className="btn btn-primary text-xs px-3.5 py-1.5 h-8 rounded-xl font-bold inline-flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all shrink-0 cursor-pointer"
+            >
+              <Plus className="size-3.5 stroke-[3]" />
+              <span>Add</span>
+            </Link>
+          )}
 
           <Tabs
             mode="filter"
@@ -709,16 +739,18 @@ export function EmployeeLeadsClient({
             <span>Filters</span>
           </Button>
 
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setIsFetchModalOpen(true)}
-            className="rounded-xl font-bold text-xs bg-[#4F6DF5] hover:bg-[#3b5bd9]"
-            title="Open Select Source to claim leads"
-          >
-            <Download className="size-3.5" />
-            <span>Fetch</span>
-          </Button>
+          {canFetchLeads && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setIsFetchModalOpen(true)}
+              className="rounded-xl font-bold text-xs bg-[#4F6DF5] hover:bg-[#3b5bd9]"
+              title="Open Select Source to claim leads"
+            >
+              <Download className="size-3.5" />
+              <span>Fetch</span>
+            </Button>
+          )}
 
           <button
             type="button"
@@ -1253,65 +1285,73 @@ export function EmployeeLeadsClient({
                         <div className="absolute left-0 top-full pt-1.5 hidden group-hover/actions:block z-50">
                           <div className="min-w-[170px] w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1">
                             {/* Trial Row */}
-                            <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
-                              <span className="font-semibold text-slate-900 dark:text-slate-100">Trial</span>
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setAddTrialModalLead(lead)}
-                                  title="Add Free Trial"
-                                  className="p-1 rounded-md hover:bg-blue-500/15 text-[#4F6DF5] dark:text-[#60A5FA] transition-colors cursor-pointer"
-                                >
-                                  <Plus className="size-3.5 stroke-[2.5]" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setViewTrialModalLead(lead)}
-                                  title="View Previous Trials"
-                                  className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                                >
-                                  <Eye className="size-3.5" />
-                                </button>
+                            {canTrial && (
+                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">Trial</span>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setAddTrialModalLead(lead)}
+                                    title="Add Free Trial"
+                                    className="p-1 rounded-md hover:bg-blue-500/15 text-[#4F6DF5] dark:text-[#60A5FA] transition-colors cursor-pointer"
+                                  >
+                                    <Plus className="size-3.5 stroke-[2.5]" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewTrialModalLead(lead)}
+                                    title="View Previous Trials"
+                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                  >
+                                    <Eye className="size-3.5" />
+                                  </button>
+                                </div>
                               </div>
-                            </div>
+                            )}
 
                             {/* Payment Row */}
-                            <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
-                              <span className="font-semibold text-slate-900 dark:text-slate-100">Payment</span>
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setAddPaymentModalLead(lead)}
-                                  title="Add Payment"
-                                  className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
-                                >
-                                  <Plus className="size-3.5 stroke-[2.5]" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setViewPaymentModalLead(lead)}
-                                  title="View Previous Payments"
-                                  className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                                >
-                                  <Eye className="size-3.5" />
-                                </button>
+                            {canPayment && (
+                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">Payment</span>
+                                <div className="flex items-center gap-1">
+                                  {canAddPayment && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setAddPaymentModalLead(lead)}
+                                      title="Add Payment"
+                                      className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                    >
+                                      <Plus className="size-3.5 stroke-[2.5]" />
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewPaymentModalLead(lead)}
+                                    title="View Previous Payments"
+                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                  >
+                                    <Eye className="size-3.5" />
+                                  </button>
+                                </div>
                               </div>
-                            </div>
+                            )}
 
                             {/* Invoice Row */}
-                            <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
-                              <span className="font-semibold text-slate-900 dark:text-slate-100">Invoice</span>
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setViewInvoiceModalLead(lead)}
-                                  title="View Invoices"
-                                  className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                                >
-                                  <Eye className="size-3.5" />
-                                </button>
+                            {canInvoice && (
+                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">Invoice</span>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewInvoiceModalLead(lead)}
+                                    title="View Invoices"
+                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                  >
+                                    <Eye className="size-3.5" />
+                                  </button>
+                                </div>
                               </div>
-                            </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1347,7 +1387,7 @@ export function EmployeeLeadsClient({
                       </button>
 
                       {/* 4. Dispose or Restore Lead */}
-                      {lead.status === "DISPOSED" ? (
+                      {canUpdateLead && (lead.status === "DISPOSED" ? (
                         <button
                           type="button"
                           disabled={isRestoringId === lead.id}
@@ -1374,7 +1414,7 @@ export function EmployeeLeadsClient({
                         >
                           <CircleOff className="size-3.5" />
                         </button>
-                      )}
+                      ))}
 
                       {/* 5. Direct Call Link */}
                       <a
@@ -1397,14 +1437,16 @@ export function EmployeeLeadsClient({
                       </a>
 
                       {/* 7. Activity History / Timeline Modal */}
-                      <button
-                        type="button"
-                        onClick={() => setTimelineModalLead(lead)}
-                        title="View Activity History"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
-                      >
-                        <Clock className="size-3.5" />
-                      </button>
+                      {canShowTimeline && (
+                        <button
+                          type="button"
+                          onClick={() => setTimelineModalLead(lead)}
+                          title="View Activity History"
+                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        >
+                          <Clock className="size-3.5" />
+                        </button>
+                      )}
                     </div>
 
                     {/* Last Updated Timestamp */}

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { prisma } from "@/src/lib/prisma";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import type { Role } from "@prisma/client";
 
 export interface AuthenticatedAdminUser {
@@ -317,9 +318,20 @@ const getCachedComplianceOrAdminSession = cache(
 
     const deptName = dbUser.department?.name || "";
     const profName = dbUser.employeeProfile?.name || "";
-    const isCompliance =
+    const isComplianceName =
       deptName.toLowerCase().includes("compliance") ||
       profName.toLowerCase().includes("compliance");
+
+    let isCompliance = isComplianceName;
+    if (dbUser.role !== "ADMIN") {
+      const permCtx = await getUserPermissionContext(dbUser.id, dbUser.role);
+      if (!permCtx.useRoleFallback) {
+        isCompliance =
+          permCtx.effective.compliance.enabled ||
+          permCtx.effective.payment.approve ||
+          permCtx.effective.invoice.approve;
+      }
+    }
 
     if (dbUser.role !== "ADMIN" && !isCompliance) {
       return {
