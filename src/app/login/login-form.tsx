@@ -14,6 +14,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { BrandLogo } from "@/src/components/shared/brand-logo";
+import { WELCOME_TOAST_STORAGE_KEY } from "@/src/components/shared/welcome-toast";
 import { Button } from "@/src/components/ui/Button";
 
 export function LoginForm() {
@@ -97,6 +98,13 @@ export function LoginForm() {
         targetPath = "/manager";
       } else if (userRole === "EMPLOYEE") {
         targetPath = "/employee";
+      }
+
+      // Flag one-time welcome toast for the destination portal shell
+      try {
+        sessionStorage.setItem(WELCOME_TOAST_STORAGE_KEY, "1");
+      } catch {
+        // Ignore sessionStorage errors in restricted contexts
       }
 
       // Perform clean navigation to destination with authenticated session cookie

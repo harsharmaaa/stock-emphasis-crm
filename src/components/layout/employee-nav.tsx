@@ -6,12 +6,9 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Layers,
-  History,
   ScrollText,
   CreditCard,
   Receipt,
-  CheckSquare,
-  Boxes,
   MessageSquare,
   PhoneCall,
   X,
@@ -103,31 +100,6 @@ const NAVIGATION_GROUPS: NavGroup[] = [
     ],
   },
   {
-    id: "operations",
-    title: "Operations",
-    collapsible: true,
-    items: [
-      {
-        title: "Tasks & To-Dos",
-        href: "/employee/tasks",
-        icon: CheckSquare,
-        status: "active",
-      },
-      {
-        title: "My Activity Log",
-        href: "/employee/activity",
-        icon: History,
-        status: "active",
-      },
-      {
-        title: "Assigned Stocks",
-        href: "/employee/stocks",
-        icon: Boxes,
-        status: "active",
-      },
-    ],
-  },
-  {
     id: "communication",
     title: "Communication",
     collapsible: true,
@@ -168,7 +140,6 @@ export function EmployeeNav({
   const pathname = usePathname();
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({
     history: false,
-    operations: false,
     communication: false,
   });
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
@@ -222,13 +193,19 @@ export function EmployeeNav({
     <div className="flex h-full flex-col justify-between bg-white/80 dark:bg-[#080d19]/85 backdrop-blur-2xl border-r border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-slate-100 transition-colors duration-200">
       <div className="flex-1 flex flex-col min-h-0">
         {/* Brand Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200/80 dark:border-white/[0.08]">
+        <div
+          className={`flex items-center border-b border-slate-200/80 dark:border-white/[0.08] ${
+            collapsed ? "justify-center px-3 py-3.5" : "justify-between gap-2 px-4 py-3.5"
+          }`}
+        >
           <Link
             href="/employee"
-            className="flex items-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] rounded-xl min-w-0"
+            className={`flex items-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] rounded-xl min-w-0 ${
+              collapsed ? "justify-center" : "flex-1"
+            }`}
             onClick={onClose}
           >
-            <BrandLogo variant="sidebar" collapsed={collapsed} portalLabel="Staff Workspace" />
+            <BrandLogo variant="sidebar" collapsed={collapsed} />
           </Link>
 
           {/* Mobile close button */}

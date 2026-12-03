@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { ManagerNav } from "./manager-nav";
+import { WelcomeToast } from "@/src/components/shared/welcome-toast";
 import {
   Menu,
   Briefcase,
@@ -270,6 +271,7 @@ export function ManagerShell({
 
   return (
     <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-100 flex transition-colors duration-200 relative">
+      <WelcomeToast name={managerName} />
       {/* Sidebar Navigation */}
       <Suspense fallback={null}>
         <ManagerNav
