@@ -25,6 +25,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Briefcase,
+  MessageSquare,
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
 import { BrandLogo } from "@/src/components/shared/brand-logo";
@@ -194,6 +195,20 @@ const NAVIGATION_GROUPS: NavGroup[] = [
       },
     ],
   },
+  {
+    id: "communication",
+    title: "Communication",
+    collapsible: true,
+    items: [
+      {
+        title: "Team Chat",
+        href: "/manager/chat",
+        icon: MessageSquare,
+        exact: false,
+        status: "active",
+      },
+    ],
+  },
 ];
 
 export function ManagerNav({
@@ -214,6 +229,7 @@ export function ManagerNav({
     history: false,
     calling: false,
     reports: false,
+    communication: false,
   });
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
 
@@ -241,6 +257,8 @@ export function ManagerNav({
         return eff.report.enabled && eff.report.tips;
       case "/manager/reports/invoices":
         return eff.report.enabled && eff.report.invoice;
+      case "/manager/chat":
+        return eff.communication.enabled && eff.communication.chating;
       default:
         return true;
     }

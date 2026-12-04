@@ -271,3 +271,100 @@ export async function POST(request: Request, context: RouteContext) {
     { status: 201 }
   );
 }
+
+export async function DELETE(request: Request, context: RouteContext) {
+  const authResult = await requireActiveChatUser();
+  if (!authResult.ok) {
+    return NextResponse.json(
+      { error: authResult.error },
+      { status: authResult.status }
+    );
+  }
+
+  const { user } = authResult;
+  if (user.role !== "ADMIN") {
+    return NextResponse.json(
+      {
+        error:
+          "Forbidden: Only administrators can moderate Team Broadcast messages.",
+      },
+      { status: 403 }
+    );
+  }
+
+  const { threadId } = await context.params;
+  const thread = await prisma.chatThread.findUnique({
+    where: { id: threadId },
+    select: { id: true, type: true, createdAt: true },
+  });
+
+  if (!thread) {
+    return NextResponse.json({ error: "Thread not found." }, { status: 404 });
+  }
+
+  if (thread.type !== "BROADCAST") {
+    return NextResponse.json(
+      {
+        error:
+          "Forbidden: Moderation is restricted to the Team Broadcast channel.",
+      },
+      { status: 403 }
+    );
+  }
+
+  const { searchParams } = new URL(request.url);
+  const clearAll = searchParams.get("clearAll") === "true";
+  const messageId = searchParams.get("messageId")?.trim() ?? "";
+
+  if (clearAll) {
+    await prisma.$transaction(async (tx) => {
+      await tx.chatMessage.deleteMany({
+        where: { threadId: thread.id },
+      });
+      await tx.chatThread.update({
+        where: { id: thread.id },
+        data: { lastMessageAt: thread.createdAt },
+      });
+    });
+
+    return NextResponse.json({ cleared: true });
+  }
+
+  if (!messageId) {
+    return NextResponse.json(
+      { error: "Provide either messageId or clearAll=true." },
+      { status: 400 }
+    );
+  }
+
+  const existing = await prisma.chatMessage.findFirst({
+    where: { id: messageId, threadId: thread.id },
+    select: { id: true },
+  });
+
+  if (!existing) {
+    return NextResponse.json(
+      { error: "Broadcast message not found." },
+      { status: 404 }
+    );
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.chatMessage.delete({
+      where: { id: messageId },
+    });
+
+    const latest = await tx.chatMessage.findFirst({
+      where: { threadId: thread.id },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    });
+
+    await tx.chatThread.update({
+      where: { id: thread.id },
+      data: { lastMessageAt: latest?.createdAt ?? thread.createdAt },
+    });
+  });
+
+  return NextResponse.json({ deletedId: messageId });
+}

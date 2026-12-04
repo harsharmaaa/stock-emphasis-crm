@@ -34,9 +34,11 @@ import {
   ScrollText,
   CreditCard,
   FileText,
+  MessageSquare,
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
 import { BrandLogo } from "@/src/components/shared/brand-logo";
+import { usePermission } from "@/src/features/permissions/permission-context";
 import { getPendingTrialsCountAction } from "@/src/features/trials/actions";
 import { getPendingPaymentsCountAction } from "@/src/features/payments/actions";
 import { getPendingInvoicesCountAction } from "@/src/features/invoices/actions";
@@ -277,6 +279,20 @@ const NAVIGATION_GROUPS: NavGroup[] = [
       },
     ],
   },
+  {
+    id: "communication",
+    title: "Communication",
+    collapsible: true,
+    items: [
+      {
+        title: "Team Chat",
+        href: "/admin/chat",
+        icon: MessageSquare,
+        exact: false,
+        status: "active",
+      },
+    ],
+  },
 ];
 
 export function AdminNav({
@@ -293,12 +309,15 @@ export function AdminNav({
 }: AdminNavProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { can } = usePermission();
+  const canChat = can((p) => p.communication.enabled && p.communication.chating);
 
   // Collapsible section state for Leads, History and Operations groups
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({
     leads: false,
     history: false,
     operations: false,
+    communication: false,
   });
 
   const [pendingTrialCount, setPendingTrialCount] = useState<number>(0);
@@ -464,7 +483,9 @@ export function AdminNav({
                 {/* Group Items */}
                 {!isGroupCollapsed && (
                   <nav className="space-y-1">
-                    {group.items.map((item) => {
+                    {group.items
+                      .filter((item) => item.href !== "/admin/chat" || canChat)
+                      .map((item) => {
                       const IconComponent = item.icon;
 
                       if (item.children && item.children.length > 0) {

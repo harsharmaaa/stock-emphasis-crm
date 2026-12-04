@@ -21,7 +21,9 @@ import {
   MessageSquare,
   Lock,
   Circle,
+  Trash2,
 } from "lucide-react";
+import { ConfirmDialog } from "@/src/components/ui/ConfirmDialog";
 
 interface DirectoryUser {
   id: string;
@@ -130,7 +132,14 @@ function broadcastUnreadEvent(totalUnread: number) {
   }
 }
 
-export function TeamChatWorkspace() {
+export interface TeamChatWorkspaceProps {
+  currentUserId?: string;
+  currentUserName?: string;
+  currentUserRole?: string;
+  canBroadcast?: boolean;
+}
+
+export function TeamChatWorkspace(_props: TeamChatWorkspaceProps = {}) {
   const [directory, setDirectory] = useState<DirectoryResponse | null>(null);
   const [directoryLoading, setDirectoryLoading] = useState(true);
   const [directoryError, setDirectoryError] = useState<string | null>(null);
@@ -151,6 +160,13 @@ export function TeamChatWorkspace() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+
+  const [pendingModeration, setPendingModeration] = useState<
+    | { kind: "clearAll" }
+    | { kind: "single"; messageId: string }
+    | null
+  >(null);
+  const [moderating, setModerating] = useState(false);
 
   const [chimeEnabled, setChimeEnabled] = useState<boolean>(() => {
     if (typeof window === "undefined") return true;
@@ -496,8 +512,54 @@ export function TeamChatWorkspace() {
   }, [directory, selection]);
 
   const isBroadcastSelected = selection?.kind === "BROADCAST";
+  const isAdminUser =
+    (directory?.currentUser.role ?? _props.currentUserRole) === "ADMIN";
   const canComposeInActiveThread =
     !isBroadcastSelected || Boolean(directory?.broadcast.canPostBroadcast);
+
+  const handleConfirmModeration = async () => {
+    if (!pendingModeration || !selection || selection.kind !== "BROADCAST" || moderating) {
+      return;
+    }
+
+    setModerating(true);
+    setSendError(null);
+    try {
+      const query =
+        pendingModeration.kind === "clearAll"
+          ? "clearAll=true"
+          : `messageId=${encodeURIComponent(pendingModeration.messageId)}`;
+      const res = await fetch(
+        `/api/chat/threads/${encodeURIComponent(selection.threadId)}/messages?${query}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(err.error || "Failed to delete broadcast message.");
+      }
+
+      if (pendingModeration.kind === "clearAll") {
+        setMessages([]);
+        lastMsgTimestampRef.current = null;
+      } else {
+        const deletedId = pendingModeration.messageId;
+        setMessages((prev) => {
+          const next = prev.filter((m) => m.id !== deletedId);
+          lastMsgTimestampRef.current =
+            next.length > 0 ? next[next.length - 1].createdAt : null;
+          return next;
+        });
+      }
+      setPendingModeration(null);
+    } catch (err) {
+      setSendError(
+        err instanceof Error ? err.message : "Failed to delete broadcast message."
+      );
+      setPendingModeration(null);
+    } finally {
+      setModerating(false);
+    }
+  };
 
   if (directoryLoading) {
     return (
@@ -763,31 +825,46 @@ export function TeamChatWorkspace() {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={toggleChime}
-              title={
-                chimeEnabled
-                  ? "Mute incoming message chime"
-                  : "Enable incoming message chime"
-              }
-              aria-label={
-                chimeEnabled
-                  ? "Mute incoming message chime"
-                  : "Enable incoming message chime"
-              }
-              className={`p-2 rounded-xl border transition-colors cursor-pointer shrink-0 ${
-                chimeEnabled
-                  ? "bg-[#4F6DF5]/10 border-[#4F6DF5]/25 text-[#4F6DF5] dark:text-[#60A5FA]"
-                  : "bg-white/50 dark:bg-white/[0.04] border-slate-200/80 dark:border-white/[0.08] text-slate-400"
-              }`}
-            >
-              {chimeEnabled ? (
-                <Volume2 className="size-4" />
-              ) : (
-                <VolumeX className="size-4" />
+            <div className="flex items-center gap-2 shrink-0">
+              {isBroadcastSelected && isAdminUser && messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPendingModeration({ kind: "clearAll" })}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 text-xs font-semibold transition-colors cursor-pointer"
+                  title="Clear all Team Broadcast announcements"
+                  aria-label="Clear Broadcast"
+                >
+                  <Trash2 className="size-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Clear Broadcast</span>
+                </button>
               )}
-            </button>
+
+              <button
+                type="button"
+                onClick={toggleChime}
+                title={
+                  chimeEnabled
+                    ? "Mute incoming message chime"
+                    : "Enable incoming message chime"
+                }
+                aria-label={
+                  chimeEnabled
+                    ? "Mute incoming message chime"
+                    : "Enable incoming message chime"
+                }
+                className={`p-2 rounded-xl border transition-colors cursor-pointer shrink-0 ${
+                  chimeEnabled
+                    ? "bg-[#4F6DF5]/10 border-[#4F6DF5]/25 text-[#4F6DF5] dark:text-[#60A5FA]"
+                    : "bg-white/50 dark:bg-white/[0.04] border-slate-200/80 dark:border-white/[0.08] text-slate-400"
+                }`}
+              >
+                {chimeEnabled ? (
+                  <Volume2 className="size-4" />
+                ) : (
+                  <VolumeX className="size-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Messages Scroll Area */}
@@ -813,7 +890,7 @@ export function TeamChatWorkspace() {
                 return (
                   <div
                     key={msg.id}
-                    className={`flex flex-col ${
+                    className={`group flex flex-col ${
                       isMine ? "items-end" : "items-start"
                     }`}
                   >
@@ -824,13 +901,35 @@ export function TeamChatWorkspace() {
                       </span>
                     )}
                     <div
-                      className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-xs whitespace-pre-wrap break-words ${
-                        isMine
-                          ? "bg-[#4F6DF5] text-white rounded-br-sm"
-                          : "bg-white/80 dark:bg-white/[0.08] text-slate-800 dark:text-slate-100 border border-slate-200/70 dark:border-white/[0.08] rounded-bl-sm"
+                      className={`flex items-center gap-1.5 max-w-[85%] ${
+                        isMine ? "flex-row-reverse" : "flex-row"
                       }`}
                     >
-                      {msg.body}
+                      <div
+                        className={`rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-xs whitespace-pre-wrap break-words ${
+                          isMine
+                            ? "bg-[#4F6DF5] text-white rounded-br-sm"
+                            : "bg-white/80 dark:bg-white/[0.08] text-slate-800 dark:text-slate-100 border border-slate-200/70 dark:border-white/[0.08] rounded-bl-sm"
+                        }`}
+                      >
+                        {msg.body}
+                      </div>
+                      {isBroadcastSelected && isAdminUser && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPendingModeration({
+                              kind: "single",
+                              messageId: msg.id,
+                            })
+                          }
+                          title="Delete broadcast message"
+                          aria-label="Delete broadcast message"
+                          className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      )}
                     </div>
                     <div className="flex items-center gap-1 mt-1 px-1 text-[10px] text-slate-400">
                       <span>{formatMessageTime(msg.createdAt)}</span>
@@ -975,6 +1074,29 @@ export function TeamChatWorkspace() {
           </div>
         </aside>
       </div>
+
+      <ConfirmDialog
+        open={pendingModeration !== null}
+        onClose={() => {
+          if (!moderating) setPendingModeration(null);
+        }}
+        onConfirm={() => void handleConfirmModeration()}
+        loading={moderating}
+        tone="danger"
+        title={
+          pendingModeration?.kind === "clearAll"
+            ? "Clear Team Broadcast?"
+            : "Delete Broadcast Message?"
+        }
+        description={
+          pendingModeration?.kind === "clearAll"
+            ? "This will permanently remove all announcements from the Team Broadcast channel for all users."
+            : "This will permanently remove the selected announcement from the Team Broadcast channel."
+        }
+        confirmText={
+          pendingModeration?.kind === "clearAll" ? "Clear All" : "Delete"
+        }
+      />
     </div>
   );
 }

@@ -86,6 +86,66 @@ export function ManagerShell({
   const { can } = usePermission();
   const showLeadsMenu = can((p) => p.leads.enabled);
   const canAddLead = can((p) => p.leads.enabled && p.leads.sections.addLead);
+  const canChat = can((p) => p.communication.enabled && p.communication.chating);
+
+  const [chatUnreadCount, setChatUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!canChat) return;
+
+    let active = true;
+    let unreadSyncTimer: ReturnType<typeof setTimeout> | null = null;
+    const sendHeartbeat = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch("/api/chat/heartbeat", {
+          method: "POST",
+          cache: "no-store",
+        });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as { totalUnread?: number };
+        if (typeof data.totalUnread === "number") {
+          setChatUnreadCount(data.totalUnread);
+        }
+      } catch {
+        // Ignore transient network errors for background heartbeat
+      }
+    };
+
+    void sendHeartbeat();
+    const interval = setInterval(() => {
+      void sendHeartbeat();
+    }, 45_000);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void sendHeartbeat();
+      }
+    };
+    const onUnreadUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ totalUnread?: number }>).detail;
+      if (typeof detail?.totalUnread === "number") {
+        const nextCount = detail.totalUnread;
+        if (unreadSyncTimer) clearTimeout(unreadSyncTimer);
+        unreadSyncTimer = setTimeout(() => {
+          if (active) {
+            setChatUnreadCount(nextCount);
+          }
+        }, 0);
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("se-chat-unread-updated", onUnreadUpdated);
+
+    return () => {
+      active = false;
+      if (unreadSyncTimer) clearTimeout(unreadSyncTimer);
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("se-chat-unread-updated", onUnreadUpdated);
+    };
+  }, [canChat]);
   const canUnreadRead = can((p) => isLeadStatusTabAllowed("UNREAD", p));
   const canFollowups = can((p) => isLeadStatusTabAllowed("FOLLOW_UP", p));
   const canTrials = can((p) => isLeadStatusTabAllowed("TRIAL", p));
@@ -548,21 +608,28 @@ export function ManagerShell({
             </div>
             )}
 
-            {/* Chat (Upcoming - Disabled) */}
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              className="hidden sm:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed shrink-0"
-              title="Team Chat — Upcoming"
-              aria-label="Team Chat (Upcoming)"
-            >
-              <MessageSquare className="size-3.5 shrink-0" />
-              <span className="hidden xl:inline">Chat</span>
-              <span className="hidden 2xl:inline px-1.5 py-0.2 rounded-full bg-slate-200/70 dark:bg-white/[0.08] text-slate-500 dark:text-slate-400 text-[9px] font-semibold leading-tight">
-                Soon
-              </span>
-            </button>
+            {/* Team Chat */}
+            {canChat && (
+              <Link
+                href="/manager/chat"
+                prefetch={true}
+                className={`print:hidden relative flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] ${
+                  pathname.startsWith("/manager/chat")
+                    ? "bg-[#4F6DF5]/15 border-[#4F6DF5]/35 text-[#4F6DF5] dark:text-[#60A5FA]"
+                    : "bg-white/60 dark:bg-white/[0.04] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-white/[0.08]"
+                }`}
+                title="Team Chat"
+                aria-label="Team Chat"
+              >
+                <MessageSquare className="size-3.5 shrink-0" />
+                <span className="hidden xl:inline">Chat</span>
+                {chatUnreadCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-[#4F6DF5] text-white text-[10px] font-bold leading-tight">
+                    {chatUnreadCount > 99 ? "99+" : chatUnreadCount}
+                  </span>
+                )}
+              </Link>
+            )}
 
             {/* Email (Upcoming - Disabled) */}
             <button
