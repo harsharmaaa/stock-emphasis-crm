@@ -1,5 +1,6 @@
 import { requireManagerSession } from "@/src/lib/auth-guard";
 import { getUserPermissionContext } from "@/src/features/permissions/server";
+import { PermissionProvider } from "@/src/features/permissions/permission-context";
 import { ManagerShell } from "@/src/components/layout/manager-shell";
 
 export const instant = false;
@@ -18,13 +19,15 @@ export default async function ManagerLayout({
   const permissionContext = await getUserPermissionContext(manager.id, manager.role);
 
   return (
-    <ManagerShell
-      managerName={manager.name}
-      managerEmail={manager.email}
-      managerRole={manager.role}
-      permissionContext={permissionContext}
-    >
-      {children}
-    </ManagerShell>
+    <PermissionProvider value={permissionContext}>
+      <ManagerShell
+        managerName={manager.name}
+        managerEmail={manager.email}
+        managerRole={manager.role}
+        permissionContext={permissionContext}
+      >
+        {children}
+      </ManagerShell>
+    </PermissionProvider>
   );
 }

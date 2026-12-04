@@ -1,4 +1,5 @@
 import { requireEmployeeSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import {
   createEmployeeLeadAction,
   checkEmployeePhoneDuplicateAction,
@@ -16,6 +17,12 @@ export const metadata = {
 
 export default async function EmployeeAddLeadPage() {
   const employee = await requireEmployeeSession();
+  await assertPagePermission(
+    employee.id,
+    employee.role,
+    (p) => p.leads.enabled && p.leads.sections.addLead,
+    "/employee"
+  );
 
   const [activeSources, activeResponses] = await Promise.all([
     getActiveLeadSourceNames(),

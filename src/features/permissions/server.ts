@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { redirect } from "next/navigation";
 import type { Prisma, Role } from "@prisma/client";
 import { prisma } from "@/src/lib/prisma";
 import {
@@ -16,6 +17,7 @@ export interface UserPermissionContext {
   bypassAll: boolean;
   useRoleFallback: boolean;
   hasCustomPermissions: boolean;
+  master: PermissionMatrix;
   effective: PermissionMatrix;
 }
 
@@ -278,22 +280,41 @@ export async function resolveEffectivePermissionsForUser(
  */
 export const getUserPermissionContext = cache(
   async (userId: string, role: Role): Promise<UserPermissionContext> => {
+    const defaultMaster = getDefaultMasterPermissions();
     if (role === "ADMIN") {
       return {
         bypassAll: true,
         useRoleFallback: true,
         hasCustomPermissions: false,
-        effective: getDefaultMasterPermissions(),
+        master: defaultMaster,
+        effective: defaultMaster,
       };
     }
 
     const resolved = await resolveEffectivePermissionsForUser(userId);
+    const master = resolved?.master ?? (await readMasterPermissions());
+
     if (!resolved || resolved.useRoleFallback) {
+      // Role-fallback baseline: all capabilities enabled, restrictive masking flags off,
+      // capped by global Master permissions so Master disables apply globally.
+      const roleBaseline: PermissionMatrix = {
+        ...defaultMaster,
+        leads: {
+          ...defaultMaster.leads,
+          sections: {
+            ...defaultMaster.leads.sections,
+            hideMobile: false,
+            hideTimeline: false,
+          },
+        },
+      };
+
       return {
         bypassAll: false,
         useRoleFallback: true,
         hasCustomPermissions: false,
-        effective: resolved?.effective ?? getDefaultProfilePermissions(),
+        master,
+        effective: computeEffectivePermissions(master, roleBaseline),
       };
     }
 
@@ -301,26 +322,32 @@ export const getUserPermissionContext = cache(
       bypassAll: false,
       useRoleFallback: false,
       hasCustomPermissions: true,
+      master,
       effective: resolved.effective,
     };
   }
 );
 
 /**
- * Builds a Prisma LeadWhereInput when custom profile permissions are active.
- * Returns `null` when `bypassAll` or `useRoleFallback` is true so callers
- * preserve 100% of existing role-based scope queries.
+ * Builds a Prisma LeadWhereInput when custom profile permissions are active,
+ * or blocks leads when Master globally disables `leads.enabled`.
+ * Returns `null` when `bypassAll` is true, or when `useRoleFallback` is true
+ * and Master allows `leads.enabled`, preserving existing role-based scope queries.
  */
 export async function buildCustomLeadScopeWhere(
   userId: string,
   ctx: UserPermissionContext
 ): Promise<Prisma.LeadWhereInput | null> {
-  if (ctx.bypassAll || ctx.useRoleFallback) {
+  if (ctx.bypassAll) {
     return null;
   }
 
   if (!ctx.effective.leads.enabled) {
     return { id: "__PERMISSION_DENIED__" };
+  }
+
+  if (ctx.useRoleFallback) {
+    return null;
   }
 
   const field =
@@ -368,4 +395,20 @@ export async function buildCustomLeadScopeWhere(
   );
 
   return { [field]: { in: allowedIds } };
+}
+
+/**
+ * Server Component route guard: redirects to `redirectTo` if the user's
+ * custom profile permissions explicitly disable the required capability.
+ */
+export async function assertPagePermission(
+  userId: string,
+  role: Role,
+  predicate: (effective: PermissionMatrix) => boolean,
+  redirectTo: string
+): Promise<void> {
+  const ctx = await getUserPermissionContext(userId, role);
+  if (!ctx.bypassAll && !predicate(ctx.effective)) {
+    redirect(redirectTo);
+  }
 }

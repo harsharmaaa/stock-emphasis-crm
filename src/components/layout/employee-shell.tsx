@@ -7,6 +7,8 @@ import { signOut } from "next-auth/react";
 import { EmployeeNav } from "./employee-nav";
 import { WelcomeToast } from "@/src/components/shared/welcome-toast";
 import type { PermissionMatrix } from "@/src/features/permissions/types";
+import { usePermission } from "@/src/features/permissions/permission-context";
+import { isLeadStatusTabAllowed } from "@/src/features/permissions/utils";
 import {
   Menu,
   Boxes,
@@ -137,6 +139,13 @@ export function EmployeeShell({
   children,
 }: EmployeeShellProps) {
   const pathname = usePathname();
+  const { can } = usePermission();
+  const showLeadsMenu = can((p) => p.leads.enabled);
+  const canAddLead = can((p) => p.leads.enabled && p.leads.sections.addLead);
+  const canUnreadRead = can((p) => isLeadStatusTabAllowed("UNREAD", p));
+  const canFollowups = can((p) => isLeadStatusTabAllowed("FOLLOW_UP", p));
+  const canTrials = can((p) => isLeadStatusTabAllowed("TRIAL", p));
+  const canClients = can((p) => isLeadStatusTabAllowed("CLIENT", p));
 
   // Mobile drawer state
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -422,6 +431,7 @@ export function EmployeeShell({
               </Suspense>
 
               {/* Leads Dropdown Button + Hover Mega Menu (with Keyboard Focus & Accessible Toggle) */}
+              {showLeadsMenu && (
               <div
                 ref={leadsContainerRef}
                 className="relative hidden sm:block"
@@ -506,6 +516,7 @@ export function EmployeeShell({
                       {/* Column 1 */}
                       <div className="space-y-1">
                         {/* Add Lead */}
+                        {canAddLead && (
                         <Link
                           role="menuitem"
                           href="/employee/leads/add"
@@ -525,8 +536,10 @@ export function EmployeeShell({
                             </span>
                           </div>
                         </Link>
+                        )}
 
                         {/* Unread Leads */}
+                        {canUnreadRead && (
                         <Link
                           role="menuitem"
                           href="/employee/leads?status=UNREAD"
@@ -546,8 +559,10 @@ export function EmployeeShell({
                             </span>
                           </div>
                         </Link>
+                        )}
 
                         {/* Read Leads */}
+                        {canUnreadRead && (
                         <Link
                           role="menuitem"
                           href="/employee/leads?status=READ"
@@ -567,11 +582,13 @@ export function EmployeeShell({
                             </span>
                           </div>
                         </Link>
+                        )}
                       </div>
 
                       {/* Column 2 */}
                       <div className="space-y-1">
                         {/* Followups */}
+                        {canFollowups && (
                         <Link
                           role="menuitem"
                           href="/employee/leads?status=FOLLOW_UP"
@@ -591,8 +608,10 @@ export function EmployeeShell({
                             </span>
                           </div>
                         </Link>
+                        )}
 
                         {/* Trial */}
+                        {canTrials && (
                         <Link
                           role="menuitem"
                           href="/employee/leads?status=TRIAL"
@@ -612,8 +631,10 @@ export function EmployeeShell({
                             </span>
                           </div>
                         </Link>
+                        )}
 
                         {/* Clients */}
+                        {canClients && (
                         <Link
                           role="menuitem"
                           href="/employee/leads?status=CLIENT"
@@ -633,11 +654,13 @@ export function EmployeeShell({
                             </span>
                           </div>
                         </Link>
+                        )}
                       </div>
                     </div>
                   </div>
                 )}
               </div>
+              )}
             </div>
 
             {/* Right Header: Callback Reminders Bell, Theme toggle, Employee profile capsule */}

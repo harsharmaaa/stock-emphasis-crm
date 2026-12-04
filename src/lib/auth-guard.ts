@@ -325,11 +325,18 @@ const getCachedComplianceOrAdminSession = cache(
     let isCompliance = isComplianceName;
     if (dbUser.role !== "ADMIN") {
       const permCtx = await getUserPermissionContext(dbUser.id, dbUser.role);
+      const hasAnyMasterCompliance =
+        permCtx.master.compliance.enabled ||
+        permCtx.master.payment.approve ||
+        permCtx.master.invoice.approve;
+
       if (!permCtx.useRoleFallback) {
         isCompliance =
           permCtx.effective.compliance.enabled ||
           permCtx.effective.payment.approve ||
           permCtx.effective.invoice.approve;
+      } else {
+        isCompliance = isComplianceName && hasAnyMasterCompliance;
       }
     }
 

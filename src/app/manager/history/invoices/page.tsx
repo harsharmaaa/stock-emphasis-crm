@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireManagerSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import {
   getInvoiceHistoryAction,
   getInvoiceHistoryFiltersAction,
@@ -47,7 +48,8 @@ function ManagerInvoiceHistoryLoadingSkeleton() {
 }
 
 async function ManagerInvoiceHistoryLoader({ searchParams }: ManagerInvoiceHistoryPageProps) {
-  await requireManagerSession();
+  const manager = await requireManagerSession();
+  await assertPagePermission(manager.id, manager.role, (p) => p.invoice.enabled, "/manager");
 
   const resolvedParams = searchParams ? await searchParams : {};
   const page = Math.max(1, Number(resolvedParams.page) || 1);

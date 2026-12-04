@@ -203,7 +203,6 @@ export async function getEmployeeLeadsAction(
     const customScope = await buildCustomLeadScopeWhere(employee.id, permCtx);
     const shouldHideMobile =
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       permCtx.effective.leads.sections.hideMobile;
 
     const isOptionsObj = typeof statusOrOptions === "object" && statusOrOptions !== null;
@@ -808,7 +807,6 @@ export async function employeeFetchSourceLeadsAction(
     const permCtx = await getUserPermissionContext(employee.id, employee.role);
     if (
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       (!permCtx.effective.leadUpdate.enabled || !permCtx.effective.leadUpdate.leadFetch)
     ) {
       return { success: false, error: "Forbidden: Lead Fetch permission is disabled for your profile." };
@@ -1162,7 +1160,6 @@ export async function disposeEmployeeLeadAction(input: {
     const permCtx = await getUserPermissionContext(employee.id, employee.role);
     if (
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       !permCtx.effective.leadUpdate.enabled
     ) {
       return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
@@ -1251,6 +1248,10 @@ export async function getEmployeeLeadDetailsAction(
 }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(employee.id, employee.role);
+    const shouldHideMobile =
+      !permCtx.bypassAll &&
+      permCtx.effective.leads.sections.hideMobile;
 
     const l = await prisma.lead.findFirst({
       where: { id: leadId, allotToId: employee.id },
@@ -1266,12 +1267,14 @@ export async function getEmployeeLeadDetailsAction(
     const lead: EmployeeLeadItem = {
       id: l.id,
       name: l.name,
-      mobile: l.mobile,
+      mobile: shouldHideMobile ? maskMobileNumber(l.mobile) : l.mobile,
       email: l.email,
       state: l.state,
       city: l.city,
       district: l.district,
-      alternateMobile: l.alternateMobile,
+      alternateMobile: shouldHideMobile
+        ? maskMobileNumber(l.alternateMobile)
+        : l.alternateMobile,
       dob: l.dob ? l.dob.toISOString() : null,
       aadhar: l.aadhar,
       fatherName: l.fatherName,
@@ -1585,7 +1588,6 @@ export async function createEmployeeLeadAction(
     const permCtx = await getUserPermissionContext(employee.id, employee.role);
     if (
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       (!permCtx.effective.leads.enabled || !permCtx.effective.leads.sections.addLead)
     ) {
       return { success: false, error: "Forbidden: Add Lead permission is disabled for your profile." };
@@ -1709,7 +1711,6 @@ export async function getEmployeeLeadTimelineAction(leadId: string): Promise<{
     const permCtx = await getUserPermissionContext(employee.id, employee.role);
     if (
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       permCtx.effective.leads.sections.hideTimeline
     ) {
       return { success: false, error: "Forbidden: Lead timeline is hidden for your profile." };

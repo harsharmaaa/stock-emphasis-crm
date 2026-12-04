@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireEmployeeSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import {
   getInvoiceHistoryAction,
   getInvoiceHistoryFiltersAction,
@@ -45,7 +46,8 @@ function EmployeeInvoicesLoadingSkeleton() {
 }
 
 async function EmployeeInvoicesLoader({ searchParams }: EmployeeInvoicesPageProps) {
-  await requireEmployeeSession();
+  const employee = await requireEmployeeSession();
+  await assertPagePermission(employee.id, employee.role, (p) => p.invoice.enabled, "/employee");
 
   const resolvedParams = searchParams ? await searchParams : {};
   const page = Math.max(1, Number(resolvedParams.page) || 1);

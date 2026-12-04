@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireManagerSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import {
   getManagerPaymentHistoryAction,
   getManagerPaymentHistoryFiltersAction,
@@ -63,7 +64,8 @@ function ManagerPaymentHistoryLoadingSkeleton() {
 }
 
 async function ManagerPaymentHistoryLoader({ searchParams }: ManagerPaymentHistoryPageProps) {
-  await requireManagerSession();
+  const manager = await requireManagerSession();
+  await assertPagePermission(manager.id, manager.role, (p) => p.payment.enabled, "/manager");
 
   const resolvedParams = searchParams ? await searchParams : {};
 

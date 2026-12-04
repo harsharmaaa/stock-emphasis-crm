@@ -269,7 +269,6 @@ export async function createPaymentAction(
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
     if (
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       (!permCtx.effective.payment.enabled || !permCtx.effective.payment.add)
     ) {
       return { success: false, error: "Forbidden: Add Payment permission is disabled for your profile." };
@@ -342,7 +341,6 @@ export async function createPaymentAction(
 
     if (
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       lead.allotToId &&
       lead.allotToId !== sessionUser.id &&
       !permCtx.effective.payment.addAnotherClientsPayment
@@ -591,7 +589,7 @@ export async function approvePaymentAction({
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
-    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.payment.approve) {
+    if (!permCtx.bypassAll && !permCtx.effective.payment.approve) {
       return { success: false, error: "Forbidden: Payment approval permission is disabled for your profile." };
     }
 
@@ -759,7 +757,7 @@ export async function denyPaymentAction({
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
-    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.payment.approve) {
+    if (!permCtx.bypassAll && !permCtx.effective.payment.approve) {
       return { success: false, error: "Forbidden: Payment approval permission is disabled for your profile." };
     }
 

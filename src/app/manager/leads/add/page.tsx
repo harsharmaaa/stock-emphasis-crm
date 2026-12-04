@@ -1,4 +1,5 @@
 import { requireManagerSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import {
   getManagerLeadAllotmentUsersAction,
   createManagerLeadAction,
@@ -16,7 +17,13 @@ export const metadata = {
 };
 
 export default async function ManagerAddLeadPage() {
-  await requireManagerSession();
+  const manager = await requireManagerSession();
+  await assertPagePermission(
+    manager.id,
+    manager.role,
+    (p) => p.leads.enabled && p.leads.sections.addLead,
+    "/manager"
+  );
 
   const [usersRes, activeSources, activeResponses] = await Promise.all([
     getManagerLeadAllotmentUsersAction(),

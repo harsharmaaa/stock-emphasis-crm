@@ -1,5 +1,6 @@
 import { requireEmployeeSession } from "@/src/lib/auth-guard";
 import { getUserPermissionContext } from "@/src/features/permissions/server";
+import { PermissionProvider } from "@/src/features/permissions/permission-context";
 import { EmployeeShell } from "@/src/components/layout/employee-shell";
 
 export const instant = false;
@@ -18,13 +19,15 @@ export default async function EmployeeLayout({
   const permissionContext = await getUserPermissionContext(employee.id, employee.role);
 
   return (
-    <EmployeeShell
-      employeeName={employee.name}
-      employeeEmail={employee.email}
-      employeeRole={employee.role}
-      permissionContext={permissionContext}
-    >
-      {children}
-    </EmployeeShell>
+    <PermissionProvider value={permissionContext}>
+      <EmployeeShell
+        employeeName={employee.name}
+        employeeEmail={employee.email}
+        employeeRole={employee.role}
+        permissionContext={permissionContext}
+      >
+        {children}
+      </EmployeeShell>
+    </PermissionProvider>
   );
 }

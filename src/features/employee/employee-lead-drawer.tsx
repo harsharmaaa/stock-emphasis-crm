@@ -13,6 +13,7 @@ import {
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
 } from "@/src/lib/utils";
+import { usePermission } from "@/src/features/permissions/permission-context";
 import {
   ChevronLeft,
   ChevronRight,
@@ -135,6 +136,14 @@ function EmployeeLeadDrawerContent({
   const [isViewPaymentModalOpen, setIsViewPaymentModalOpen] = useState(false);
   const [isViewInvoiceModalOpen, setIsViewInvoiceModalOpen] = useState(false);
   const { success: toastSuccess, error: toastError } = useToast();
+  const { can } = usePermission();
+  const canTrial = can((p) => p.trial.enabled);
+  const canPayment = can((p) => p.payment.enabled);
+  const canAddPayment = can((p) => p.payment.enabled && p.payment.add);
+  const canInvoice = can((p) => p.invoice.enabled);
+  const canSms = can((p) => p.sms.enabled);
+  const canShowTimeline = can((p) => !p.leads.sections.hideTimeline);
+  const canUpdateLead = can((p) => p.leadUpdate.enabled);
 
   // Form states across tabs
   const [name, setName] = useState<string>("");
@@ -387,6 +396,7 @@ function EmployeeLeadDrawerContent({
             </Button>
 
             {/* Trial Dropdown Button (Compound Popover Preserved) */}
+            {canTrial && (
             <div className="relative">
               <Button
                 variant="sec"
@@ -439,8 +449,10 @@ function EmployeeLeadDrawerContent({
                 </div>
               )}
             </div>
+            )}
 
             {/* Payment Dropdown Button (Compound Popover Preserved) */}
+            {canPayment && (
             <div className="relative">
               <Button
                 variant="sec"
@@ -463,19 +475,21 @@ function EmployeeLeadDrawerContent({
                   className="absolute left-0 top-full mt-1.5 w-48 rounded-xl bg-white dark:bg-[#0c1220] border border-slate-200 dark:border-white/[0.1] shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1"
                   onClick={() => setIsPaymentMenuOpen(false)}
                 >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (lead) {
-                        if (onOpenAddPaymentModal) onOpenAddPaymentModal(lead);
-                        else setIsAddPaymentModalOpen(true);
-                      }
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-left cursor-pointer"
-                  >
-                    <Plus className="size-3.5" />
-                    <span>Add Payment</span>
-                  </button>
+                  {canAddPayment && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (lead) {
+                          if (onOpenAddPaymentModal) onOpenAddPaymentModal(lead);
+                          else setIsAddPaymentModalOpen(true);
+                        }
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-left cursor-pointer"
+                    >
+                      <Plus className="size-3.5" />
+                      <span>Add Payment</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -492,8 +506,10 @@ function EmployeeLeadDrawerContent({
                 </div>
               )}
             </div>
+            )}
 
             {/* Invoice Dropdown Button */}
+            {canInvoice && (
             <div className="relative">
               <Button
                 variant="sec"
@@ -532,8 +548,10 @@ function EmployeeLeadDrawerContent({
                 </div>
               )}
             </div>
+            )}
 
             {/* SMS Dropdown Button */}
+            {canSms && (
             <div className="relative">
               <Button
                 variant="sec"
@@ -544,6 +562,7 @@ function EmployeeLeadDrawerContent({
                 <ChevronDown className="size-3.5" />
               </Button>
             </div>
+            )}
 
             {/* Calls Button */}
             <Button
@@ -557,20 +576,22 @@ function EmployeeLeadDrawerContent({
             </Button>
 
             {/* Timeline Button */}
-            <Button
-              variant="sec"
-              size="sm"
-              onClick={() => lead && onOpenTimelineModal && onOpenTimelineModal(lead)}
-              className="gap-1 rounded-lg text-xs font-semibold"
-            >
-              <History className="size-3.5 text-[#4F6DF5]" />
-              <span>Timeline</span>
-            </Button>
+            {canShowTimeline && (
+              <Button
+                variant="sec"
+                size="sm"
+                onClick={() => lead && onOpenTimelineModal && onOpenTimelineModal(lead)}
+                className="gap-1 rounded-lg text-xs font-semibold"
+              >
+                <History className="size-3.5 text-[#4F6DF5]" />
+                <span>Timeline</span>
+              </Button>
+            )}
           </div>
 
           {/* Right Action Icons: Dispose, Go Back, Next */}
           <div className="flex items-center gap-1.5">
-            {leadStatus === "DISPOSED" ? (
+            {canUpdateLead && (leadStatus === "DISPOSED" ? (
               <Button
                 variant="sec"
                 size="sm"
@@ -595,7 +616,7 @@ function EmployeeLeadDrawerContent({
               >
                 <CircleOff className="size-4" />
               </Button>
-            )}
+            ))}
 
             {/* Go Back Button */}
             <Button

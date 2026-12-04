@@ -13,6 +13,7 @@ import {
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
 } from "@/src/lib/utils";
+import { usePermission } from "@/src/features/permissions/permission-context";
 import { Select } from "@/src/components/ui/Select";
 import {
   X,
@@ -76,6 +77,11 @@ function ManagerLeadDrawerContent({
   const [lead, setLead] = useState<ManagerLeadItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const { can } = usePermission();
+  const canTrial = can((p) => p.trial.enabled);
+  const canPayment = can((p) => p.payment.enabled);
+  const canAddPayment = can((p) => p.payment.enabled && p.payment.add);
+  const canInvoice = can((p) => p.invoice.enabled);
 
   // Editable update state
   const [editResponse, setEditResponse] = useState<string>("");
@@ -326,7 +332,7 @@ function ManagerLeadDrawerContent({
 
             <div className="flex items-center gap-2">
               {/* Trial Dropdown Button */}
-              {lead && (
+              {lead && canTrial && (
                 <div className="relative">
                   <button
                     type="button"
@@ -369,7 +375,7 @@ function ManagerLeadDrawerContent({
               )}
 
               {/* Payment Dropdown Button */}
-              {lead && (
+              {lead && canPayment && (
                 <div className="relative">
                   <button
                     type="button"
@@ -389,14 +395,16 @@ function ManagerLeadDrawerContent({
                       className="absolute right-0 top-full mt-1.5 w-44 rounded-xl bg-white dark:bg-[#0c1220] border border-slate-200 dark:border-white/[0.1] shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1"
                       onClick={() => setIsPaymentMenuOpen(false)}
                     >
-                      <button
-                        type="button"
-                        onClick={() => setIsAddPaymentModalOpen(true)}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer"
-                      >
-                        <Plus className="size-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.5]" />
-                        <span>Add Payment</span>
-                      </button>
+                      {canAddPayment && (
+                        <button
+                          type="button"
+                          onClick={() => setIsAddPaymentModalOpen(true)}
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer"
+                        >
+                          <Plus className="size-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.5]" />
+                          <span>Add Payment</span>
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -412,7 +420,7 @@ function ManagerLeadDrawerContent({
               )}
 
               {/* Invoice Dropdown Button */}
-              {lead && (
+              {lead && canInvoice && (
                 <div className="relative">
                   <button
                     type="button"

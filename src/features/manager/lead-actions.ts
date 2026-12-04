@@ -220,7 +220,6 @@ export async function getManagerLeadsAction(
     const customScope = await buildCustomLeadScopeWhere(manager.id, permCtx);
     const shouldHideMobile =
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       permCtx.effective.leads.sections.hideMobile;
 
     // Parse status, search and pagination parameters
@@ -1273,7 +1272,6 @@ export async function createManagerLeadAction(
     const permCtx = await getUserPermissionContext(manager.id, manager.role);
     if (
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       (!permCtx.effective.leads.enabled || !permCtx.effective.leads.sections.addLead)
     ) {
       return { success: false, error: "Forbidden: Add Lead permission is disabled for your profile." };
@@ -1519,17 +1517,24 @@ export async function getManagerLeadDetailsAction(leadId: string): Promise<{
       lead.allotTo?.team ||
       (lead.allotTo?.ledTeams && lead.allotTo.ledTeams.length > 0 ? lead.allotTo.ledTeams[0] : null);
 
+    const permCtx = await getUserPermissionContext(manager.id, manager.role);
+    const shouldHideMobile =
+      !permCtx.bypassAll &&
+      permCtx.effective.leads.sections.hideMobile;
+
     return {
       success: true,
       lead: {
         id: lead.id,
         name: lead.name,
-        mobile: lead.mobile,
+        mobile: shouldHideMobile ? maskMobileNumber(lead.mobile) : lead.mobile,
         email: lead.email,
         state: lead.state,
         city: lead.city,
         district: lead.district,
-        alternateMobile: lead.alternateMobile,
+        alternateMobile: shouldHideMobile
+          ? maskMobileNumber(lead.alternateMobile)
+          : lead.alternateMobile,
         dob: lead.dob ? lead.dob.toISOString() : null,
         aadhar: lead.aadhar,
         fatherName: lead.fatherName,
@@ -1756,7 +1761,6 @@ export async function disposeManagerLeadAction(
     const permCtx = await getUserPermissionContext(manager.id, manager.role);
     if (
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       !permCtx.effective.leadUpdate.enabled
     ) {
       return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
@@ -2314,7 +2318,6 @@ export async function managerFetchSourceLeadsAction(
     const permCtx = await getUserPermissionContext(manager.id, manager.role);
     if (
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       (!permCtx.effective.leadUpdate.enabled || !permCtx.effective.leadUpdate.leadFetch)
     ) {
       return { success: false, error: "Forbidden: Lead Fetch permission is disabled for your profile." };

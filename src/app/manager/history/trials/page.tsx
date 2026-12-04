@@ -1,4 +1,5 @@
 import { requireManagerSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import {
   getManagerTrialHistoryAction,
   getManagerTrialHistoryFiltersAction,
@@ -43,7 +44,8 @@ const VALID_SORT_COLUMNS = [
 export default async function ManagerTrialHistoryPage({
   searchParams,
 }: ManagerTrialHistoryPageProps) {
-  await requireManagerSession();
+  const manager = await requireManagerSession();
+  await assertPagePermission(manager.id, manager.role, (p) => p.trial.enabled, "/manager");
 
   const resolvedParams = await searchParams;
 

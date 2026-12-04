@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireEmployeeSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import {
   getPaymentHistoryAction,
   getPaymentHistoryFiltersAction,
@@ -49,7 +50,8 @@ function EmployeePaymentLoadingSkeleton() {
 }
 
 async function EmployeePaymentLoader({ searchParams }: EmployeePaymentPageProps) {
-  await requireEmployeeSession();
+  const employee = await requireEmployeeSession();
+  await assertPagePermission(employee.id, employee.role, (p) => p.payment.enabled, "/employee");
 
   const resolvedParams = searchParams ? await searchParams : {};
   const page = Math.max(1, Number(resolvedParams.page) || 1);

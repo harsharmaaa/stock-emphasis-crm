@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireEmployeeSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import {
   getEmployeeTrialHistoryAction,
   getEmployeeTrialFiltersAction,
@@ -41,7 +42,8 @@ function TrialsLoadingSkeleton() {
 }
 
 async function EmployeeTrialsLoader() {
-  await requireEmployeeSession();
+  const employee = await requireEmployeeSession();
+  await assertPagePermission(employee.id, employee.role, (p) => p.trial.enabled, "/employee");
 
   const [filtersRes, trialsRes] = await Promise.all([
     getEmployeeTrialFiltersAction(),

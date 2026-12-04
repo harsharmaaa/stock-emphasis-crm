@@ -187,9 +187,7 @@ export function EmployeeLeadsClient({
   permissionContext = null,
 }: EmployeeLeadsClientProps) {
   const enforcePerm = Boolean(
-    permissionContext &&
-      !permissionContext.bypassAll &&
-      !permissionContext.useRoleFallback
+    permissionContext && !permissionContext.bypassAll
   );
   const effPerm = permissionContext?.effective;
   const canAddLead = !enforcePerm || Boolean(effPerm?.leads.sections.addLead);
@@ -204,6 +202,11 @@ export function EmployeeLeadsClient({
   const canAddPayment =
     !enforcePerm || Boolean(effPerm?.payment.enabled && effPerm?.payment.add);
   const canInvoice = !enforcePerm || Boolean(effPerm?.invoice.enabled);
+  const hideMobile =
+    enforcePerm && Boolean(effPerm?.leads.sections.hideMobile);
+  const canClickToCall =
+    !enforcePerm ||
+    Boolean(effPerm?.leadUpdate.enabled && effPerm?.leadUpdate.clickToCall);
   const router = useRouter();
   const searchParams = useSearchParams();
   const { success: toastSuccess, error: toastError } = useToast();
@@ -1417,24 +1420,28 @@ export function EmployeeLeadsClient({
                       ))}
 
                       {/* 5. Direct Call Link */}
-                      <a
-                        href={lead.mobile ? `tel:${lead.mobile}` : undefined}
-                        title={`Call ${lead.name} (${lead.mobile})`}
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
-                      >
-                        <Phone className="size-3.5" />
-                      </a>
+                      {!hideMobile && canClickToCall && (
+                        <a
+                          href={lead.mobile ? `tel:${lead.mobile}` : undefined}
+                          title={`Call ${lead.name} (${lead.mobile})`}
+                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        >
+                          <Phone className="size-3.5" />
+                        </a>
+                      )}
 
                       {/* 6. WhatsApp Action */}
-                      <a
-                        href={`https://wa.me/91${lead.mobile.replace(/\D/g, "")}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Chat on WhatsApp"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
-                      >
-                        <MessageCircle className="size-3.5" />
-                      </a>
+                      {!hideMobile && (
+                        <a
+                          href={`https://wa.me/91${lead.mobile.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Chat on WhatsApp"
+                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        >
+                          <MessageCircle className="size-3.5" />
+                        </a>
+                      )}
 
                       {/* 7. Activity History / Timeline Modal */}
                       {canShowTimeline && (

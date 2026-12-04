@@ -152,7 +152,7 @@ export function EmployeeNav({
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
 
   const isItemVisible = (item: NavItem): boolean => {
-    if (!permissionContext || permissionContext.bypassAll || permissionContext.useRoleFallback) {
+    if (!permissionContext || permissionContext.bypassAll) {
       return true;
     }
     const eff = permissionContext.effective;

@@ -1,4 +1,5 @@
 import { requireManagerSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import {
   getManagerCallReportAction,
   getManagerCallReportFiltersAction,
@@ -43,7 +44,8 @@ const VALID_SORT_COLUMNS = [
 export default async function ManagerCallReportPage({
   searchParams,
 }: ManagerCallReportPageProps) {
-  await requireManagerSession();
+  const manager = await requireManagerSession();
+  await assertPagePermission(manager.id, manager.role, (p) => p.callingReport.enabled, "/manager");
 
   const resolvedParams = await searchParams;
 

@@ -81,6 +81,8 @@ export async function saveMasterPermissionsAction(
 
     revalidatePath("/admin/settings/permissions");
     revalidatePath("/admin/settings");
+    revalidatePath("/manager", "layout");
+    revalidatePath("/employee", "layout");
 
     return { success: true, permissions: normalized };
   } catch (err) {
@@ -234,6 +236,8 @@ export async function saveProfilePermissionsAction(
 
     revalidatePath("/admin/settings/permissions");
     revalidatePath("/admin/settings");
+    revalidatePath("/manager", "layout");
+    revalidatePath("/employee", "layout");
 
     return {
       success: true,

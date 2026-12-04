@@ -338,7 +338,7 @@ export async function approveInvoiceAction({
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
-    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.invoice.approve) {
+    if (!permCtx.bypassAll && !permCtx.effective.invoice.approve) {
       return { success: false, error: "Forbidden: Invoice approval permission is disabled for your profile." };
     }
 
@@ -402,7 +402,7 @@ export async function rejectInvoiceAction({
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
-    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.invoice.approve) {
+    if (!permCtx.bypassAll && !permCtx.effective.invoice.approve) {
       return { success: false, error: "Forbidden: Invoice approval permission is disabled for your profile." };
     }
 
@@ -519,7 +519,6 @@ export async function updateInvoiceAction(
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
     if (
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       (!permCtx.effective.invoice.enabled || !permCtx.effective.invoice.update)
     ) {
       return { success: false, error: "Forbidden: Invoice update permission is disabled for your profile." };
@@ -807,7 +806,6 @@ export async function logInvoicePrintAction({
     );
     if (
       !permCtx.bypassAll &&
-      !permCtx.useRoleFallback &&
       (!permCtx.effective.invoice.enabled || !permCtx.effective.invoice.download)
     ) {
       return { success: false, error: "Forbidden: Invoice download/print permission is disabled for your profile." };
@@ -856,7 +854,7 @@ export async function getLeadInvoicesAction(
   try {
     const sessionUser = await requireEmployeeSession({ redirect: false });
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
-    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.invoice.enabled) {
+    if (!permCtx.bypassAll && !permCtx.effective.invoice.enabled) {
       return { success: false, error: "Forbidden: Invoice permission is disabled for your profile." };
     }
 

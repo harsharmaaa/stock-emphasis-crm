@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { InvoiceTimelineEvent } from "./types";
 import { getInvoiceTimelineAction, logInvoicePrintAction } from "./actions";
+import { usePermission } from "@/src/features/permissions/permission-context";
 
 export interface ViewInvoiceData {
   id: string;
@@ -116,6 +117,8 @@ export function ViewInvoiceModal({
   const [isLoadingTimeline, setIsLoadingTimeline] = useState(false);
   const [logoError, setLogoError] = useState(false);
   const [, startTransition] = useTransition();
+  const { can } = usePermission();
+  const canDownloadInvoice = can((p) => p.invoice.enabled && p.invoice.download);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -315,25 +318,29 @@ export function ViewInvoiceModal({
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={handlePrint}
-              title="Print / Save PDF"
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors flex items-center gap-1.5 text-xs font-medium"
-            >
-              <Printer className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span className="hidden sm:inline">Print</span>
-            </button>
+            {canDownloadInvoice && (
+              <>
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  title="Print / Save PDF"
+                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors flex items-center gap-1.5 text-xs font-medium"
+                >
+                  <Printer className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span className="hidden sm:inline">Print</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={handlePrint}
-              title="Download PDF"
-              className="p-2 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 transition-colors flex items-center gap-1.5 text-xs font-medium"
-            >
-              <Download className="w-4 h-4" />
-              <span className="hidden sm:inline">Download PDF</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  title="Download PDF"
+                  className="p-2 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 transition-colors flex items-center gap-1.5 text-xs font-medium"
+                >
+                  <Download className="w-4 h-4" />
+                  <span className="hidden sm:inline">Download PDF</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"

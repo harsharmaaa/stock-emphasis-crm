@@ -153,7 +153,7 @@ export async function createFreeTrialsAction(
   try {
     const sessionUser = await requireEmployeeSession({ redirect: false });
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
-    if (!permCtx.bypassAll && !permCtx.useRoleFallback && !permCtx.effective.trial.enabled) {
+    if (!permCtx.bypassAll && !permCtx.effective.trial.enabled) {
       return { success: false, error: "Forbidden: Trial permission is disabled for your profile." };
     }
 
