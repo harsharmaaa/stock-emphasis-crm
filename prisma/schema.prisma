@@ -85,10 +85,16 @@ model User {
   assignedInvoices        Invoice[]            @relation("InvoiceAssignedTo")
   callLogs                CallLog[]            @relation("UserCallLogs")
 
+  // Internal Team Chat & Presence
+  lastSeenAt              DateTime?
+  chatParticipations      ChatParticipant[]
+  chatMessagesSent        ChatMessage[]        @relation("ChatMessageSender")
+
   // Soft delete
   deletedAt         DateTime?
 
   @@index([deletedAt])
+  @@index([lastSeenAt])
   @@index([departmentId])
   @@index([employeeProfileId])
   @@index([username])
@@ -545,4 +551,48 @@ model CallLog {
   @@index([extension])
   @@index([callType])
   @@index([status])
+}
+
+enum ChatThreadType {
+  DIRECT
+  BROADCAST
+}
+
+model ChatThread {
+  id            String            @id @default(cuid())
+  type          ChatThreadType    @default(DIRECT)
+  title         String?
+  lastMessageAt DateTime          @default(now())
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  participants  ChatParticipant[]
+  messages      ChatMessage[]
+
+  @@index([lastMessageAt])
+}
+
+model ChatParticipant {
+  id         String     @id @default(cuid())
+  threadId   String
+  thread     ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime   @default(now())
+  joinedAt   DateTime   @default(now())
+
+  @@unique([threadId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        String     @id @default(cuid())
+  threadId  String
+  thread    ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User       @relation("ChatMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime   @default(now())
+
+  @@index([threadId, createdAt])
 }

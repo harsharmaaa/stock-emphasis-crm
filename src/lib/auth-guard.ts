@@ -265,6 +265,82 @@ export const requireEmployeeSession = cache(async (options?: {
   return result.user;
 });
 
+export interface AuthenticatedChatUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  canBroadcast: boolean;
+}
+
+export type ActiveChatUserResult =
+  | { ok: true; user: AuthenticatedChatUser }
+  | { ok: false; status: 401 | 403; error: string };
+
+/**
+ * Authenticates any active, non-deleted user for Team Chat API Route Handlers
+ * and enforces `communication.enabled && communication.chating` permissions.
+ */
+export async function requireActiveChatUser(): Promise<ActiveChatUserResult> {
+  const session = await auth();
+
+  if (!session?.user?.id || !session?.user?.email) {
+    return {
+      ok: false,
+      status: 401,
+      error: "Unauthorized: Active session required.",
+    };
+  }
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      isActive: true,
+      deletedAt: true,
+    },
+  });
+
+  if (!dbUser || !dbUser.isActive || dbUser.deletedAt) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Forbidden: Account is inactive or does not exist.",
+    };
+  }
+
+  const permCtx = await getUserPermissionContext(dbUser.id, dbUser.role);
+  const canChat =
+    permCtx.bypassAll ||
+    (permCtx.effective.communication.enabled && permCtx.effective.communication.chating);
+
+  if (!canChat) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Forbidden: Team chat permission is disabled.",
+    };
+  }
+
+  const canBroadcast =
+    permCtx.bypassAll ||
+    (permCtx.effective.communication.enabled && permCtx.effective.communication.chatBroadcast);
+
+  return {
+    ok: true,
+    user: {
+      id: dbUser.id,
+      name: dbUser.name,
+      email: dbUser.email,
+      role: dbUser.role,
+      canBroadcast,
+    },
+  };
+}
+
 export interface AuthenticatedComplianceOrAdminUser {
   id: string;
   name: string;

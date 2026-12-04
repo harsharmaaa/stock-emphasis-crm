@@ -111,6 +111,12 @@ const NAVIGATION_GROUPS: NavGroup[] = [
     collapsible: true,
     items: [
       {
+        title: "Team Chat",
+        href: "/employee/chat",
+        icon: MessageSquare,
+        status: "active",
+      },
+      {
         title: "SMS Client",
         href: "/employee/sms",
         icon: MessageSquare,
@@ -165,6 +171,8 @@ export function EmployeeNav({
         return eff.payment.enabled;
       case "/employee/invoices":
         return eff.invoice.enabled;
+      case "/employee/chat":
+        return eff.communication.enabled && eff.communication.chating;
       case "/employee/sms":
         return eff.sms.enabled;
       case "/employee/calling":
