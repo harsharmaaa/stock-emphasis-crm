@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { EmployeeNav } from "./employee-nav";
+import { EmailQuickMenu } from "./email-quick-menu";
 import { WelcomeToast } from "@/src/components/shared/welcome-toast";
 import type { PermissionMatrix } from "@/src/features/permissions/types";
 import { usePermission } from "@/src/features/permissions/permission-context";
@@ -144,6 +145,9 @@ export function EmployeeShell({
   const showLeadsMenu = can((p) => p.leads.enabled);
   const canAddLead = can((p) => p.leads.enabled && p.leads.sections.addLead);
   const canChat = can((p) => p.communication.enabled && p.communication.chating);
+  const canInternalMail = can(
+    (p) => p.communication.enabled && p.communication.internalMailing
+  );
 
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
 
@@ -747,6 +751,8 @@ export function EmployeeShell({
                   )}
                 </Link>
               )}
+
+              {canInternalMail && <EmailQuickMenu basePath="/employee/email" />}
 
               {/* Callback Reminders Bell (preserves audio & snooze logic) */}
               <EmployeeCallbackBell />

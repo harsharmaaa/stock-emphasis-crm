@@ -10,6 +10,7 @@ import {
   CreditCard,
   Receipt,
   MessageSquare,
+  Mail,
   PhoneCall,
   X,
   Sparkles,
@@ -117,6 +118,12 @@ const NAVIGATION_GROUPS: NavGroup[] = [
         status: "active",
       },
       {
+        title: "Email",
+        href: "/employee/email",
+        icon: Mail,
+        status: "active",
+      },
+      {
         title: "SMS Client",
         href: "/employee/sms",
         icon: MessageSquare,
@@ -173,6 +180,8 @@ export function EmployeeNav({
         return eff.invoice.enabled;
       case "/employee/chat":
         return eff.communication.enabled && eff.communication.chating;
+      case "/employee/email":
+        return eff.communication.enabled && eff.communication.internalMailing;
       case "/employee/sms":
         return eff.sms.enabled;
       case "/employee/calling":

@@ -291,6 +291,13 @@ const NAVIGATION_GROUPS: NavGroup[] = [
         exact: false,
         status: "active",
       },
+      {
+        title: "Email",
+        href: "/admin/email",
+        icon: Mail,
+        exact: false,
+        status: "active",
+      },
     ],
   },
 ];
@@ -311,6 +318,9 @@ export function AdminNav({
   const searchParams = useSearchParams();
   const { can } = usePermission();
   const canChat = can((p) => p.communication.enabled && p.communication.chating);
+  const canInternalMail = can(
+    (p) => p.communication.enabled && p.communication.internalMailing
+  );
 
   // Collapsible section state for Leads, History and Operations groups
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({
@@ -484,7 +494,11 @@ export function AdminNav({
                 {!isGroupCollapsed && (
                   <nav className="space-y-1">
                     {group.items
-                      .filter((item) => item.href !== "/admin/chat" || canChat)
+                      .filter(
+                        (item) =>
+                          (item.href !== "/admin/chat" || canChat) &&
+                          (item.href !== "/admin/email" || canInternalMail)
+                      )
                       .map((item) => {
                       const IconComponent = item.icon;
 

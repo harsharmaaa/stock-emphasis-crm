@@ -341,6 +341,77 @@ export async function requireActiveChatUser(): Promise<ActiveChatUserResult> {
   };
 }
 
+export interface AuthenticatedEmailUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+}
+
+export type ActiveEmailUserResult =
+  | { ok: true; user: AuthenticatedEmailUser }
+  | { ok: false; status: 401 | 403; error: string };
+
+/**
+ * Authenticates any active, non-deleted user for Internal Email API Route Handlers
+ * and enforces `communication.enabled && communication.internalMailing` permissions.
+ */
+export async function requireActiveEmailUser(): Promise<ActiveEmailUserResult> {
+  const session = await auth();
+
+  if (!session?.user?.id || !session?.user?.email) {
+    return {
+      ok: false,
+      status: 401,
+      error: "Unauthorized: Active session required.",
+    };
+  }
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      isActive: true,
+      deletedAt: true,
+    },
+  });
+
+  if (!dbUser || !dbUser.isActive || dbUser.deletedAt) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Forbidden: Account is inactive or does not exist.",
+    };
+  }
+
+  const permCtx = await getUserPermissionContext(dbUser.id, dbUser.role);
+  const canInternalMail =
+    permCtx.bypassAll ||
+    (permCtx.effective.communication.enabled &&
+      permCtx.effective.communication.internalMailing);
+
+  if (!canInternalMail) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Forbidden: Internal mailing permission is disabled.",
+    };
+  }
+
+  return {
+    ok: true,
+    user: {
+      id: dbUser.id,
+      name: dbUser.name,
+      email: dbUser.email,
+      role: dbUser.role,
+    },
+  };
+}
+
 export interface AuthenticatedComplianceOrAdminUser {
   id: string;
   name: string;

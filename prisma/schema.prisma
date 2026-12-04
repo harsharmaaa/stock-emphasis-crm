@@ -90,6 +90,13 @@ model User {
   chatParticipations      ChatParticipant[]
   chatMessagesSent        ChatMessage[]        @relation("ChatMessageSender")
 
+  // Internal CRM Mail
+  internalEmailGroupsCreated     InternalEmailGroup[]       @relation("InternalEmailGroupCreator")
+  internalEmailGroupMemberships  InternalEmailGroupMember[] @relation("InternalEmailGroupMemberUser")
+  internalEmailFolders           InternalEmailFolder[]      @relation("InternalEmailFolderUser")
+  internalEmailsSent             InternalEmail[]            @relation("InternalEmailSender")
+  internalEmailReceipts          InternalEmailRecipient[]   @relation("InternalEmailRecipientUser")
+
   // Soft delete
   deletedAt         DateTime?
 
@@ -595,4 +602,78 @@ model ChatMessage {
   createdAt DateTime   @default(now())
 
   @@index([threadId, createdAt])
+}
+
+model InternalEmailGroup {
+  id          String                     @id @default(cuid())
+  name        String
+  description String?
+  createdById String
+  createdBy   User                       @relation("InternalEmailGroupCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
+
+  members     InternalEmailGroupMember[]
+  emails      InternalEmail[]
+
+  @@index([createdById])
+  @@index([name])
+}
+
+model InternalEmailGroupMember {
+  id        String             @id @default(cuid())
+  groupId   String
+  group     InternalEmailGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User               @relation("InternalEmailGroupMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime           @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model InternalEmailFolder {
+  id        String                   @id @default(cuid())
+  userId    String
+  user      User                     @relation("InternalEmailFolderUser", fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime                 @default(now())
+
+  recipients InternalEmailRecipient[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model InternalEmail {
+  id        String              @id @default(cuid())
+  senderId  String
+  sender    User                @relation("InternalEmailSender", fields: [senderId], references: [id], onDelete: Cascade)
+  groupId   String?
+  group     InternalEmailGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  subject   String
+  body      String
+  createdAt DateTime            @default(now())
+
+  recipients InternalEmailRecipient[]
+
+  @@index([senderId, createdAt])
+  @@index([groupId])
+}
+
+model InternalEmailRecipient {
+  id        String               @id @default(cuid())
+  emailId   String
+  email     InternalEmail        @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                 @relation("InternalEmailRecipientUser", fields: [userId], references: [id], onDelete: Cascade)
+  folderId  String?
+  folder    InternalEmailFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  isRead    Boolean              @default(false)
+  readAt    DateTime?
+  isDeleted Boolean              @default(false)
+
+  @@unique([emailId, userId])
+  @@index([userId, isDeleted, isRead])
+  @@index([folderId])
 }

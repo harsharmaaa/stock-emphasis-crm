@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { ManagerNav } from "./manager-nav";
+import { EmailQuickMenu } from "./email-quick-menu";
 import { WelcomeToast } from "@/src/components/shared/welcome-toast";
 import type { PermissionMatrix } from "@/src/features/permissions/types";
 import { usePermission } from "@/src/features/permissions/permission-context";
@@ -27,7 +28,6 @@ import {
   ScrollText,
   Contact,
   MessageSquare,
-  Mail,
   Lightbulb,
   X,
   History,
@@ -87,6 +87,9 @@ export function ManagerShell({
   const showLeadsMenu = can((p) => p.leads.enabled);
   const canAddLead = can((p) => p.leads.enabled && p.leads.sections.addLead);
   const canChat = can((p) => p.communication.enabled && p.communication.chating);
+  const canInternalMail = can(
+    (p) => p.communication.enabled && p.communication.internalMailing
+  );
 
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
 
@@ -631,21 +634,7 @@ export function ManagerShell({
               </Link>
             )}
 
-            {/* Email (Upcoming - Disabled) */}
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              className="hidden sm:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed shrink-0"
-              title="Email Integration — Upcoming"
-              aria-label="Email Integration (Upcoming)"
-            >
-              <Mail className="size-3.5 shrink-0" />
-              <span className="hidden xl:inline">Email</span>
-              <span className="hidden 2xl:inline px-1.5 py-0.2 rounded-full bg-slate-200/70 dark:bg-white/[0.08] text-slate-500 dark:text-slate-400 text-[9px] font-semibold leading-tight">
-                Soon
-              </span>
-            </button>
+            {canInternalMail && <EmailQuickMenu basePath="/manager/email" />}
 
             {/* Tips (Upcoming - Disabled) */}
             <button

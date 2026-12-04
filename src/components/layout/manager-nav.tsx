@@ -26,6 +26,7 @@ import {
   PanelLeftOpen,
   Briefcase,
   MessageSquare,
+  Mail,
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
 import { BrandLogo } from "@/src/components/shared/brand-logo";
@@ -207,6 +208,13 @@ const NAVIGATION_GROUPS: NavGroup[] = [
         exact: false,
         status: "active",
       },
+      {
+        title: "Email",
+        href: "/manager/email",
+        icon: Mail,
+        exact: false,
+        status: "active",
+      },
     ],
   },
 ];
@@ -259,6 +267,8 @@ export function ManagerNav({
         return eff.report.enabled && eff.report.invoice;
       case "/manager/chat":
         return eff.communication.enabled && eff.communication.chating;
+      case "/manager/email":
+        return eff.communication.enabled && eff.communication.internalMailing;
       default:
         return true;
     }
