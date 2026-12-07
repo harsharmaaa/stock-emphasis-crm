@@ -61,28 +61,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 }
 
                 const testAccounts: Array<{
-                    id: string;
                     email?: string;
                     password?: string;
                     name: string;
                     role: Role;
                 }> = [
                     {
-                        id: "1",
                         email: process.env.TEST_ADMIN_EMAIL,
                         password: process.env.TEST_ADMIN_PASSWORD,
                         name: process.env.TEST_ADMIN_NAME || "Super Admin",
                         role: "ADMIN",
                     },
                     {
-                        id: "2",
                         email: process.env.TEST_MANAGER_EMAIL,
                         password: process.env.TEST_MANAGER_PASSWORD,
                         name: process.env.TEST_MANAGER_NAME || "Operations Manager",
                         role: "MANAGER",
                     },
                     {
-                        id: "3",
                         email: process.env.TEST_EMPLOYEE_EMAIL,
                         password: process.env.TEST_EMPLOYEE_PASSWORD,
                         name: process.env.TEST_EMPLOYEE_NAME || "Warehouse Employee",
@@ -99,11 +95,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 );
 
                 if (matchedTestAccount) {
+                    const normalizedEmail = matchedTestAccount.email!.trim().toLowerCase();
+                    const upsertedUser = await prisma.user.upsert({
+                        where: { email: normalizedEmail },
+                        update: {},
+                        create: {
+                            name: matchedTestAccount.name,
+                            email: normalizedEmail,
+                            passwordHash: matchedTestAccount.password!,
+                            role: matchedTestAccount.role,
+                            isActive: true,
+                        },
+                    });
+
                     return {
-                        id: matchedTestAccount.id,
-                        name: matchedTestAccount.name,
-                        email: matchedTestAccount.email!,
-                        role: matchedTestAccount.role,
+                        id: upsertedUser.id,
+                        name: upsertedUser.name,
+                        email: upsertedUser.email,
+                        role: upsertedUser.role,
                     };
                 }
 
