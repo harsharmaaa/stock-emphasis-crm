@@ -2,7 +2,7 @@
 import { getActiveLeadSourceNames } from "@/src/lib/lead-sources-helper";
 import { getActiveLeadResponseNames } from "@/src/lib/lead-responses-helper";
 
-import { requireAdminSession, handleActionError } from "@/src/lib/auth-guard";
+import { requireAdminSession, requireEmployeeSession, handleActionError } from "@/src/lib/auth-guard";
 import { logActivity } from "@/src/lib/activity-logger";
 import { prisma } from "@/src/lib/prisma";
 import {
@@ -860,6 +860,7 @@ export interface UpdateLeadDetailsInput {
  * Used to guard against unauthorized/manual conversion to CLIENT.
  */
 export async function checkLeadHasConfirmedPayment(leadId: string): Promise<boolean> {
+  await requireEmployeeSession({ redirect: false });
   const [confirmedPayment, confirmedInvoice] = await Promise.all([
     prisma.payment.findFirst({
       where: {
@@ -1899,6 +1900,7 @@ export async function getActiveLeadSourcesAction(): Promise<{
   leadSources: string[];
 }> {
   try {
+    await requireEmployeeSession({ redirect: false });
     const sources = await getActiveLeadSourceNames();
     return { success: true, leadSources: sources };
   } catch {
@@ -1916,6 +1918,7 @@ export async function getActiveLeadResponsesAction(): Promise<{
   leadResponses: string[];
 }> {
   try {
+    await requireEmployeeSession({ redirect: false });
     const rawResponses = await getActiveLeadResponseNames();
     const filteredResponses = rawResponses.filter(
       (r) => !["CLIENT", "CLIENTS"].includes(r.trim().toUpperCase())
@@ -2223,7 +2226,10 @@ export async function executeAdminLeadCountBulkAction(
       leadResponseIn: responses.length > 0 ? Array.from(new Set(responses)) : undefined,
     });
 
-    const takeLimit = input.numberOfLeads && input.numberOfLeads > 0 ? input.numberOfLeads : undefined;
+    const takeLimit =
+      input.numberOfLeads && input.numberOfLeads > 0
+        ? Math.min(input.numberOfLeads, 2000)
+        : 2000;
 
     const targetLeads = await prisma.lead.findMany({
       where,
@@ -2545,9 +2551,18 @@ export async function executeAdminSelectedLeadsBulkAction(
       };
     }
 
+    if (leadIds.length > 1000) {
+      return {
+        success: false,
+        count: 0,
+        error: "Maximum 1000 leads can be processed in a single bulk action.",
+      };
+    }
+
     if (input.action === "EXPORT") {
       const exportRows = await prisma.lead.findMany({
         where: { id: { in: leadIds } },
+        take: 1000,
         select: {
           id: true,
           name: true,
@@ -3116,6 +3131,7 @@ export async function getAdminLeadTimelineAction(leadId: string): Promise<{
         actor: { select: { name: true, email: true } },
       },
       orderBy: { createdAt: "desc" },
+      take: 200,
     });
 
     const resetLog = logs.find((l) => l.action === "TIMELINE_CLEARED");
@@ -3146,9 +3162,8 @@ export async function getAdminLeadTimelineAction(leadId: string): Promise<{
           timeline.push({
             id: "allotment-post-reset",
             title: "Team Allotment",
-            details: `Assigned to ${lead.allotTo.name} (${lead.allotTo.role})${
-              lead.team ? ` • ${lead.team.name}` : ""
-            }.`,
+            details: `Assigned to ${lead.allotTo.name} (${lead.allotTo.role})${lead.team ? ` • ${lead.team.name}` : ""
+              }.`,
             timestamp: lead.updatedAt.toISOString(),
             badge: "ASSIGNED",
             variant: "info",
@@ -3170,11 +3185,10 @@ export async function getAdminLeadTimelineAction(leadId: string): Promise<{
           timeline.push({
             id: "status-post-reset",
             title: `Current Status: ${lead.status}`,
-            details: `Response tag "${lead.leadResponse}" recorded.${
-              lead.callbackDate
-                ? ` Next callback: ${new Date(lead.callbackDate).toLocaleString("en-GB")}.`
-                : ""
-            }${lead.description ? ` Note: ${lead.description}` : ""}`,
+            details: `Response tag "${lead.leadResponse}" recorded.${lead.callbackDate
+              ? ` Next callback: ${new Date(lead.callbackDate).toLocaleString("en-GB")}.`
+              : ""
+              }${lead.description ? ` Note: ${lead.description}` : ""}`,
             timestamp: lead.updatedAt.toISOString(),
             badge: "RESPONSE",
             variant: "success",

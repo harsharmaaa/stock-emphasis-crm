@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
@@ -236,6 +237,10 @@ model Lead {
   @@index([allotToId, leadSource, status])
   @@index([leadSource, allotToId])
   @@index([teamId, status])
+  @@index([teamId, createdAt(sort: Desc)])
+  @@index([allotToId, createdAt(sort: Desc)])
+  @@index([createdById])
+  @@index([leadResponse])
   @@index([updatedAt])
   @@index([leadSource])
 }
@@ -450,6 +455,9 @@ model FreeTrial {
   @@index([assignedToId])
   @@index([teamId])
   @@index([status])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([assignedToId, status])
+  @@index([teamId, status])
   @@index([startDate, endDate])
   @@index([createdAt])
 }
@@ -488,6 +496,10 @@ model Payment {
   @@index([leadOwnerId])
   @@index([teamId])
   @@index([status])
+  @@index([status, paymentDate(sort: Desc)])
+  @@index([leadOwnerId, status])
+  @@index([teamId, status])
+  @@index([createdById, status])
   @@index([paymentDate])
   @@index([invoiceNumber])
   @@index([createdAt])
@@ -527,6 +539,9 @@ model Invoice {
   @@index([assignedToId])
   @@index([teamId])
   @@index([status])
+  @@index([status, invoiceDate(sort: Desc)])
+  @@index([assignedToId, status])
+  @@index([teamId, status])
   @@index([invoiceDate])
   @@index([createdAt])
 }
@@ -577,6 +592,7 @@ model ChatThread {
   messages      ChatMessage[]
 
   @@index([lastMessageAt])
+  @@index([type, lastMessageAt])
 }
 
 model ChatParticipant {
@@ -602,6 +618,7 @@ model ChatMessage {
   createdAt DateTime   @default(now())
 
   @@index([threadId, createdAt])
+  @@index([senderId])
 }
 
 model InternalEmailGroup {
@@ -675,5 +692,6 @@ model InternalEmailRecipient {
 
   @@unique([emailId, userId])
   @@index([userId, isDeleted, isRead])
+  @@index([userId, isDeleted, folderId])
   @@index([folderId])
 }

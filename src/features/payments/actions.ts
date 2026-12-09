@@ -6,6 +6,7 @@ import {
   handleActionError,
 } from "@/src/lib/auth-guard";
 import { getUserPermissionContext } from "@/src/features/permissions/server";
+import { verifyLeadAccess } from "@/src/lib/lead-scope-guard";
 import { prisma } from "@/src/lib/prisma";
 import { logActivity } from "@/src/lib/activity-logger";
 import { Prisma } from "@prisma/client";
@@ -101,6 +102,7 @@ export async function getLeadServiceRenewalAction({
   error?: string;
 }> {
   try {
+    const sessionUser = await requireEmployeeSession({ redirect: false });
     const today = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
     const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
@@ -111,6 +113,32 @@ export async function getLeadServiceRenewalAction({
         hasPreviousService: false,
         recommendedStartDate: todayStr,
       };
+    }
+
+    if (sessionUser.role === "EMPLOYEE") {
+      const [lead, permCtx] = await Promise.all([
+        prisma.lead.findUnique({
+          where: { id: leadId },
+          select: { id: true, allotToId: true },
+        }),
+        getUserPermissionContext(sessionUser.id, sessionUser.role),
+      ]);
+
+      if (!lead) {
+        return { success: false, error: "Lead not found." };
+      }
+
+      if (
+        !permCtx.bypassAll &&
+        lead.allotToId &&
+        lead.allotToId !== sessionUser.id &&
+        !permCtx.effective.payment.addAnotherClientsPayment
+      ) {
+        return {
+          success: false,
+          error: "Forbidden: You do not have access to this lead's service renewal dates.",
+        };
+      }
     }
 
     // 1. Find latest approved/running invoice for this lead (matching product first if given)
@@ -418,15 +446,22 @@ export async function getLeadPaymentsAction(
   leadId: string
 ): Promise<{ success: boolean; payments?: LeadPaymentViewItem[]; error?: string }> {
   try {
-    await requireEmployeeSession({ redirect: false });
+    const sessionUser = await requireEmployeeSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (!permCtx.bypassAll && !permCtx.effective.payment.enabled) {
+      return { success: false, error: "Forbidden: Payment permission is disabled for your profile." };
+    }
 
-    if (!leadId) {
-      return { success: false, error: "Lead ID is required." };
+    const cleanLeadId = typeof leadId === "string" ? leadId.trim() : "";
+    const access = await verifyLeadAccess(sessionUser, cleanLeadId);
+    if (!access.ok) {
+      return { success: false, error: access.error };
     }
 
     const payments = await prisma.payment.findMany({
-      where: { leadId },
+      where: { leadId: cleanLeadId },
       orderBy: { paymentDate: "desc" },
+      take: 200,
       include: {
         createdBy: { select: { name: true } },
         paymentMode: { select: { name: true } },
@@ -498,6 +533,7 @@ export async function getAdminApprovalPaymentsAction(params?: {
       prisma.payment.findMany({
         where,
         orderBy: { createdAt: "desc" },
+        take: 200,
         include: {
           createdBy: { select: { name: true } },
           paymentMode: { select: { name: true } },

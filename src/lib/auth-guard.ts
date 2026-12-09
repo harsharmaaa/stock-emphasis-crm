@@ -13,12 +13,6 @@ export interface AuthenticatedAdminUser {
   role: Role;
 }
 
-const STATIC_TEST_ACCOUNT_IDS = new Set(["1", "2", "3"]);
-
-function isStaticTestAccount(id: string): boolean {
-  return STATIC_TEST_ACCOUNT_IDS.has(id);
-}
-
 type AuthGuardResult<T> =
   | { success: true; user: T }
   | { success: false; redirectUrl: string; errorMessage: string };
@@ -46,18 +40,6 @@ const getCachedAdminSession = cache(async (): Promise<AuthGuardResult<Authentica
       success: false,
       redirectUrl: role === "MANAGER" ? "/manager" : "/employee",
       errorMessage: "Forbidden: Administrator privileges required.",
-    };
-  }
-
-  if (isStaticTestAccount(id)) {
-    return {
-      success: true,
-      user: {
-        id,
-        name: name ?? "Administrator",
-        email,
-        role,
-      },
     };
   }
 
@@ -142,25 +124,13 @@ const getCachedManagerSession = cache(async (): Promise<AuthGuardResult<Authenti
     };
   }
 
-  if (isStaticTestAccount(id)) {
-    return {
-      success: true,
-      user: {
-        id,
-        name: name ?? "Operations Manager",
-        email,
-        role,
-      },
-    };
-  }
-
-  // Real-time database verification: ensure user exists, is active, and is MANAGER (or ADMIN)
+  // Real-time database verification: ensure user exists, is active, not deleted, and is MANAGER (or ADMIN)
   const dbUser = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, role: true, isActive: true },
+    select: { id: true, role: true, isActive: true, deletedAt: true },
   });
 
-  if (!dbUser || !dbUser.isActive) {
+  if (!dbUser || !dbUser.isActive || dbUser.deletedAt) {
     return {
       success: false,
       redirectUrl: "/login",
@@ -235,38 +205,15 @@ const getCachedEmployeeSession = cache(async (): Promise<AuthGuardResult<Authent
     };
   }
 
-  const { id, name, email, role } = session.user;
+  const { id, name, email } = session.user;
 
-  if (isStaticTestAccount(id)) {
-    const resolvedRole: Role = role ?? "EMPLOYEE";
-    if (resolvedRole !== "EMPLOYEE" && resolvedRole !== "ADMIN" && resolvedRole !== "MANAGER") {
-      return {
-        success: false,
-        redirectUrl: "/login",
-        errorMessage: "Forbidden: Employee workspace access required.",
-      };
-    }
-
-    return {
-      success: true,
-      user: {
-        id,
-        name: name ?? "Warehouse Employee",
-        email,
-        role: resolvedRole,
-        teamId: null,
-        managerId: null,
-      },
-    };
-  }
-
-  // Real-time database verification: ensure user exists and is active
+  // Real-time database verification: ensure user exists, is active, and not deleted
   const dbUser = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, role: true, isActive: true, teamId: true, managerId: true },
+    select: { id: true, role: true, isActive: true, deletedAt: true, teamId: true, managerId: true },
   });
 
-  if (!dbUser || !dbUser.isActive) {
+  if (!dbUser || !dbUser.isActive || dbUser.deletedAt) {
     return {
       success: false,
       redirectUrl: "/login",
@@ -345,20 +292,6 @@ export async function requireActiveChatUser(): Promise<ActiveChatUserResult> {
     };
   }
 
-  if (isStaticTestAccount(session.user.id)) {
-    const resolvedRole: Role = session.user.role ?? "EMPLOYEE";
-    return {
-      ok: true,
-      user: {
-        id: session.user.id,
-        name: session.user.name ?? "Test User",
-        email: session.user.email,
-        role: resolvedRole,
-        canBroadcast: resolvedRole === "ADMIN" || resolvedRole === "MANAGER",
-      },
-    };
-  }
-
   const dbUser = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: {
@@ -434,18 +367,6 @@ export async function requireActiveEmailUser(): Promise<ActiveEmailUserResult> {
     };
   }
 
-  if (isStaticTestAccount(session.user.id)) {
-    return {
-      ok: true,
-      user: {
-        id: session.user.id,
-        name: session.user.name ?? "Test User",
-        email: session.user.email,
-        role: session.user.role ?? "EMPLOYEE",
-      },
-    };
-  }
-
   const dbUser = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: {
@@ -518,22 +439,7 @@ const getCachedComplianceOrAdminSession = cache(
       };
     }
 
-    const { id, name, email, role } = session.user;
-
-    if (isStaticTestAccount(id) && role === "ADMIN") {
-      return {
-        success: true,
-        user: {
-          id,
-          name: name ?? "Administrator",
-          email,
-          role,
-          isCompliance: false,
-          departmentName: null,
-          profileName: null,
-        },
-      };
-    }
+    const { id, name, email } = session.user;
 
     const dbUser = await prisma.user.findUnique({
       where: { id },

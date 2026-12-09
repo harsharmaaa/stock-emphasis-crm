@@ -1,8 +1,6 @@
 "use server";
 
 import {
-  requireAdminSession,
-  requireManagerSession,
   requireEmployeeSession,
   handleActionError,
 } from "@/src/lib/auth-guard";
@@ -73,8 +71,21 @@ async function getManagerScoping(managerId: string, isAdmin: boolean) {
   return { isAdmin: false, allowedUserIds, relevantTeamIds };
 }
 
+function resolveVerifiedInvoiceHistoryRole(
+  verifiedRole: string,
+  requestedPortalRole?: "ADMIN" | "MANAGER" | "EMPLOYEE"
+): "ADMIN" | "MANAGER" | "EMPLOYEE" {
+  if (verifiedRole === "ADMIN") {
+    return requestedPortalRole ?? "ADMIN";
+  }
+  if (verifiedRole === "MANAGER") {
+    return requestedPortalRole === "EMPLOYEE" ? "EMPLOYEE" : "MANAGER";
+  }
+  return "EMPLOYEE";
+}
+
 /**
- * Returns dynamic database-backed filter options for Invoice History based on user role.
+ * Returns dynamic database-backed filter options for Invoice History based on verified user role.
  */
 export async function getInvoiceHistoryFiltersAction(portalRole?: "ADMIN" | "MANAGER" | "EMPLOYEE"): Promise<{
   success: boolean;
@@ -82,26 +93,9 @@ export async function getInvoiceHistoryFiltersAction(portalRole?: "ADMIN" | "MAN
   error?: string;
 }> {
   try {
-    let role = portalRole;
-    let userId = "";
-
-    if (!role) {
-      try {
-        const admin = await requireAdminSession({ redirect: false });
-        role = "ADMIN";
-        userId = admin.id;
-      } catch {
-        try {
-          const mgr = await requireManagerSession({ redirect: false });
-          role = "MANAGER";
-          userId = mgr.id;
-        } catch {
-          const emp = await requireEmployeeSession({ redirect: false });
-          role = "EMPLOYEE";
-          userId = emp.id;
-        }
-      }
-    }
+    const sessionUser = await requireEmployeeSession({ redirect: false });
+    const role = resolveVerifiedInvoiceHistoryRole(sessionUser.role, portalRole);
+    const userId = sessionUser.id;
 
     let userWhere: Prisma.UserWhereInput = { isActive: true };
 
@@ -162,28 +156,8 @@ export async function getInvoiceHistoryAction(
   portalRole?: "ADMIN" | "MANAGER" | "EMPLOYEE"
 ): Promise<GetInvoiceHistoryResult> {
   try {
-    let sessionUser: { id: string; role: string } | null = null;
-    let effectiveRole: "ADMIN" | "MANAGER" | "EMPLOYEE" = portalRole || "EMPLOYEE";
-
-    try {
-      const admin = await requireAdminSession({ redirect: false });
-      sessionUser = admin;
-      if (!portalRole) effectiveRole = "ADMIN";
-    } catch {
-      try {
-        const mgr = await requireManagerSession({ redirect: false });
-        sessionUser = mgr;
-        if (!portalRole) effectiveRole = "MANAGER";
-      } catch {
-        const emp = await requireEmployeeSession({ redirect: false });
-        sessionUser = emp;
-        if (!portalRole) effectiveRole = "EMPLOYEE";
-      }
-    }
-
-    if (!sessionUser) {
-      return { success: false, error: "Unauthorized session." };
-    }
+    const sessionUser = await requireEmployeeSession({ redirect: false });
+    const effectiveRole = resolveVerifiedInvoiceHistoryRole(sessionUser.role, portalRole);
 
     const where: Prisma.InvoiceWhereInput = {};
 
@@ -358,6 +332,7 @@ export async function getInvoiceHistoryAction(
           OR: serials.map((s) => ({ details: { contains: s } })),
         },
         orderBy: { createdAt: "desc" },
+        take: 200,
         select: { details: true },
       });
 

@@ -49,33 +49,30 @@ export async function getUnreadCountsForUser(userId: string): Promise<{
   totalUnread: number;
   byThread: Map<string, number>;
 }> {
-  const participations = await prisma.chatParticipant.findMany({
-    where: { userId },
-    select: { threadId: true, lastReadAt: true },
-  });
+  const rows = await prisma.$queryRaw<Array<{ threadId: string; unreadCount: bigint }>>`
+    SELECT cp."threadId", COUNT(cm."id") AS "unreadCount"
+    FROM "ChatParticipant" cp
+    INNER JOIN "ChatMessage" cm
+      ON cm."threadId" = cp."threadId"
+     AND cm."senderId" <> cp."userId"
+     AND cm."createdAt" > cp."lastReadAt"
+    WHERE cp."userId" = ${userId}
+    GROUP BY cp."threadId"
+  `;
 
   const byThread = new Map<string, number>();
-  if (participations.length === 0) {
-    return { totalUnread: 0, byThread };
-  }
+  let totalUnread = 0;
 
-  const unreadMessages = await prisma.chatMessage.findMany({
-    where: {
-      senderId: { not: userId },
-      OR: participations.map((p) => ({
-        threadId: p.threadId,
-        createdAt: { gt: p.lastReadAt },
-      })),
-    },
-    select: { threadId: true },
-  });
-
-  for (const msg of unreadMessages) {
-    byThread.set(msg.threadId, (byThread.get(msg.threadId) ?? 0) + 1);
+  for (const row of rows) {
+    const count = Number(row.unreadCount) || 0;
+    if (count > 0) {
+      byThread.set(row.threadId, count);
+      totalUnread += count;
+    }
   }
 
   return {
-    totalUnread: unreadMessages.length,
+    totalUnread,
     byThread,
   };
 }

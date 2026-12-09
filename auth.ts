@@ -1,6 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { compare } from "bcryptjs";
+import { compare, hash } from "bcryptjs";
 import { prisma } from "./src/lib/prisma";
 import type { Role } from "@prisma/client";
 
@@ -46,9 +46,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                         credentials.password,
                         user.passwordHash
                     ).catch(() => false);
-                    const isPlainTextMatch = credentials.password === user.passwordHash;
 
-                    if (!isHashedMatch && !isPlainTextMatch) {
+                    if (!isHashedMatch) {
                         return null;
                     }
 
@@ -60,60 +59,63 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                     };
                 }
 
-                const testAccounts: Array<{
-                    email?: string;
-                    password?: string;
-                    name: string;
-                    role: Role;
-                }> = [
-                    {
-                        email: process.env.TEST_ADMIN_EMAIL,
-                        password: process.env.TEST_ADMIN_PASSWORD,
-                        name: process.env.TEST_ADMIN_NAME || "Super Admin",
-                        role: "ADMIN",
-                    },
-                    {
-                        email: process.env.TEST_MANAGER_EMAIL,
-                        password: process.env.TEST_MANAGER_PASSWORD,
-                        name: process.env.TEST_MANAGER_NAME || "Operations Manager",
-                        role: "MANAGER",
-                    },
-                    {
-                        email: process.env.TEST_EMPLOYEE_EMAIL,
-                        password: process.env.TEST_EMPLOYEE_PASSWORD,
-                        name: process.env.TEST_EMPLOYEE_NAME || "Warehouse Employee",
-                        role: "EMPLOYEE",
-                    },
-                ];
-
-                const matchedTestAccount = testAccounts.find(
-                    (account) =>
-                        account.email &&
-                        account.password &&
-                        identifier.toLowerCase() === account.email.trim().toLowerCase() &&
-                        credentials.password === account.password
-                );
-
-                if (matchedTestAccount) {
-                    const normalizedEmail = matchedTestAccount.email!.trim().toLowerCase();
-                    const upsertedUser = await prisma.user.upsert({
-                        where: { email: normalizedEmail },
-                        update: {},
-                        create: {
-                            name: matchedTestAccount.name,
-                            email: normalizedEmail,
-                            passwordHash: matchedTestAccount.password!,
-                            role: matchedTestAccount.role,
-                            isActive: true,
+                if (process.env.NODE_ENV !== "production") {
+                    const testAccounts: Array<{
+                        email?: string;
+                        password?: string;
+                        name: string;
+                        role: Role;
+                    }> = [
+                        {
+                            email: process.env.TEST_ADMIN_EMAIL,
+                            password: process.env.TEST_ADMIN_PASSWORD,
+                            name: process.env.TEST_ADMIN_NAME || "Super Admin",
+                            role: "ADMIN",
                         },
-                    });
+                        {
+                            email: process.env.TEST_MANAGER_EMAIL,
+                            password: process.env.TEST_MANAGER_PASSWORD,
+                            name: process.env.TEST_MANAGER_NAME || "Operations Manager",
+                            role: "MANAGER",
+                        },
+                        {
+                            email: process.env.TEST_EMPLOYEE_EMAIL,
+                            password: process.env.TEST_EMPLOYEE_PASSWORD,
+                            name: process.env.TEST_EMPLOYEE_NAME || "Warehouse Employee",
+                            role: "EMPLOYEE",
+                        },
+                    ];
 
-                    return {
-                        id: upsertedUser.id,
-                        name: upsertedUser.name,
-                        email: upsertedUser.email,
-                        role: upsertedUser.role,
-                    };
+                    const matchedTestAccount = testAccounts.find(
+                        (account) =>
+                            account.email &&
+                            account.password &&
+                            identifier.toLowerCase() === account.email.trim().toLowerCase() &&
+                            credentials.password === account.password
+                    );
+
+                    if (matchedTestAccount) {
+                        const normalizedEmail = matchedTestAccount.email!.trim().toLowerCase();
+                        const hashedPassword = await hash(matchedTestAccount.password!, 10);
+                        const upsertedUser = await prisma.user.upsert({
+                            where: { email: normalizedEmail },
+                            update: {},
+                            create: {
+                                name: matchedTestAccount.name,
+                                email: normalizedEmail,
+                                passwordHash: hashedPassword,
+                                role: matchedTestAccount.role,
+                                isActive: true,
+                            },
+                        });
+
+                        return {
+                            id: upsertedUser.id,
+                            name: upsertedUser.name,
+                            email: upsertedUser.email,
+                            role: upsertedUser.role,
+                        };
+                    }
                 }
 
                 return null;

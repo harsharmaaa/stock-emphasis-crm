@@ -200,6 +200,9 @@ export async function getEmployeeLeadsAction(
   try {
     const employee = await requireEmployeeSession({ redirect: false });
     const permCtx = await getUserPermissionContext(employee.id, employee.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leads.enabled) {
+      return { success: false, error: "Forbidden: Leads module is disabled for your profile." };
+    }
     const customScope = await buildCustomLeadScopeWhere(employee.id, permCtx);
     const shouldHideMobile =
       !permCtx.bypassAll &&
@@ -228,7 +231,7 @@ export async function getEmployeeLeadsAction(
       : (page - 1) * pageSize;
 
     const shouldTakeAll = isOptionsObj && statusOrOptions.all === true;
-    const take = shouldTakeAll ? undefined : pageSize;
+    const take = shouldTakeAll ? 1000 : pageSize;
 
     // Strict Employee Ownership Filter (or custom profile scope when allotted)
     const employeeBoundary: Prisma.LeadWhereInput = customScope ?? {
@@ -1021,7 +1024,11 @@ export async function updateEmployeeLeadCallAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
-    const { leadId } = input;
+    const permCtx = await getUserPermissionContext(employee.id, employee.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
+      return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
+    }
+    const leadId = typeof input.leadId === "string" ? input.leadId.trim() : "";
     if (!leadId) {
       return { success: false, error: "Lead ID is required." };
     }
@@ -1205,7 +1212,15 @@ export async function restoreEmployeeLeadAction(input: {
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
-    const { leadId, targetStatus = "READ" } = input;
+    const permCtx = await getUserPermissionContext(employee.id, employee.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
+      return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
+    }
+    const leadId = typeof input.leadId === "string" ? input.leadId.trim() : "";
+    const targetStatus = input.targetStatus === "UNREAD" ? "UNREAD" : "READ";
+    if (!leadId) {
+      return { success: false, error: "Lead ID is required." };
+    }
 
     const existingLead = await prisma.lead.findFirst({
       where: { id: leadId, allotToId: employee.id },
@@ -1342,7 +1357,11 @@ export async function updateEmployeeLeadDetailsAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
-    const { leadId } = input;
+    const permCtx = await getUserPermissionContext(employee.id, employee.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
+      return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
+    }
+    const leadId = typeof input.leadId === "string" ? input.leadId.trim() : "";
     if (!leadId) {
       return { success: false, error: "Lead ID is required." };
     }
@@ -2033,14 +2052,7 @@ export async function getEmployeeLeadCountsSummaryAction(
       }
     }
 
-    if (filters.leadOwnerId && filters.leadOwnerId.trim()) {
-      const owner = filters.leadOwnerId.trim();
-      if (owner === "DEACTIVATED") {
-        where.allotTo = { isActive: false };
-      } else if (owner !== employee.id) {
-        where.allotToId = owner;
-      }
-    }
+    // Note: filters.leadOwnerId is intentionally ignored for EMPLOYEE scope to prevent cross-user IDOR.
 
     const dateType = filters.lastUpdateDateType?.trim();
 

@@ -36,55 +36,39 @@ const SEED_ACCOUNTS: SeedAccountConfig[] = [
 ];
 
 async function seed() {
+  if (process.env.NODE_ENV === "production") {
+    console.log("[SEED] Skipping test-account seeding in production.");
+    return;
+  }
+
   console.log("[SEED] Checking environment variables for test accounts...");
 
-  // Verify that all required email and password variables are provided
-  const missingVariables: string[] = [];
-  for (const account of SEED_ACCOUNTS) {
-    if (!process.env[account.emailEnv]?.trim()) {
-      missingVariables.push(account.emailEnv);
-    }
-    if (!process.env[account.passwordEnv]?.trim()) {
-      missingVariables.push(account.passwordEnv);
-    }
-  }
-
-  if (missingVariables.length > 0) {
-    console.error(
-      `[SEED] FAILED: Missing required environment variables:\n` +
-      missingVariables.map((v) => `  - ${v}`).join("\n") +
-      `\nPlease add these variables to your .env file before running the seed script.`
-    );
-    process.exit(1);
-  }
-
-  let createdCount = 0;
+  let createdOrVerifiedCount = 0;
   let skippedCount = 0;
 
   for (const account of SEED_ACCOUNTS) {
-    const email = (process.env[account.emailEnv] as string).trim().toLowerCase();
-    const rawPassword = (process.env[account.passwordEnv] as string).trim();
-    const name = process.env[account.nameEnv]?.trim() || account.defaultName;
+    const rawEmail = process.env[account.emailEnv]?.trim();
+    const rawPassword = process.env[account.passwordEnv]?.trim();
 
-    // Check if account already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (existingUser) {
+    if (!rawEmail || !rawPassword) {
       console.log(
-        `[SEED] SKIPPED: User with email "${email}" already exists (Role: ${existingUser.role}). Existing details preserved.`
+        `[SEED] SKIPPED: ${account.role} (${account.emailEnv} / ${account.passwordEnv} not configured).`
       );
       skippedCount++;
       continue;
     }
 
+    const email = rawEmail.toLowerCase();
+    const name = process.env[account.nameEnv]?.trim() || account.defaultName;
+
     // Hash password with bcryptjs (10 salt rounds)
     const passwordHash = await hash(rawPassword, 10);
 
-    // Create user with assigned role and isActive = true
-    await prisma.user.create({
-      data: {
+    // Idempotent upsert: never overwrites existing live/user data
+    await prisma.user.upsert({
+      where: { email },
+      update: {},
+      create: {
         name,
         email,
         passwordHash,
@@ -94,13 +78,13 @@ async function seed() {
     });
 
     console.log(
-      `[SEED] CREATED: ${account.role} account created successfully for "${email}".`
+      `[SEED] ENSURED: ${account.role} account ready for "${email}".`
     );
-    createdCount++;
+    createdOrVerifiedCount++;
   }
 
   console.log(
-    `[SEED] Summary: ${createdCount} created, ${skippedCount} skipped (already existed).`
+    `[SEED] Summary: ${createdOrVerifiedCount} ensured, ${skippedCount} skipped.`
   );
 }
 

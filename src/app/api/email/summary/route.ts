@@ -42,6 +42,15 @@ export async function GET() {
       },
     }),
     prisma.internalEmailGroup.findMany({
+      where:
+        user.role === "ADMIN"
+          ? undefined
+          : {
+              OR: [
+                { createdById: user.id },
+                { members: { some: { userId: user.id } } },
+              ],
+            },
       orderBy: { name: "asc" },
       select: {
         id: true,

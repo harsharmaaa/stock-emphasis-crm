@@ -18,7 +18,11 @@ import { getActiveLeadResponseNames } from "@/src/lib/lead-responses-helper";
 import { logActivity } from "@/src/lib/activity-logger";
 import { revalidatePath } from "next/cache";
 import { Prisma, type Role } from "@prisma/client";
-import type { AllotmentUserOption, CreateLeadInput } from "@/src/features/leads/actions";
+import {
+  checkLeadHasConfirmedPayment,
+  type AllotmentUserOption,
+  type CreateLeadInput,
+} from "@/src/features/leads/actions";
 import type {
   EmployeeLeadCountFiltersInput,
   LeadCountSummaryResult,
@@ -246,7 +250,7 @@ export async function getManagerLeadsAction(
       : (page - 1) * pageSize;
 
     const shouldTakeAll = isOptionsObj && statusOrOptions.all === true;
-    const take = shouldTakeAll ? undefined : pageSize;
+    const take = shouldTakeAll ? 1000 : pageSize;
 
     // 2. Manager Boundary Filtering: fetch manager relations in a single query
     const managerUser = await prisma.user.findUnique({
@@ -1371,6 +1375,14 @@ export async function createManagerLeadAction(
     }
 
     // Create the lead strictly scoped
+    const requestedStatus = input.status?.trim() || "UNFOLLOWED";
+    if (["CLIENT", "CLIENTS"].includes(requestedStatus.toUpperCase())) {
+      return {
+        success: false,
+        error: "Client status cannot be assigned manually during lead creation.",
+      };
+    }
+
     const newLead = await prisma.lead.create({
       data: {
         name,
@@ -1393,7 +1405,7 @@ export async function createManagerLeadAction(
         leadSource: rawSource || "DIRECT",
         description: input.description?.trim() || null,
         experience: input.experience?.trim() || null,
-        status: input.status?.trim() || "UNFOLLOWED",
+        status: requestedStatus,
         callbackDate: parsedCallbackDate,
         allotToId: allottedUserId,
         teamId: allottedTeamId,
@@ -1626,7 +1638,11 @@ export async function updateManagerLeadCallAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
-    const { leadId } = input;
+    const permCtx = await getUserPermissionContext(manager.id, manager.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
+      return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
+    }
+    const leadId = typeof input.leadId === "string" ? input.leadId.trim() : "";
     if (!leadId) {
       return { success: false, error: "Lead ID is required." };
     }
@@ -1720,7 +1736,17 @@ export async function updateManagerLeadCallAction(
     }
     // 5. Fallback to explicitly passed status if any
     else if (input.status !== undefined) {
-      updateData.status = input.status?.trim() || existingLead.status;
+      const nextStatus = input.status?.trim() || existingLead.status;
+      if (["CLIENT", "CLIENTS"].includes(nextStatus.toUpperCase())) {
+        const hasConfirmed = await checkLeadHasConfirmedPayment(leadId);
+        if (!hasConfirmed) {
+          return {
+            success: false,
+            error: "Cannot convert lead to CLIENT without an approved payment or active invoice.",
+          };
+        }
+      }
+      updateData.status = nextStatus;
     }
 
     await prisma.lead.update({
@@ -1835,7 +1861,12 @@ export async function restoreManagerLeadAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
-    const { leadId, targetStatus = "READ", reason } = input;
+    const permCtx = await getUserPermissionContext(manager.id, manager.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
+      return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
+    }
+    const leadId = typeof input.leadId === "string" ? input.leadId.trim() : "";
+    const { targetStatus = "READ", reason } = input;
 
     if (!leadId) {
       return { success: false, error: "Lead ID is required." };
@@ -1927,7 +1958,11 @@ export async function updateManagerLeadDetailsAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
-    const { leadId } = input;
+    const permCtx = await getUserPermissionContext(manager.id, manager.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
+      return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
+    }
+    const leadId = typeof input.leadId === "string" ? input.leadId.trim() : "";
     if (!leadId) {
       return { success: false, error: "Lead ID is required." };
     }
@@ -2018,6 +2053,15 @@ export async function updateManagerLeadDetailsAction(
     if (input.leadResponse !== undefined) {
       const resp = input.leadResponse?.trim() || null;
       if (resp) {
+        if (["CLIENT", "CLIENTS"].includes(resp.toUpperCase())) {
+          const hasConfirmed = await checkLeadHasConfirmedPayment(leadId);
+          if (!hasConfirmed) {
+            return {
+              success: false,
+              error: "Cannot convert lead to CLIENT without an approved payment or active invoice.",
+            };
+          }
+        }
         const activeResponses = await getActiveLeadResponseNames();
         if (!activeResponses.includes(resp)) {
           return { success: false, error: "Invalid Lead Response selected." };
@@ -2051,7 +2095,17 @@ export async function updateManagerLeadDetailsAction(
     }
 
     if (input.status !== undefined) {
-      updateData.status = input.status?.trim() || existingLead.status;
+      const nextStatus = input.status?.trim() || existingLead.status;
+      if (["CLIENT", "CLIENTS"].includes(nextStatus.toUpperCase())) {
+        const hasConfirmed = await checkLeadHasConfirmedPayment(leadId);
+        if (!hasConfirmed) {
+          return {
+            success: false,
+            error: "Cannot convert lead to CLIENT without an approved payment or active invoice.",
+          };
+        }
+      }
+      updateData.status = nextStatus;
     }
 
     // STRICT DEFENSE: Never touch allotToId or teamId
@@ -2086,6 +2140,7 @@ export async function getActiveManagerLeadResponsesAction(): Promise<{
   leadResponses: string[];
 }> {
   try {
+    await requireManagerSession({ redirect: false });
     const responses = await getActiveLeadResponseNames();
     const filteredResponses = responses.filter(
       (r) => !["CLIENT", "CLIENTS"].includes(r.trim().toUpperCase())

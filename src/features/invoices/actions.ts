@@ -8,6 +8,7 @@ import {
   handleActionError,
 } from "@/src/lib/auth-guard";
 import { getUserPermissionContext } from "@/src/features/permissions/server";
+import { verifyLeadAccess } from "@/src/lib/lead-scope-guard";
 import { prisma } from "@/src/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { logActivity } from "@/src/lib/activity-logger";
@@ -58,11 +59,14 @@ interface LinkedPaymentSummary {
 export async function getLinkedPaymentMapBySerialAction(
   serials: string[]
 ): Promise<Record<string, LinkedPaymentSummary>> {
+  await requireEmployeeSession({ redirect: false });
   const map: Record<string, LinkedPaymentSummary> = {};
-  if (serials.length === 0) return map;
+  const boundedSerials = serials.slice(0, 200);
+  if (boundedSerials.length === 0) return map;
 
   const payments = await prisma.payment.findMany({
-    where: { invoiceNumber: { in: serials } },
+    where: { invoiceNumber: { in: boundedSerials } },
+    take: 200,
     select: {
       invoiceNumber: true,
       modeName: true,
@@ -92,7 +96,7 @@ export async function getLinkedPaymentMapBySerialAction(
   }
 
   // Fallback for direct Admin-created invoices without a linked Payment record
-  const missingSerials = serials.filter((s) => !map[s]);
+  const missingSerials = boundedSerials.filter((s) => !map[s]);
   if (missingSerials.length > 0) {
     const genLogs = await prisma.activityLog.findMany({
       where: {
@@ -100,6 +104,7 @@ export async function getLinkedPaymentMapBySerialAction(
         OR: missingSerials.map((s) => ({ details: { contains: s } })),
       },
       orderBy: { createdAt: "desc" },
+      take: 200,
       select: { details: true },
     });
 
@@ -221,6 +226,7 @@ export async function getAdminApprovalInvoicesAction(params?: {
           OR: serials.map((s) => ({ details: { contains: s } })),
         },
         orderBy: { createdAt: "desc" },
+        take: 200,
         select: { details: true },
       });
 
@@ -643,6 +649,7 @@ export async function getInvoiceTimelineAction({
   error?: string;
 }> {
   try {
+    const sessionUser = await requireEmployeeSession({ redirect: false });
     const invoice = await prisma.invoice.findUnique({
       where: { id: invoiceId },
       include: {
@@ -651,6 +658,7 @@ export async function getInvoiceTimelineAction({
           select: {
             id: true,
             name: true,
+            allotToId: true,
             payments: {
               where: serialNo ? { invoiceNumber: serialNo } : undefined,
               orderBy: { createdAt: "asc" },
@@ -665,6 +673,15 @@ export async function getInvoiceTimelineAction({
       return { success: false, error: "Invoice not found." };
     }
 
+    if (
+      sessionUser.role === "EMPLOYEE" &&
+      invoice.createdById !== sessionUser.id &&
+      invoice.assignedToId !== sessionUser.id &&
+      invoice.lead?.allotToId !== sessionUser.id
+    ) {
+      return { success: false, error: "Forbidden: You do not have access to this invoice timeline." };
+    }
+
     const sNo = invoice.serialNo;
 
     // Search activity logs mentioning this invoice serialNo or leadId
@@ -676,6 +693,7 @@ export async function getInvoiceTimelineAction({
         ],
       },
       orderBy: { createdAt: "asc" },
+      take: 100,
       include: {
         actor: { select: { name: true, role: true } },
       },
@@ -811,9 +829,42 @@ export async function logInvoicePrintAction({
       return { success: false, error: "Forbidden: Invoice download/print permission is disabled for your profile." };
     }
 
+    const cleanSerial = typeof serialNo === "string" ? serialNo.trim() : "";
+    if (!cleanSerial) {
+      return { success: false, error: "Invoice serial number is required." };
+    }
+
+    if (sessionUser.role !== "ADMIN") {
+      const invoice = await prisma.invoice.findUnique({
+        where: { serialNo: cleanSerial },
+        select: { id: true, leadId: true, createdById: true, assignedToId: true },
+      });
+
+      if (!invoice) {
+        return { success: false, error: "Invoice not found." };
+      }
+
+      const isDirectOwner =
+        invoice.createdById === sessionUser.id ||
+        invoice.assignedToId === sessionUser.id;
+
+      if (!isDirectOwner) {
+        const access = await verifyLeadAccess(
+          {
+            id: sessionUser.id,
+            role: sessionUser.role as "ADMIN" | "MANAGER" | "EMPLOYEE",
+          },
+          invoice.leadId
+        );
+        if (!access.ok) {
+          return { success: false, error: "Forbidden: You do not have access to this invoice." };
+        }
+      }
+    }
+
     await logActivity({
       action: "INVOICE_PRINTED",
-      details: `[Invoice: ${serialNo}] Tax Invoice was viewed, printed, or downloaded as PDF by ${sessionUser.name} (${sessionUser.role}).`,
+      details: `[Invoice: ${cleanSerial}] Tax Invoice was viewed, printed, or downloaded as PDF by ${sessionUser.name} (${sessionUser.role}).`,
       actorId: sessionUser.id,
     });
 
@@ -832,6 +883,7 @@ export async function getInvoiceProductsAction(): Promise<{
   error?: string;
 }> {
   try {
+    await requireEmployeeSession({ redirect: false });
     const products = await prisma.product.findMany({
       where: { isActive: true },
       select: { id: true, name: true },
@@ -858,13 +910,16 @@ export async function getLeadInvoicesAction(
       return { success: false, error: "Forbidden: Invoice permission is disabled for your profile." };
     }
 
-    if (!leadId || !leadId.trim()) {
-      return { success: false, error: "Lead ID is required." };
+    const cleanLeadId = typeof leadId === "string" ? leadId.trim() : "";
+    const access = await verifyLeadAccess(sessionUser, cleanLeadId);
+    if (!access.ok) {
+      return { success: false, error: access.error };
     }
 
     const invoices = await prisma.invoice.findMany({
-      where: { leadId: leadId.trim() },
+      where: { leadId: cleanLeadId },
       orderBy: { invoiceDate: "desc" },
+      take: 200,
       include: {
         lead: {
           select: {

@@ -109,11 +109,23 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  if (box === "folder" && !folderId) {
-    return NextResponse.json(
-      { error: "folderId is required when box=folder." },
-      { status: 400 }
-    );
+  if (box === "folder") {
+    if (!folderId) {
+      return NextResponse.json(
+        { error: "folderId is required when box=folder." },
+        { status: 400 }
+      );
+    }
+    const ownedFolder = await prisma.internalEmailFolder.findFirst({
+      where: { id: folderId, userId: user.id },
+      select: { id: true },
+    });
+    if (!ownedFolder) {
+      return NextResponse.json(
+        { error: "Folder not found or unauthorized." },
+        { status: 404 }
+      );
+    }
   }
 
   const recipientWhere: Prisma.InternalEmailRecipientWhereInput = {
@@ -268,6 +280,7 @@ export async function POST(request: NextRequest) {
       where: { id: groupId },
       select: {
         id: true,
+        createdById: true,
         members: {
           where: {
             user: { isActive: true, deletedAt: null },
@@ -280,6 +293,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Selected mail group was not found." },
         { status: 404 }
+      );
+    }
+    const isMember = group.members.some((m) => m.userId === user.id);
+    if (
+      user.role !== "ADMIN" &&
+      group.createdById !== user.id &&
+      !isMember
+    ) {
+      return NextResponse.json(
+        { error: "Forbidden: You do not have access to this mail group." },
+        { status: 403 }
       );
     }
     groupMemberIds = group.members.map((m) => m.userId);

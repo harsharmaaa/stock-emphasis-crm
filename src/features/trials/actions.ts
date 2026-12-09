@@ -6,6 +6,7 @@ import {
   handleActionError,
 } from "@/src/lib/auth-guard";
 import { getUserPermissionContext } from "@/src/features/permissions/server";
+import { verifyLeadAccess } from "@/src/lib/lead-scope-guard";
 import { prisma } from "@/src/lib/prisma";
 import { logActivity } from "@/src/lib/activity-logger";
 import { Prisma } from "@prisma/client";
@@ -157,12 +158,21 @@ export async function createFreeTrialsAction(
       return { success: false, error: "Forbidden: Trial permission is disabled for your profile." };
     }
 
-    if (!input.leadId || !input.leadId.trim()) {
+    const cleanLeadId = typeof input.leadId === "string" ? input.leadId.trim() : "";
+    if (!cleanLeadId) {
       return { success: false, error: "Lead ID is required." };
     }
 
-    if (!input.productIds || input.productIds.length === 0) {
+    const cleanProductIds = Array.isArray(input.productIds)
+      ? input.productIds.map((id) => (typeof id === "string" ? id.trim() : "")).filter(Boolean)
+      : [];
+    if (cleanProductIds.length === 0) {
       return { success: false, error: "Please select at least one product." };
+    }
+
+    const access = await verifyLeadAccess(sessionUser, cleanLeadId);
+    if (!access.ok) {
+      return { success: false, error: access.error };
     }
 
     const start = new Date(input.startDate);
@@ -182,7 +192,7 @@ export async function createFreeTrialsAction(
 
     const [lead, user, products] = await Promise.all([
       prisma.lead.findUnique({
-        where: { id: input.leadId },
+        where: { id: cleanLeadId },
         select: {
           id: true,
           name: true,
@@ -202,7 +212,7 @@ export async function createFreeTrialsAction(
         },
       }),
       prisma.product.findMany({
-        where: { id: { in: input.productIds } },
+        where: { id: { in: cleanProductIds } },
         select: { id: true, name: true },
       }),
     ]);
@@ -275,14 +285,17 @@ export async function getLeadTrialsAction(
   leadId: string
 ): Promise<{ success: boolean; trials?: LeadTrialItem[]; error?: string }> {
   try {
-    await requireEmployeeSession({ redirect: false });
+    const sessionUser = await requireEmployeeSession({ redirect: false });
+    const cleanLeadId = typeof leadId === "string" ? leadId.trim() : "";
 
-    if (!leadId || !leadId.trim()) {
-      return { success: false, error: "Lead ID is required." };
+    const access = await verifyLeadAccess(sessionUser, cleanLeadId);
+    if (!access.ok) {
+      return { success: false, error: access.error };
     }
 
     const rawTrials = await prisma.freeTrial.findMany({
-      where: { leadId: leadId.trim() },
+      where: { leadId: cleanLeadId },
+      take: 200,
       include: {
         product: { select: { id: true, name: true } },
       },
@@ -617,6 +630,7 @@ export async function getAdminApprovalTrialsAction(params?: {
     const [rawTrials, pendingCount] = await Promise.all([
       prisma.freeTrial.findMany({
         where,
+        take: 200,
         include: {
           lead: {
             select: {
@@ -697,9 +711,13 @@ export async function adminBulkProcessFreeTrialsAction(
     if (!input.trialIds || input.trialIds.length === 0) {
       return { success: false, error: "Please select at least one trial to process." };
     }
+    if (input.trialIds.length > 200) {
+      return { success: false, error: "Maximum 200 trials can be processed in a single batch." };
+    }
 
     const trials = await prisma.freeTrial.findMany({
       where: { id: { in: input.trialIds } },
+      take: 200,
       include: {
         lead: { select: { id: true, name: true, mobile: true, status: true } },
         product: { select: { id: true, name: true } },
