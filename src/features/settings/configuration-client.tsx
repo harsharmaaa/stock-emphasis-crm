@@ -73,39 +73,49 @@ export function ConfigurationLandingClient() {
             </Card>
           </Link>
 
-          {/* Product Groups (Planned) */}
-          <Card
-            aria-disabled="true"
-            className="p-5 flex items-center justify-between opacity-75 cursor-default select-none"
+          {/* Product Groups */}
+          <Link
+            href="/admin/settings/product-groups"
+            className="group block"
           >
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-semibold text-foreground">Product</span>
-                <Badge tone="info">Upcoming</Badge>
+            <Card className="p-5 flex items-center justify-between border-amber-500/20 hover:border-amber-500 transition-all">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm font-bold text-foreground">Product</span>
+                  <Badge tone="warn">Active</Badge>
+                </div>
+                <div className="text-xs text-amber-600 dark:text-amber-400 font-semibold mt-0.5 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                  <span>Groups</span>
+                  <ArrowRight className="size-3" />
+                </div>
               </div>
-              <div className="text-xs text-muted-foreground font-medium mt-0.5">Groups</div>
-            </div>
-            <div className="size-11 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
-              <Layers className="size-5" />
-            </div>
-          </Card>
+              <div className="size-11 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <Layers className="size-5" />
+              </div>
+            </Card>
+          </Link>
 
-          {/* Template List (Planned) */}
-          <Card
-            aria-disabled="true"
-            className="p-5 flex items-center justify-between opacity-75 cursor-default select-none"
+          {/* Template List */}
+          <Link
+            href="/admin/settings/templates"
+            className="group block"
           >
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-semibold text-foreground">Template</span>
-                <Badge tone="info">Upcoming</Badge>
+            <Card className="p-5 flex items-center justify-between border-sky-500/20 hover:border-sky-500 transition-all">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm font-bold text-foreground">Template</span>
+                  <Badge tone="info">Active</Badge>
+                </div>
+                <div className="text-xs text-sky-600 dark:text-sky-400 font-semibold mt-0.5 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                  <span>List</span>
+                  <ArrowRight className="size-3" />
+                </div>
               </div>
-              <div className="text-xs text-muted-foreground font-medium mt-0.5">List</div>
-            </div>
-            <div className="size-11 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center shrink-0">
-              <FileText className="size-5" />
-            </div>
-          </Card>
+              <div className="size-11 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <FileText className="size-5" />
+              </div>
+            </Card>
+          </Link>
 
           {/* Payment Modes */}
           <Link
