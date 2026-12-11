@@ -666,24 +666,24 @@ export function AdminShell({
                         </div>
                       </Link>
 
-                      {/* Team (Placeholder - Non-functional) */}
-                      <div
-                        className="flex items-start gap-3 p-2.5 rounded-xl text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group cursor-not-allowed"
-                        title="Team management is accessible via Governance > Teams in the sidebar."
+                      {/* Team */}
+                      <Link
+                        href="/admin/teams"
+                        onClick={() => setIsSettingsMenuOpen(false)}
+                        className="flex items-start gap-3 p-2.5 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#4F6DF5]/10 dark:hover:bg-[#4F6DF5]/15 transition-colors group cursor-pointer"
                       >
-                        <div className="size-10 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/50 flex items-center justify-center text-slate-400 dark:text-slate-500 shrink-0">
+                        <div className="size-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-center text-[#4F6DF5] dark:text-[#60A5FA] shrink-0">
                           <Network className="size-5" />
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Team</span>
-                            <span className="text-[9px] px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">Nav</span>
+                          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
+                            Team
                           </div>
-                          <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
-                            Use Teams in sidebar...
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            Manage teams & hierarchy...
                           </p>
                         </div>
-                      </div>
+                      </Link>
                     </div>
 
                     {/* Column 2 */}
