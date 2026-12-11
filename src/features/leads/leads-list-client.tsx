@@ -127,6 +127,38 @@ export function LeadsListClient({
   const [confirmDisposeLead, setConfirmDisposeLead] = useState<LeadListItem | null>(null);
   const [isDisposingId, setIsDisposingId] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(!!initialLeadId);
+  const [openActionsLeadId, setOpenActionsLeadId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openActionsLeadId) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      const menuEl = target?.closest("[data-lead-actions-menu]");
+      if (menuEl?.getAttribute("data-lead-actions-menu") !== openActionsLeadId) {
+        setOpenActionsLeadId(null);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenActionsLeadId(null);
+      }
+    };
+
+    const handleResize = () => {
+      setOpenActionsLeadId(null);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [openActionsLeadId]);
 
   // Lead Count Modal State
   const [isCountModalOpen, setIsCountModalOpen] = useState(false);
@@ -860,6 +892,7 @@ export function LeadsListClient({
           leads.map((lead) => {
             const isHighlighted = selectedLeadId === lead.id;
             const isSelected = selectedLeadIds.includes(lead.id);
+            const isActionsOpen = openActionsLeadId === lead.id;
 
             return (
               <Card
@@ -867,6 +900,7 @@ export function LeadsListClient({
                 onClick={() => handleOpenLeadDrawer(lead.id)}
                 className={cn(
                   "group relative hover:z-30 focus-within:z-30 p-4 transition-all duration-150 cursor-pointer overflow-visible",
+                  isActionsOpen && "z-30",
                   isSelected
                     ? "border-[var(--brand)] ring-2 ring-[var(--brand)]/30 shadow-md bg-[var(--brand)]/[0.04] dark:bg-[var(--brand)]/10"
                     : isHighlighted
@@ -992,100 +1026,9 @@ export function LeadsListClient({
                         )}
                       </div>
 
-                      {/* Comprehensive Action Bar (Left to Right: Action, Edit, Call, Dispose, Timeline, WhatsApp) */}
-                      <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                        {/* 1. Action Icon (Hover Popup with 3 rows: Trial, Payment, Invoice) */}
-                        <div className="relative group/actions inline-block">
-                          <div className="relative group/tip flex items-center justify-center">
-                            <button
-                              type="button"
-                              title="Actions"
-                              aria-label="Actions"
-                              className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-[var(--brand)]/15 text-[var(--text)] hover:text-[var(--brand)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
-                            >
-                              <SlidersHorizontal className="size-3.5" />
-                            </button>
-                            <span className="absolute -top-7 hidden group-hover/tip:block text-[10px] font-medium bg-slate-900 text-white px-1.5 py-0.5 rounded shadow pointer-events-none whitespace-nowrap z-50">
-                              Actions
-                            </span>
-                          </div>
-
-                          {/* Hover Popup: Continuous hover-bridge container with opaque high-contrast surface */}
-                          <div className="absolute right-0 top-full pt-1.5 hidden group-hover/actions:block z-50">
-                            <div className="min-w-[170px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1">
-                              {/* Trial Row */}
-                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
-                                <span className="font-semibold text-slate-900 dark:text-slate-100">Trial</span>
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => setAddTrialModalLead(lead)}
-                                    title="Add Trial"
-                                    className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
-                                  >
-                                    <Plus className="size-3.5 stroke-[2.5]" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setViewTrialModalLead(lead)}
-                                    title="View Trial"
-                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                                  >
-                                    <Eye className="size-3.5" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Payment Row */}
-                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
-                                <span className="font-semibold text-slate-900 dark:text-slate-100">Payment</span>
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => setAddPaymentModalLead(lead)}
-                                    title="Add Payment"
-                                    className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
-                                  >
-                                    <Plus className="size-3.5 stroke-[2.5]" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setViewPaymentModalLead(lead)}
-                                    title="View Payment"
-                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                                  >
-                                    <Eye className="size-3.5" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Invoice Row */}
-                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
-                                <span className="font-semibold text-slate-900 dark:text-slate-100">Invoice</span>
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => setAddInvoiceModalLead(lead)}
-                                    title="Add Invoice"
-                                    className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
-                                  >
-                                    <Plus className="size-3.5 stroke-[2.5]" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setViewInvoiceModalLead(lead)}
-                                    title="View Invoice"
-                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                                  >
-                                    <Eye className="size-3.5" />
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* 1.5. Add Update Icon (Call Response Logger) */}
+                      {/* Comprehensive Action Bar (Left to Right: Add Update, Calling, Add Action, Edit, Others) */}
+                      <div className="flex items-center gap-1 flex-wrap max-w-full" onClick={(e) => e.stopPropagation()}>
+                        {/* 1. Add Update Icon (Call Response Logger) */}
                         <div className="relative group/tip flex items-center justify-center">
                           <button
                             type="button"
@@ -1101,23 +1044,7 @@ export function LeadsListClient({
                           </span>
                         </div>
 
-                        {/* 2. Edit Icon (Triggers working Edit Form logic) */}
-                        <div className="relative group/tip flex items-center justify-center">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenLeadDrawer(lead.id)}
-                            title="Edit"
-                            aria-label="Edit lead"
-                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-emerald-500/15 text-[var(--text)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
-                          >
-                            <Pencil className="size-3.5" />
-                          </button>
-                          <span className="absolute -top-7 hidden group-hover/tip:block text-[10px] font-medium bg-slate-900 text-white px-1.5 py-0.5 rounded shadow pointer-events-none whitespace-nowrap z-50">
-                            Edit
-                          </span>
-                        </div>
-
-                        {/* 3. Call Icon */}
+                        {/* 2. Calling Icon */}
                         <div className="relative group/tip flex items-center justify-center">
                           <button
                             type="button"
@@ -1135,7 +1062,153 @@ export function LeadsListClient({
                           </span>
                         </div>
 
-                        {/* 4. Dispose Icon */}
+                        {/* 3. Add Action Icon (Click/Tap Popup with 3 rows: Trial, Payment, Invoice) */}
+                        <div className="relative inline-block" data-lead-actions-menu={lead.id}>
+                          <div className="relative group/tip flex items-center justify-center">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenActionsLeadId((prev) => (prev === lead.id ? null : lead.id));
+                              }}
+                              aria-expanded={isActionsOpen}
+                              aria-haspopup="menu"
+                              title="Actions"
+                              aria-label="Actions"
+                              className={cn(
+                                "size-7 rounded-lg flex items-center justify-center border border-[var(--border)] transition-colors shadow-2xs cursor-pointer",
+                                isActionsOpen
+                                  ? "bg-[var(--brand)]/15 text-[var(--brand)] border-[var(--brand)]/40"
+                                  : "bg-slate-100/80 dark:bg-white/[0.06] hover:bg-[var(--brand)]/15 text-[var(--text)] hover:text-[var(--brand)]"
+                              )}
+                            >
+                              <SlidersHorizontal className="size-3.5" />
+                            </button>
+                            {!isActionsOpen && (
+                              <span className="absolute -top-7 hidden group-hover/tip:block text-[10px] font-medium bg-slate-900 text-white px-1.5 py-0.5 rounded shadow pointer-events-none whitespace-nowrap z-50">
+                                Actions
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Controlled Popup Menu */}
+                          {isActionsOpen && (
+                            <div className="absolute right-0 top-full pt-1.5 z-50" role="menu">
+                              <div className="min-w-[170px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1">
+                                {/* Trial Row */}
+                                <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100">Trial</span>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenActionsLeadId(null);
+                                        setAddTrialModalLead(lead);
+                                      }}
+                                      title="Add Trial"
+                                      className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                    >
+                                      <Plus className="size-3.5 stroke-[2.5]" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenActionsLeadId(null);
+                                        setViewTrialModalLead(lead);
+                                      }}
+                                      title="View Trial"
+                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                    >
+                                      <Eye className="size-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Payment Row */}
+                                <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100">Payment</span>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenActionsLeadId(null);
+                                        setAddPaymentModalLead(lead);
+                                      }}
+                                      title="Add Payment"
+                                      className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                    >
+                                      <Plus className="size-3.5 stroke-[2.5]" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenActionsLeadId(null);
+                                        setViewPaymentModalLead(lead);
+                                      }}
+                                      title="View Payment"
+                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                    >
+                                      <Eye className="size-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Invoice Row */}
+                                <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100">Invoice</span>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenActionsLeadId(null);
+                                        setAddInvoiceModalLead(lead);
+                                      }}
+                                      title="Add Invoice"
+                                      className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                    >
+                                      <Plus className="size-3.5 stroke-[2.5]" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenActionsLeadId(null);
+                                        setViewInvoiceModalLead(lead);
+                                      }}
+                                      title="View Invoice"
+                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                    >
+                                      <Eye className="size-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* 4. Edit Icon (Triggers working Edit Form logic) */}
+                        <div className="relative group/tip flex items-center justify-center">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenLeadDrawer(lead.id)}
+                            title="Edit"
+                            aria-label="Edit lead"
+                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-emerald-500/15 text-[var(--text)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                          >
+                            <Pencil className="size-3.5" />
+                          </button>
+                          <span className="absolute -top-7 hidden group-hover/tip:block text-[10px] font-medium bg-slate-900 text-white px-1.5 py-0.5 rounded shadow pointer-events-none whitespace-nowrap z-50">
+                            Edit
+                          </span>
+                        </div>
+
+                        {/* 5. Others: Dispose, Timeline, WhatsApp */}
                         <div className="relative group/tip flex items-center justify-center">
                           <button
                             type="button"
@@ -1161,7 +1234,6 @@ export function LeadsListClient({
                           </span>
                         </div>
 
-                        {/* 5. Timeline Icon */}
                         <div className="relative group/tip flex items-center justify-center">
                           <button
                             type="button"
@@ -1177,7 +1249,6 @@ export function LeadsListClient({
                           </span>
                         </div>
 
-                        {/* 6. WhatsApp Icon */}
                         <div className="relative group/tip flex items-center justify-center">
                           <button
                             type="button"

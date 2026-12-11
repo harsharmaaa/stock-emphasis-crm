@@ -392,7 +392,7 @@ export function AdminShell({
         {/* Top Header Bar */}
         <header className="sticky top-0 z-20 h-14 border-b border-slate-200/80 dark:border-white/[0.08] bg-white/75 dark:bg-[#090e1c]/80 backdrop-blur-xl px-2.5 sm:px-4 md:px-5 flex items-center justify-between gap-1.5 sm:gap-3 transition-colors duration-200 shadow-xs">
           {/* Left section: Hamburger, Search capsule, Leads dropdown, Settings dropdown, Chat, Email, Tips */}
-          <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+          <div className="flex flex-1 items-center gap-1 sm:gap-2 min-w-0">
             {/* Hamburger menu button */}
             <button
               ref={hamburgerRef}
@@ -426,9 +426,9 @@ export function AdminShell({
             </button>
 
             {/* Header Global Search Input */}
-            <form onSubmit={handleHeaderSearchSubmit} className="relative shrink-0">
-              <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100/70 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 focus-within:border-[#4F6DF5] focus-within:ring-1 focus-within:ring-[#4F6DF5] w-28 sm:w-36 md:w-40 lg:w-48 xl:w-56 focus-within:w-36 sm:focus-within:w-48 md:focus-within:w-56 lg:focus-within:w-64 text-xs transition-all duration-200 shadow-xs">
-                <button type="submit" className="focus:outline-none cursor-pointer" aria-label="Submit search">
+            <form onSubmit={handleHeaderSearchSubmit} className="relative flex-1 min-w-0 max-w-[140px] sm:flex-initial sm:max-w-none">
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100/70 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 focus-within:border-[#4F6DF5] focus-within:ring-1 focus-within:ring-[#4F6DF5] w-full min-w-0 sm:w-36 md:w-40 lg:w-48 xl:w-56 sm:focus-within:w-48 md:focus-within:w-56 lg:focus-within:w-64 text-xs transition-all duration-200 shadow-xs">
+                <button type="submit" className="focus:outline-none cursor-pointer shrink-0" aria-label="Submit search">
                   <Search className="size-3.5 text-slate-400 hover:text-[#4F6DF5] transition-colors shrink-0" />
                 </button>
                 <input
@@ -437,7 +437,7 @@ export function AdminShell({
                   value={headerSearch}
                   onChange={(e) => setHeaderSearch(e.target.value)}
                   placeholder="Search leads..."
-                  className="w-full bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                  className="w-full min-w-0 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
                 />
                 <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
                   ⌘K
@@ -785,12 +785,12 @@ export function AdminShell({
           </div>
 
           {/* Right Header Actions */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2.5 md:gap-3 shrink-0">
             {/* Light / Dark Theme Toggle */}
             <button
               type="button"
               onClick={handleToggleTheme}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]"
+              className="p-1.5 sm:p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]"
               aria-label={
                 theme === "dark"
                   ? "Switch to light theme"

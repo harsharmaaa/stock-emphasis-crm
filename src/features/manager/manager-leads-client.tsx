@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useTransition } from "react";
+import { useState, useMemo, useTransition, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ManagerLeadItem, ManagerStatusCounts } from "./lead-actions";
@@ -196,6 +196,38 @@ export function ManagerLeadsClient({
   const [modalSelectedStages, setModalSelectedStages] = useState<string[]>([]);
   const [modalSelectedResponses, setModalSelectedResponses] = useState<string[]>([]);
   const [appliedCountFilters, setAppliedCountFilters] = useState<LeadCountFilterApplyPayload | null>(null);
+  const [openActionsLeadId, setOpenActionsLeadId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openActionsLeadId) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      const menuEl = target?.closest("[data-lead-actions-menu]");
+      if (menuEl?.getAttribute("data-lead-actions-menu") !== openActionsLeadId) {
+        setOpenActionsLeadId(null);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenActionsLeadId(null);
+      }
+    };
+
+    const handleResize = () => {
+      setOpenActionsLeadId(null);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [openActionsLeadId]);
 
   const [isPending, startTransition] = useTransition();
 
@@ -841,11 +873,12 @@ export function ManagerLeadsClient({
           paginatedLeads.map((lead) => {
             const isClient = (lead.status || "").toUpperCase().includes("CLIENT");
             const isTrial = (lead.status || "").toUpperCase().includes("TRIAL");
+            const isActionsOpen = openActionsLeadId === lead.id;
 
             return (
               <div
                 key={lead.id}
-                className="group relative hover:z-30 focus-within:z-30 rounded-2xl p-4 sm:p-5 bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] hover:border-blue-400/40 dark:hover:border-blue-500/40 hover:shadow-lg transition-all duration-200 shadow-xs overflow-visible"
+                className={`group relative hover:z-30 focus-within:z-30 ${isActionsOpen ? "z-30" : ""} rounded-2xl p-4 sm:p-5 bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] hover:border-blue-400/40 dark:hover:border-blue-500/40 hover:shadow-lg transition-all duration-200 shadow-xs overflow-visible`}
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
                   {/* COL 1: Metadata & Ownership */}
@@ -987,120 +1020,12 @@ export function ManagerLeadsClient({
 
                   {/* COL 4: Quick Actions & Timestamps */}
                   <div className="lg:col-span-3 space-y-2.5 flex flex-col justify-between h-full">
-                    {/* Action buttons pill container */}
-                    <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] w-fit shadow-2xs">
-                      {/* 0. Action Menu Popup (SlidersHorizontal) */}
-                      <div className="relative group/actions inline-block">
-                        <div className="relative group/tip flex items-center justify-center">
-                          <button
-                            type="button"
-                            title="Actions (Trial, Payment, Invoice)"
-                            aria-label="Actions"
-                            className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
-                          >
-                            <SlidersHorizontal className="size-3.5" />
-                          </button>
-                          <span className="absolute -top-7 hidden group-hover/tip:block text-[10px] font-medium bg-slate-900 text-white px-1.5 py-0.5 rounded shadow pointer-events-none whitespace-nowrap z-50">
-                            Actions
-                          </span>
-                        </div>
-
-                        {/* Hover Popup: Continuous hover-bridge container with opaque high-contrast surface */}
-                        <div className="absolute left-0 top-full pt-1.5 hidden group-hover/actions:block z-50">
-                          <div className="min-w-[170px] w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1">
-                            {/* Trial Row */}
-                            {canTrial && (
-                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
-                                <span className="font-semibold text-slate-900 dark:text-slate-100">Trial</span>
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => setAddTrialModalLead(lead)}
-                                    title="Add Free Trial"
-                                    className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
-                                  >
-                                    <Plus className="size-3.5 stroke-[2.5]" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setViewTrialModalLead(lead)}
-                                    title="View Previous Trials"
-                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                                  >
-                                    <Eye className="size-3.5" />
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Payment Row */}
-                            {canPayment && (
-                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
-                                <span className="font-semibold text-slate-900 dark:text-slate-100">Payment</span>
-                                <div className="flex items-center gap-1">
-                                  {canAddPayment && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setAddPaymentModalLead(lead)}
-                                      title="Add Payment"
-                                      className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
-                                    >
-                                      <Plus className="size-3.5 stroke-[2.5]" />
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => setViewPaymentModalLead(lead)}
-                                    title="View Previous Payments"
-                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                                  >
-                                    <Eye className="size-3.5" />
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Invoice Row */}
-                            {canInvoice && (
-                              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
-                                <span className="font-semibold text-slate-900 dark:text-slate-100">Invoice</span>
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => setViewInvoiceModalLead(lead)}
-                                    title="View Invoices"
-                                    className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-                                  >
-                                    <Eye className="size-3.5" />
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* 1. View Details Modal */}
-                      <button
-                        type="button"
-                        onClick={() => setDetailsModalLead(lead)}
-                        title="View Full Lead Details"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
-                      >
-                        <Eye className="size-3.5" />
-                      </button>
-
-                      {/* 2. Edit Lead Details (Scoped Drawer) */}
-                      <button
-                        type="button"
-                        onClick={() => setEditDrawerLeadId(lead.id)}
-                        title="Edit Lead Details"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
-                      >
-                        <Pencil className="size-3.5" />
-                      </button>
-
-                      {/* 3. Call Update / Disposition Modal */}
+                    {/* Action buttons pill container (Left to Right: Add Update, Calling, Add Action, Edit, View, Others) */}
+                    <div
+                      className="flex items-center gap-1 flex-wrap max-w-full p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] w-fit shadow-2xs"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {/* 1. Add Update / Disposition Modal */}
                       <button
                         type="button"
                         onClick={() => setCallUpdateModalLead(lead)}
@@ -1110,7 +1035,163 @@ export function ManagerLeadsClient({
                         <CheckCircle2 className="size-3.5" />
                       </button>
 
-                      {/* 4. Dispose or Restore Lead */}
+                      {/* 2. Direct Call Action */}
+                      {!hideMobile && canClickToCall && (
+                        <a
+                          href={lead.mobile ? `tel:${lead.mobile}` : undefined}
+                          title={`Call ${lead.name} (${lead.mobile})`}
+                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        >
+                          <Phone className="size-3.5" />
+                        </a>
+                      )}
+
+                      {/* 3. Add Action Menu Popup (SlidersHorizontal) */}
+                      <div className="relative inline-block" data-lead-actions-menu={lead.id}>
+                        <div className="relative group/tip flex items-center justify-center">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenActionsLeadId((prev) => (prev === lead.id ? null : lead.id));
+                            }}
+                            aria-expanded={isActionsOpen}
+                            aria-haspopup="menu"
+                            title="Actions (Trial, Payment, Invoice)"
+                            aria-label="Actions"
+                            className={`size-7 rounded-lg flex items-center justify-center shadow-2xs transition-all cursor-pointer ${
+                              isActionsOpen
+                                ? "bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400"
+                                : "text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-slate-800"
+                            }`}
+                          >
+                            <SlidersHorizontal className="size-3.5" />
+                          </button>
+                          {!isActionsOpen && (
+                            <span className="absolute -top-7 hidden group-hover/tip:block text-[10px] font-medium bg-slate-900 text-white px-1.5 py-0.5 rounded shadow pointer-events-none whitespace-nowrap z-50">
+                              Actions
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Controlled Popup Menu */}
+                        {isActionsOpen && (
+                          <div className="absolute left-0 top-full pt-1.5 z-50" role="menu">
+                            <div className="min-w-[170px] w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1">
+                              {/* Trial Row */}
+                              {canTrial && (
+                                <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100">Trial</span>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenActionsLeadId(null);
+                                        setAddTrialModalLead(lead);
+                                      }}
+                                      title="Add Free Trial"
+                                      className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                    >
+                                      <Plus className="size-3.5 stroke-[2.5]" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenActionsLeadId(null);
+                                        setViewTrialModalLead(lead);
+                                      }}
+                                      title="View Previous Trials"
+                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                    >
+                                      <Eye className="size-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Payment Row */}
+                              {canPayment && (
+                                <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100">Payment</span>
+                                  <div className="flex items-center gap-1">
+                                    {canAddPayment && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setOpenActionsLeadId(null);
+                                          setAddPaymentModalLead(lead);
+                                        }}
+                                        title="Add Payment"
+                                        className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                      >
+                                        <Plus className="size-3.5 stroke-[2.5]" />
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenActionsLeadId(null);
+                                        setViewPaymentModalLead(lead);
+                                      }}
+                                      title="View Previous Payments"
+                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                    >
+                                      <Eye className="size-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Invoice Row */}
+                              {canInvoice && (
+                                <div className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-xs">
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100">Invoice</span>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenActionsLeadId(null);
+                                        setViewInvoiceModalLead(lead);
+                                      }}
+                                      title="View Invoices"
+                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                    >
+                                      <Eye className="size-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 4. Edit Lead Details (Scoped Drawer) */}
+                      <button
+                        type="button"
+                        onClick={() => setEditDrawerLeadId(lead.id)}
+                        title="Edit Lead Details"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                      >
+                        <Pencil className="size-3.5" />
+                      </button>
+
+                      {/* 5. View Details Modal */}
+                      <button
+                        type="button"
+                        onClick={() => setDetailsModalLead(lead)}
+                        title="View Full Lead Details"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                      >
+                        <Eye className="size-3.5" />
+                      </button>
+
+                      {/* 6. Others: Dispose/Restore, Timeline, WhatsApp */}
                       {canUpdateLead && (lead.status === "DISPOSED" ? (
                         <button
                           type="button"
@@ -1140,18 +1221,17 @@ export function ManagerLeadsClient({
                         </button>
                       ))}
 
-                      {/* 5. Direct Call Action */}
-                      {!hideMobile && canClickToCall && (
-                        <a
-                          href={lead.mobile ? `tel:${lead.mobile}` : undefined}
-                          title={`Call ${lead.name} (${lead.mobile})`}
-                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                      {canShowTimeline && (
+                        <button
+                          type="button"
+                          onClick={() => setTimelineModalLead(lead)}
+                          title="View Activity History"
+                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
                         >
-                          <Phone className="size-3.5" />
-                        </a>
+                          <Clock className="size-3.5" />
+                        </button>
                       )}
 
-                      {/* 6. WhatsApp Action */}
                       {!hideMobile && (
                         <a
                           href={`https://wa.me/91${lead.mobile.replace(/\D/g, "")}`}
@@ -1162,18 +1242,6 @@ export function ManagerLeadsClient({
                         >
                           <MessageCircle className="size-3.5" />
                         </a>
-                      )}
-
-                      {/* 7. Activity History / Timeline */}
-                      {canShowTimeline && (
-                        <button
-                          type="button"
-                          onClick={() => setTimelineModalLead(lead)}
-                          title="View Activity History"
-                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
-                        >
-                          <Clock className="size-3.5" />
-                        </button>
                       )}
                     </div>
 
