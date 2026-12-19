@@ -10,6 +10,7 @@ import { prisma } from "@/src/lib/prisma";
 import {
   normalizePhoneNumber,
   normalizeStatusFilter,
+  normalizeLeadIdSearch,
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
 } from "@/src/lib/utils";
@@ -366,7 +367,7 @@ export async function getManagerLeadsAction(
     }
 
     if (searchParam) {
-      const idNeedle = searchParam.startsWith("#") ? searchParam.slice(1).trim() : searchParam;
+      const { idNeedle } = normalizeLeadIdSearch(searchParam);
       const orConditions: Prisma.LeadWhereInput[] = [
         { name: { contains: searchParam, mode: "insensitive" } },
         { mobile: { contains: searchParam } },
@@ -375,7 +376,11 @@ export async function getManagerLeadsAction(
         { state: { contains: searchParam, mode: "insensitive" } },
       ];
       if (idNeedle) {
-        orConditions.push({ id: { contains: idNeedle, mode: "insensitive" } });
+        orConditions.push(
+          { id: { equals: idNeedle } },
+          { id: { endsWith: idNeedle, mode: "insensitive" } },
+          { id: { contains: idNeedle, mode: "insensitive" } }
+        );
       }
       andConditions.push({
         OR: orConditions,

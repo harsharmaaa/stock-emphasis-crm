@@ -23,7 +23,7 @@ interface LeadCallUpdateModalProps {
   lead: LeadListItem | null;
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (updated?: { leadId: string; leadResponse: string | null }) => void;
 }
 
 export function LeadCallUpdateModal({
@@ -36,7 +36,7 @@ export function LeadCallUpdateModal({
 
   return (
     <LeadCallUpdateModalContent
-      key={lead.id}
+      key={`${lead.id}:${lead.leadResponse ?? ""}:${lead.status ?? ""}`}
       lead={lead}
       onClose={onClose}
       onSuccess={onSuccess}
@@ -51,7 +51,7 @@ function LeadCallUpdateModalContent({
 }: {
   lead: LeadListItem;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (updated?: { leadId: string; leadResponse: string | null }) => void;
 }) {
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
@@ -62,7 +62,6 @@ function LeadCallUpdateModalContent({
     lead.callbackDate ? lead.callbackDate.slice(0, 16) : ""
   );
   const [comment, setComment] = useState<string>(lead.description || "");
-  const [status, setStatus] = useState<string>(lead.status || "UNREAD");
   const [isFollowup, setIsFollowup] = useState<boolean>(lead.status === "FOLLOW_UP");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -89,39 +88,16 @@ function LeadCallUpdateModalContent({
   const handleResponseChange = (newResp: string) => {
     setResponse(newResp);
     const upper = newResp.trim().toUpperCase();
-    if (["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP", "CALL BACK", "CALLBACK", "CALL_BACK", "CB"].includes(upper)) {
+    if (["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP"].includes(upper)) {
       setIsFollowup(true);
-      setStatus("FOLLOW_UP");
-    } else if (["FT", "FREE TRIAL", "TRIAL"].includes(upper)) {
-      setIsFollowup(false);
-      setStatus("TRIAL");
-    } else if (["DISPOSED", "DISPOSE", "DO NOT TRADE", "DNT", "NOT INTERESTED", "NOT INTRESTED", "NI"].includes(upper)) {
-      setIsFollowup(false);
-      setStatus("DISPOSED");
     } else if (newResp) {
       // If user selected any other response, turn off followup
       setIsFollowup(false);
-      if (["UNREAD", "UNFOLLOWED", "FOLLOW_UP"].includes(status)) {
-        setStatus("READ");
-      }
     }
   };
 
-  const handleStatusChange = (newStatus: string) => {
-    setStatus(newStatus);
-    setIsFollowup(newStatus === "FOLLOW_UP");
-  };
-
   const handleAddFollowupClick = () => {
-    setIsFollowup((prev) => {
-      const next = !prev;
-      if (next) {
-        setStatus("FOLLOW_UP");
-      } else if (status === "FOLLOW_UP") {
-        setStatus(lead.status && lead.status !== "FOLLOW_UP" ? lead.status : "READ");
-      }
-      return next;
-    });
+    setIsFollowup((prev) => !prev);
   };
 
   const handleSave = () => {
@@ -129,12 +105,7 @@ function LeadCallUpdateModalContent({
 
     const normResp = (response || "").trim().toUpperCase();
     const isSpecialTerminal = ["FT", "FREE TRIAL", "TRIAL", "DISPOSED", "DISPOSE"].includes(normResp);
-    const statusChanged = status !== (lead.status || "UNREAD");
-    const statusPayload = statusChanged
-      ? status
-      : isFollowup && !isSpecialTerminal
-        ? "FOLLOW_UP"
-        : undefined;
+    const statusPayload = isFollowup && !isSpecialTerminal ? "FOLLOW_UP" : undefined;
 
     startTransition(async () => {
       try {
@@ -148,7 +119,7 @@ function LeadCallUpdateModalContent({
 
         if (res.success) {
           toast?.success("Call update saved successfully.");
-          onSuccess();
+          onSuccess({ leadId: lead.id, leadResponse: response.trim() || null });
           onClose();
         } else {
           setErrorMessage(res.error || "Failed to save call update.");
@@ -258,33 +229,7 @@ function LeadCallUpdateModalContent({
           </div>
         </Field>
 
-        {/* 2. Lead Status */}
-        <Field label="Lead Status" id="update-status">
-          <Select
-            id="update-status"
-            value={status}
-            onChange={(e) => handleStatusChange(e.target.value)}
-            className="w-full text-xs"
-          >
-            <option value="UNREAD">Unread</option>
-            <option value="READ">Read</option>
-            <option value="FOLLOW_UP">Followups</option>
-            <option value="TRIAL">Trials</option>
-            <option value="DISPOSED">Disposed</option>
-            <option value="AVAILABLE">Available</option>
-            <option value="DELETED">Deleted</option>
-            {lead.status &&
-              !["UNREAD", "READ", "FOLLOW_UP", "TRIAL", "DISPOSED", "AVAILABLE", "DELETED"].includes(
-                lead.status
-              ) && (
-                <option value={lead.status}>
-                  {lead.status === "CLIENT" ? "Client (Confirmed)" : lead.status}
-                </option>
-              )}
-          </Select>
-        </Field>
-
-        {/* 3. Select Date (native datetime-local preserved per audit) */}
+        {/* 2. Select Date (native datetime-local preserved per audit) */}
         <Field label="Callback Date & Time" id="update-callback">
           <input
             id="update-callback"

@@ -127,6 +127,7 @@ export function LeadsListClient({
   const [callUpdateModalLead, setCallUpdateModalLead] = useState<LeadListItem | null>(null);
   const [confirmDisposeLead, setConfirmDisposeLead] = useState<LeadListItem | null>(null);
   const [isDisposingId, setIsDisposingId] = useState<string | null>(null);
+  const [updatingResponseId, setUpdatingResponseId] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(!!initialLeadId);
   const [openActionsLeadId, setOpenActionsLeadId] = useState<string | null>(null);
 
@@ -448,12 +449,62 @@ export function LeadsListClient({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!searchQuery.trim()) {
+      handleClearSearch();
+      return;
+    }
     fetchLeads(1, searchQuery, statusFilter);
   };
 
   const handleClearSearch = () => {
     setSearchQuery("");
     fetchLeads(1, "", statusFilter, appliedCountFilters);
+  };
+
+  const handleQuickResponseChange = async (lead: LeadListItem, newResponse: string) => {
+    const previousResponse = lead.leadResponse ?? null;
+    const nextResponse = newResponse.trim() || null;
+
+    setUpdatingResponseId(lead.id);
+    setLeads((prev) =>
+      prev.map((l) => (l.id === lead.id ? { ...l, leadResponse: nextResponse } : l))
+    );
+    setCallUpdateModalLead((prev) =>
+      prev && prev.id === lead.id ? { ...prev, leadResponse: nextResponse } : prev
+    );
+
+    try {
+      const res = await updateLeadDetailsAction({
+        leadId: lead.id,
+        leadResponse: newResponse,
+      });
+      if (res.success) {
+        toast.success(
+          newResponse
+            ? `Response updated to "${newResponse}"`
+            : "Call response cleared"
+        );
+        fetchLeads(currentPage, searchQuery, statusFilter, appliedCountFilters);
+      } else {
+        setLeads((prev) =>
+          prev.map((l) => (l.id === lead.id ? { ...l, leadResponse: previousResponse } : l))
+        );
+        setCallUpdateModalLead((prev) =>
+          prev && prev.id === lead.id ? { ...prev, leadResponse: previousResponse } : prev
+        );
+        toast.error(res.error || "Failed to update call response.");
+      }
+    } catch {
+      setLeads((prev) =>
+        prev.map((l) => (l.id === lead.id ? { ...l, leadResponse: previousResponse } : l))
+      );
+      setCallUpdateModalLead((prev) =>
+        prev && prev.id === lead.id ? { ...prev, leadResponse: previousResponse } : prev
+      );
+      toast.error("An unexpected error occurred while updating call response.");
+    } finally {
+      setUpdatingResponseId(null);
+    }
   };
 
   const handleStatusFilterChange = (status: string) => {
@@ -730,6 +781,12 @@ export function LeadsListClient({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.currentTarget.value.trim()) {
+                  e.preventDefault();
+                  handleClearSearch();
+                }
+              }}
               placeholder="Search by Lead ID, name, mobile, email, city..."
               className="pl-9 pr-8 text-xs h-9"
             />
@@ -921,9 +978,8 @@ export function LeadsListClient({
             return (
               <Card
                 key={lead.id}
-                onClick={() => handleOpenLeadDrawer(lead.id)}
                 className={cn(
-                  "group relative hover:z-30 focus-within:z-30 p-4 transition-all duration-150 cursor-pointer overflow-visible",
+                  "group relative hover:z-30 focus-within:z-30 p-4 transition-all duration-150 overflow-visible",
                   cardClass,
                   isActionsOpen && "z-30",
                   isSelected
@@ -933,7 +989,7 @@ export function LeadsListClient({
                     : "hover:border-[var(--brand)]/50 hover:shadow-md"
                 )}
               >
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start min-w-0">
                   {/* LEFT SECTION (Identification & Assignment) */}
                   <div className="lg:col-span-4 space-y-2.5 lg:border-r border-[var(--border)] lg:pr-4">
                     <div className="flex items-center justify-between gap-2">
@@ -1036,9 +1092,9 @@ export function LeadsListClient({
                   </div>
 
                   {/* RIGHT SECTION (Status, Response, Callback, Source & Action) */}
-                  <div className="lg:col-span-4 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
+                  <div className="lg:col-span-4 space-y-2.5 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap min-w-0">
                         <Badge tone={getStatusBadgeTone(lead.status)}>
                           {lead.status}
                         </Badge>
@@ -1051,8 +1107,39 @@ export function LeadsListClient({
                         )}
                       </div>
 
-                      {/* Comprehensive Action Bar (Left to Right: Add Update, Calling, Add Action, Edit, Others) */}
-                      <div className="flex items-center gap-1 flex-wrap max-w-full" onClick={(e) => e.stopPropagation()}>
+                      {/* Comprehensive Action Bar (Left to Right: Quick Response, Add Update, Calling, Add Action, Edit, Others) */}
+                      <div
+                        className="flex items-center gap-0.5 sm:gap-1 flex-wrap xl:flex-nowrap max-w-full min-w-0 p-1 rounded-xl bg-slate-100/95 dark:bg-slate-900/75 border border-slate-200/90 dark:border-white/[0.12] shadow-xs"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {/* Quick Call Response Dropdown */}
+                        <select
+                          aria-label={`Call response for ${lead.name}`}
+                          title="Update call response"
+                          disabled={updatingResponseId === lead.id}
+                          value={lead.leadResponse || ""}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => {
+                            e.stopPropagation();
+                            void handleQuickResponseChange(lead, e.target.value);
+                          }}
+                          className="h-6 sm:h-7 w-[84px] sm:w-[96px] xl:w-[104px] min-w-0 shrink rounded-lg px-1.5 text-[11px] sm:text-xs font-semibold truncate bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[#3B5BDB] dark:text-[#93C5FD] border border-[#4F6DF5]/35 dark:border-[#60A5FA]/35 hover:border-[#4F6DF5] focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/50 cursor-pointer disabled:opacity-50"
+                        >
+                          <option value="">Response...</option>
+                          {lead.leadResponse &&
+                            !["CLIENT", "CLIENTS"].includes(lead.leadResponse.trim().toUpperCase()) &&
+                            !availableResponses.includes(lead.leadResponse) && (
+                              <option value={lead.leadResponse}>{lead.leadResponse}</option>
+                            )}
+                          {availableResponses
+                            .filter((opt) => !["CLIENT", "CLIENTS"].includes(opt.trim().toUpperCase()))
+                            .map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                        </select>
+
                         {/* 1. Add Update Icon (Call Response Logger) */}
                         <div className="relative group/tip flex items-center justify-center">
                           <button
@@ -1060,7 +1147,7 @@ export function LeadsListClient({
                             onClick={() => setCallUpdateModalLead(lead)}
                             title="Add Update"
                             aria-label="Add Update"
-                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] dark:focus-visible:text-white text-[var(--text)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-[#4F6DF5]/12 dark:bg-[#4F6DF5]/20 text-[#3B5BDB] dark:text-[#93C5FD] border border-[#4F6DF5]/30 dark:border-[#60A5FA]/30 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] dark:focus-visible:text-white transition-colors shadow-2xs cursor-pointer"
                           >
                             <Headphones className="size-3.5" />
                           </button>
@@ -1078,7 +1165,7 @@ export function LeadsListClient({
                             }}
                             title="Call"
                             aria-label="Call lead"
-                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-blue-700 hover:text-white hover:border-blue-700 dark:hover:bg-blue-600 dark:hover:text-white dark:hover:border-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:bg-blue-700 focus-visible:text-white text-[var(--text)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-blue-500/12 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/30 dark:border-blue-400/30 hover:bg-blue-700 hover:text-white hover:border-blue-700 dark:hover:bg-blue-600 dark:hover:text-white dark:hover:border-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:bg-blue-700 focus-visible:text-white transition-colors shadow-2xs cursor-pointer"
                           >
                             <Phone className="size-3.5" />
                           </button>
@@ -1101,10 +1188,10 @@ export function LeadsListClient({
                               title="Actions"
                               aria-label="Actions"
                               className={cn(
-                                "size-7 rounded-lg flex items-center justify-center border border-[var(--border)] transition-colors shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]",
+                                "size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center border transition-colors shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]",
                                 isActionsOpen
                                   ? "bg-slate-900 text-white border-slate-900 dark:bg-[#4F6DF5] dark:text-white dark:border-[#4F6DF5]"
-                                  : "bg-slate-100/80 dark:bg-white/[0.06] hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] dark:focus-visible:text-white text-[var(--text)]"
+                                  : "bg-indigo-500/12 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border-indigo-500/30 dark:border-indigo-400/30 hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] dark:focus-visible:text-white"
                               )}
                             >
                               <SlidersHorizontal className="size-3.5" />
@@ -1224,7 +1311,7 @@ export function LeadsListClient({
                             onClick={() => handleOpenLeadDrawer(lead.id)}
                             title="Edit"
                             aria-label="Edit lead"
-                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-emerald-700 hover:text-white hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white text-[var(--text)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-emerald-500/12 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 dark:border-emerald-400/30 hover:bg-emerald-700 hover:text-white hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white transition-colors shadow-2xs cursor-pointer"
                           >
                             <Pencil className="size-3.5" />
                           </button>
@@ -1242,10 +1329,10 @@ export function LeadsListClient({
                             title={lead.status === "DISPOSED" ? "Already Disposed" : "Dispose"}
                             aria-label="Dispose lead"
                             className={cn(
-                              "size-7 rounded-lg flex items-center justify-center border transition-colors shadow-2xs",
+                              "size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center border transition-colors shadow-2xs",
                               lead.status === "DISPOSED"
-                                ? "bg-slate-100/80 dark:bg-white/[0.06] text-[var(--muted)] opacity-50 cursor-not-allowed"
-                                : "bg-slate-100/80 dark:bg-white/[0.06] hover:bg-rose-700 hover:text-white hover:border-rose-700 dark:hover:bg-rose-600 dark:hover:text-white dark:hover:border-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:bg-rose-700 focus-visible:text-white text-[var(--text)] border-[var(--border)] cursor-pointer"
+                                ? "bg-slate-100/80 dark:bg-white/[0.06] text-[var(--muted)] border-[var(--border)] opacity-50 cursor-not-allowed"
+                                : "bg-rose-500/12 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/30 dark:border-rose-400/30 hover:bg-rose-700 hover:text-white hover:border-rose-700 dark:hover:bg-rose-600 dark:hover:text-white dark:hover:border-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:bg-rose-700 focus-visible:text-white cursor-pointer"
                             )}
                           >
                             {isDisposingId === lead.id ? (
@@ -1265,7 +1352,7 @@ export function LeadsListClient({
                             onClick={() => setTimelineModalLead(lead)}
                             title="Timeline"
                             aria-label="View Timeline"
-                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-cyan-700 hover:text-white hover:border-cyan-700 dark:hover:bg-cyan-600 dark:hover:text-white dark:hover:border-cyan-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:bg-cyan-700 focus-visible:text-white text-[var(--text)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-cyan-500/12 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 dark:border-cyan-400/30 hover:bg-cyan-700 hover:text-white hover:border-cyan-700 dark:hover:bg-cyan-600 dark:hover:text-white dark:hover:border-cyan-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:bg-cyan-700 focus-visible:text-white transition-colors shadow-2xs cursor-pointer"
                           >
                             <Clock className="size-3.5" />
                           </button>
@@ -1284,7 +1371,7 @@ export function LeadsListClient({
                             }}
                             title="WhatsApp"
                             aria-label="WhatsApp"
-                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-emerald-700 hover:text-white hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white text-[var(--text)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-emerald-500/12 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 dark:border-emerald-400/30 hover:bg-emerald-700 hover:text-white hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white transition-colors shadow-2xs cursor-pointer"
                           >
                             <MessageCircle className="size-3.5" />
                           </button>
@@ -1438,7 +1525,14 @@ export function LeadsListClient({
         lead={callUpdateModalLead}
         isOpen={!!callUpdateModalLead}
         onClose={() => setCallUpdateModalLead(null)}
-        onSuccess={() => {
+        onSuccess={(updated) => {
+          if (updated) {
+            setLeads((prev) =>
+              prev.map((l) =>
+                l.id === updated.leadId ? { ...l, leadResponse: updated.leadResponse } : l
+              )
+            );
+          }
           fetchLeads(currentPage, searchQuery, statusFilter);
         }}
       />

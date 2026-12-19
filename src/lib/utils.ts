@@ -155,7 +155,7 @@ export function getLeadCardVisualClasses(
   if (normResp) {
     if (normResp === "interested" || normResp === "intrested") {
       responseAccent =
-        "border-l-[3px] border-l-emerald-500/80 dark:border-l-emerald-400/80 bg-emerald-50/35 dark:bg-emerald-950/20";
+        "border-l-4 !border-l-emerald-500 dark:!border-l-emerald-400 !bg-emerald-50/85 dark:!bg-emerald-950/45 !border-emerald-200/90 dark:!border-emerald-500/30";
       responseBadgeClass =
         "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30";
     } else if (
@@ -164,7 +164,7 @@ export function getLeadCardVisualClasses(
       normResp.includes("follow")
     ) {
       responseAccent =
-        "border-l-[3px] border-l-[#4F6DF5]/85 dark:border-l-[#60A5FA]/85 bg-[#DBEAFE]/25 dark:bg-[#4F6DF5]/10";
+        "border-l-4 !border-l-[#4F6DF5] dark:!border-l-[#60A5FA] !bg-blue-50/85 dark:!bg-blue-950/45 !border-blue-200/90 dark:!border-blue-500/30";
       responseBadgeClass =
         "bg-[#DBEAFE]/80 dark:bg-[#4F6DF5]/20 text-[#4F6DF5] dark:text-[#60A5FA] border-[#4F6DF5]/30";
     } else if (
@@ -173,12 +173,12 @@ export function getLeadCardVisualClasses(
       normResp === "trial"
     ) {
       responseAccent =
-        "border-l-[3px] border-l-cyan-500/85 dark:border-l-cyan-400/85 bg-cyan-50/35 dark:bg-cyan-950/20";
+        "border-l-4 !border-l-cyan-500 dark:!border-l-cyan-400 !bg-cyan-50/85 dark:!bg-cyan-950/45 !border-cyan-200/90 dark:!border-cyan-500/30";
       responseBadgeClass =
         "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30";
     } else if (normResp === "paid" || normResp === "payment" || normResp === "client") {
       responseAccent =
-        "border-l-[3px] border-l-teal-500/85 dark:border-l-teal-400/85 bg-teal-50/35 dark:bg-teal-950/20";
+        "border-l-4 !border-l-teal-500 dark:!border-l-teal-400 !bg-teal-50/85 dark:!bg-teal-950/45 !border-teal-200/90 dark:!border-teal-500/30";
       responseBadgeClass =
         "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30";
     } else if (
@@ -190,7 +190,7 @@ export function getLeadCardVisualClasses(
       normResp.includes("dispose")
     ) {
       responseAccent =
-        "border-l-[3px] border-l-rose-500/80 dark:border-l-rose-400/80 bg-rose-50/35 dark:bg-rose-950/20";
+        "border-l-4 !border-l-rose-500 dark:!border-l-rose-400 !bg-rose-50/85 dark:!bg-rose-950/45 !border-rose-200/90 dark:!border-rose-500/30";
       responseBadgeClass =
         "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30";
     } else if (
@@ -202,31 +202,36 @@ export function getLeadCardVisualClasses(
       normResp.includes("language")
     ) {
       responseAccent =
-        "border-l-[3px] border-l-amber-500/80 dark:border-l-amber-400/80 bg-amber-50/35 dark:bg-amber-950/20";
+        "border-l-4 !border-l-amber-500 dark:!border-l-amber-400 !bg-amber-50/85 dark:!bg-amber-950/45 !border-amber-200/90 dark:!border-amber-500/30";
       responseBadgeClass =
         "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
+    } else {
+      responseAccent =
+        "border-l-4 !border-l-indigo-500 dark:!border-l-indigo-400 !bg-indigo-50/80 dark:!bg-indigo-950/40 !border-indigo-200/90 dark:!border-indigo-500/30";
+      responseBadgeClass =
+        "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30";
     }
   }
 
   const cardClass = responseAccent
     ? responseAccent
     : isWorked
-      ? "border-l-[3px] border-l-slate-400/70 dark:border-l-slate-500/70 bg-slate-50/75 dark:bg-slate-900/50"
+      ? "border-l-4 !border-l-[#4F6DF5]/70 dark:!border-l-[#60A5FA]/75 !bg-slate-100/85 dark:!bg-slate-800/70 !border-slate-300/75 dark:!border-slate-600/50"
       : "";
 
   return { cardClass, responseBadgeClass };
 }
 
 /**
- * Normalizes a lead search string and strips an optional leading `#`
- * for matching against `Lead.id` (e.g. `#ABC123` or `abc123` or full cuid).
+ * Normalizes a lead search string and strips optional `#` or `ID:` prefixes
+ * for matching against `Lead.id` (e.g. `#ABC123`, `ID: 8x8u48hf`, or full cuid).
  */
 export function normalizeLeadIdSearch(rawSearch: string): {
   trimmed: string;
   idNeedle: string;
 } {
   const trimmed = rawSearch.trim();
-  const idNeedle = trimmed.startsWith("#") ? trimmed.slice(1).trim() : trimmed;
+  const idNeedle = trimmed.replace(/^(?:#|id\s*:\s*)+/i, "").trim();
   return { trimmed, idNeedle };
 }
 

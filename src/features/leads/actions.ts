@@ -8,6 +8,7 @@ import { prisma } from "@/src/lib/prisma";
 import {
   normalizePhoneNumber,
   normalizeStatusFilter,
+  normalizeLeadIdSearch,
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
   mapStatusToLifecycleKey,
@@ -482,7 +483,7 @@ function buildAdminLeadsWhere(
   // 1. Search filter
   const search = params.search?.trim();
   if (search) {
-    const idNeedle = search.startsWith("#") ? search.slice(1).trim() : search;
+    const { idNeedle } = normalizeLeadIdSearch(search);
     const orConditions: Prisma.LeadWhereInput[] = [
       { name: { contains: search, mode: "insensitive" } },
       { mobile: { contains: search } },
@@ -490,7 +491,11 @@ function buildAdminLeadsWhere(
       { city: { contains: search, mode: "insensitive" } },
     ];
     if (idNeedle) {
-      orConditions.push({ id: { contains: idNeedle, mode: "insensitive" } });
+      orConditions.push(
+        { id: { equals: idNeedle } },
+        { id: { endsWith: idNeedle, mode: "insensitive" } },
+        { id: { contains: idNeedle, mode: "insensitive" } }
+      );
     }
     andConditions.push({
       OR: orConditions,
@@ -1273,11 +1278,20 @@ export async function searchLeadsWithLifecycleAction(
     if (targetLeadId && targetLeadId.trim()) {
       where = { id: targetLeadId.trim() };
     } else if (trimmed.length > 0) {
+      const { idNeedle } = normalizeLeadIdSearch(trimmed);
       const orConditions: Array<Record<string, unknown>> = [
         { name: { contains: trimmed, mode: "insensitive" } },
         { email: { contains: trimmed, mode: "insensitive" } },
         { city: { contains: trimmed, mode: "insensitive" } },
       ];
+
+      if (idNeedle) {
+        orConditions.push(
+          { id: { equals: idNeedle } },
+          { id: { endsWith: idNeedle, mode: "insensitive" } },
+          { id: { contains: idNeedle, mode: "insensitive" } }
+        );
+      }
 
       if (normalizedDigits.length >= 2) {
         orConditions.push({ mobile: { contains: normalizedDigits } });

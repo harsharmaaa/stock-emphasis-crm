@@ -13,6 +13,8 @@ import {
   disposeEmployeeLeadAction,
   restoreEmployeeLeadAction,
   getEmployeeLeadCountsSummaryAction,
+  updateEmployeeLeadCallAction,
+  getActiveEmployeeLeadResponsesAction,
 } from "./lead-actions";
 import { EmployeeCallUpdateModal } from "./employee-call-update-modal";
 import { EmployeeLeadDrawer } from "./employee-lead-drawer";
@@ -257,6 +259,13 @@ export function EmployeeLeadsClient({
   const [disposeReason, setDisposeReason] = useState<string>("");
   const [isDisposingId, setIsDisposingId] = useState<string | null>(null);
   const [isRestoringId, setIsRestoringId] = useState<string | null>(null);
+  const [updatingResponseId, setUpdatingResponseId] = useState<string | null>(null);
+  const [availableResponses, setAvailableResponses] = useState<string[]>(
+    () =>
+      (initialFilterOptions?.responses || []).filter(
+        (opt) => !["CLIENT", "CLIENTS"].includes(opt.trim().toUpperCase())
+      )
+  );
   const [isFetchModalOpen, setIsFetchModalOpen] = useState(false);
   const [isCountModalOpen, setIsCountModalOpen] = useState(false);
   const [openActionsLeadId, setOpenActionsLeadId] = useState<string | null>(null);
@@ -413,13 +422,13 @@ export function EmployeeLeadsClient({
           const dateA = a.updatedAt
             ? new Date(a.updatedAt).getTime()
             : a.createdAt
-            ? new Date(a.createdAt).getTime()
-            : 0;
+              ? new Date(a.createdAt).getTime()
+              : 0;
           const dateB = b.updatedAt
             ? new Date(b.updatedAt).getTime()
             : b.createdAt
-            ? new Date(b.createdAt).getTime()
-            : 0;
+              ? new Date(b.createdAt).getTime()
+              : 0;
           comparison = dateA - dateB;
           break;
         }
@@ -534,6 +543,65 @@ export function EmployeeLeadsClient({
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery]);
+
+  useEffect(() => {
+    if (availableResponses.length > 0) return;
+    getActiveEmployeeLeadResponsesAction().then((res) => {
+      if (res.success && res.responses) {
+        setAvailableResponses(
+          res.responses.filter(
+            (opt) => !["CLIENT", "CLIENTS"].includes(opt.trim().toUpperCase())
+          )
+        );
+      }
+    });
+  }, [availableResponses.length]);
+
+  const handleQuickResponseChange = async (lead: EmployeeLeadItem, newResponse: string) => {
+    const previousResponse = lead.leadResponse ?? null;
+    const nextResponse = newResponse.trim() || null;
+
+    setUpdatingResponseId(lead.id);
+    setLeads((prev) =>
+      prev.map((l) => (l.id === lead.id ? { ...l, leadResponse: nextResponse } : l))
+    );
+    setCallUpdateModalLead((prev) =>
+      prev && prev.id === lead.id ? { ...prev, leadResponse: nextResponse } : prev
+    );
+
+    try {
+      const res = await updateEmployeeLeadCallAction({
+        leadId: lead.id,
+        leadResponse: newResponse,
+      });
+      if (res.success) {
+        toastSuccess(
+          newResponse
+            ? `Response updated to "${newResponse}"`
+            : "Call response cleared"
+        );
+        fetchEmployeeLeads(activeStatus, searchQuery, appliedFilters);
+      } else {
+        setLeads((prev) =>
+          prev.map((l) => (l.id === lead.id ? { ...l, leadResponse: previousResponse } : l))
+        );
+        setCallUpdateModalLead((prev) =>
+          prev && prev.id === lead.id ? { ...prev, leadResponse: previousResponse } : prev
+        );
+        toastError(res.error || "Failed to update call response.");
+      }
+    } catch {
+      setLeads((prev) =>
+        prev.map((l) => (l.id === lead.id ? { ...l, leadResponse: previousResponse } : l))
+      );
+      setCallUpdateModalLead((prev) =>
+        prev && prev.id === lead.id ? { ...prev, leadResponse: previousResponse } : prev
+      );
+      toastError("An unexpected error occurred while updating call response.");
+    } finally {
+      setUpdatingResponseId(null);
+    }
+  };
 
   const handleClearSearch = () => {
     setSearchQuery("");
@@ -1136,6 +1204,17 @@ export function EmployeeLeadsClient({
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (!e.currentTarget.value.trim()) {
+                  handleClearSearch();
+                } else {
+                  setCurrentPage(1);
+                  fetchEmployeeLeads(activeStatus, e.currentTarget.value, appliedFilters);
+                }
+              }
+            }}
             placeholder="Search by Lead ID, name, phone, city..."
             className="pl-9 pr-8 text-xs rounded-xl"
           />
@@ -1241,7 +1320,7 @@ export function EmployeeLeadsClient({
                   isActionsOpen && "z-30"
                 )}
               >
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 lg:gap-6 items-start min-w-0">
                   {/* COL 1: Metadata & Assignment */}
                   <div className="lg:col-span-3 space-y-1.5 border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-white/[0.06] pb-3 lg:pb-0 lg:pr-4">
                     <div className="font-mono text-xs font-bold text-slate-800 dark:text-slate-200 tracking-wide">
@@ -1375,18 +1454,44 @@ export function EmployeeLeadsClient({
                   </div>
 
                   {/* COL 4: Quick Actions & Timestamps */}
-                  <div className="lg:col-span-3 space-y-2.5 flex flex-col justify-between h-full">
-                    {/* Action buttons container (Left to Right: Add Update, Calling, Add Action, Edit, View, Others) */}
+                  <div className="lg:col-span-3 space-y-2.5 flex flex-col justify-between h-full min-w-0">
+                    {/* Action buttons container (Left to Right: Quick Response, Add Update, Calling, Add Action, Edit, View, Others) */}
                     <div
-                      className="flex items-center gap-1 flex-wrap max-w-full p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] w-fit shadow-2xs"
+                      className="flex items-center gap-0.5 sm:gap-1 flex-wrap xl:flex-nowrap max-w-full min-w-0 p-1 rounded-xl bg-slate-100/95 dark:bg-slate-900/75 border border-slate-200/90 dark:border-white/[0.12] shadow-xs"
                       onClick={(e) => e.stopPropagation()}
                     >
+                      {/* Quick Call Response Dropdown */}
+                      <select
+                        aria-label={`Call response for ${lead.name}`}
+                        title="Update call response"
+                        disabled={!canUpdateLead || updatingResponseId === lead.id}
+                        value={lead.leadResponse || ""}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          void handleQuickResponseChange(lead, e.target.value);
+                        }}
+                        className="h-6 sm:h-7 w-[84px] sm:w-[96px] xl:w-[104px] min-w-0 shrink rounded-lg px-1.5 text-[11px] sm:text-xs font-semibold truncate bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[#3B5BDB] dark:text-[#93C5FD] border border-[#4F6DF5]/35 dark:border-[#60A5FA]/35 hover:border-[#4F6DF5] focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/50 cursor-pointer disabled:opacity-50"
+                      >
+                        <option value="">Response...</option>
+                        {lead.leadResponse &&
+                          !["CLIENT", "CLIENTS"].includes(lead.leadResponse.trim().toUpperCase()) &&
+                          !availableResponses.includes(lead.leadResponse) && (
+                            <option value={lead.leadResponse}>{lead.leadResponse}</option>
+                          )}
+                        {availableResponses.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+
                       {/* 1. Add Update / Disposition Modal */}
                       <button
                         type="button"
                         onClick={() => setCallUpdateModalLead(lead)}
                         title="Add Call Update / Disposition"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
+                        className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-[#4F6DF5]/12 dark:bg-[#4F6DF5]/20 text-[#3B5BDB] dark:text-[#93C5FD] border border-[#4F6DF5]/30 dark:border-[#60A5FA]/30 hover:text-white hover:bg-slate-900 hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
                       >
                         <CheckCircle2 className="size-3.5" />
                       </button>
@@ -1396,7 +1501,7 @@ export function EmployeeLeadsClient({
                         <a
                           href={lead.mobile ? `tel:${lead.mobile}` : undefined}
                           title={`Call ${lead.name} (${lead.mobile})`}
-                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
+                          className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-emerald-500/12 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 dark:border-emerald-400/30 hover:text-white hover:bg-emerald-700 hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
                         >
                           <Phone className="size-3.5" />
                         </a>
@@ -1416,10 +1521,10 @@ export function EmployeeLeadsClient({
                             title="Actions"
                             aria-label="Actions"
                             className={cn(
-                              "size-7 rounded-lg flex items-center justify-center shadow-2xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]",
+                              "size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center border shadow-2xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]",
                               isActionsOpen
-                                ? "bg-slate-900 text-white dark:bg-[#4F6DF5] dark:text-white"
-                                : "text-slate-600 dark:text-slate-300 hover:text-white hover:bg-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5]"
+                                ? "bg-slate-900 text-white border-slate-900 dark:bg-[#4F6DF5] dark:text-white dark:border-[#4F6DF5]"
+                                : "bg-indigo-500/12 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border-indigo-500/30 dark:border-indigo-400/30 hover:text-white hover:bg-slate-900 hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5]"
                             )}
                           >
                             <SlidersHorizontal className="size-3.5" />
@@ -1533,7 +1638,7 @@ export function EmployeeLeadsClient({
                         type="button"
                         onClick={() => setEditDrawerLeadId(lead.id)}
                         title="Edit Lead Details"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-amber-600 dark:hover:bg-amber-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:bg-amber-600 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
+                        className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-amber-500/12 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 dark:border-amber-400/30 hover:text-white hover:bg-amber-600 hover:border-amber-600 dark:hover:bg-amber-600 dark:hover:text-white dark:hover:border-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:bg-amber-600 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
                       >
                         <Pencil className="size-3.5" />
                       </button>
@@ -1543,7 +1648,7 @@ export function EmployeeLeadsClient({
                         type="button"
                         onClick={() => setDetailsModalLead(lead)}
                         title="View Full Lead Details"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
+                        className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-[#4F6DF5]/12 dark:bg-[#4F6DF5]/20 text-[#3B5BDB] dark:text-[#93C5FD] border border-[#4F6DF5]/30 dark:border-[#60A5FA]/30 hover:text-white hover:bg-slate-900 hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
                       >
                         <Eye className="size-3.5" />
                       </button>
@@ -1555,7 +1660,7 @@ export function EmployeeLeadsClient({
                           disabled={isRestoringId === lead.id}
                           onClick={() => handleRestoreLead(lead, "READ")}
                           title="Restore Lead to Active Pipeline (Read)"
-                          className="size-7 rounded-lg flex items-center justify-center text-emerald-600 dark:text-emerald-400 hover:text-white hover:bg-emerald-700 hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white border border-emerald-200/80 dark:border-emerald-800/40 shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                          className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 dark:border-emerald-400/35 hover:text-white hover:bg-emerald-700 hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer disabled:opacity-50"
                         >
                           {isRestoringId === lead.id ? (
                             <Loader2 className="size-3.5 animate-spin" />
@@ -1572,7 +1677,7 @@ export function EmployeeLeadsClient({
                             setConfirmDisposeLead(lead);
                           }}
                           title="Dispose Lead"
-                          className="size-7 rounded-lg flex items-center justify-center transition-all cursor-pointer shadow-2xs text-slate-600 dark:text-slate-300 hover:text-white hover:bg-rose-700 dark:hover:bg-rose-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:bg-rose-700 focus-visible:text-white"
+                          className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center transition-all cursor-pointer shadow-2xs bg-rose-500/12 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 dark:border-rose-400/30 hover:text-white hover:bg-rose-700 hover:border-rose-700 dark:hover:bg-rose-600 dark:hover:text-white dark:hover:border-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:bg-rose-700 focus-visible:text-white"
                         >
                           <CircleOff className="size-3.5" />
                         </button>
@@ -1583,7 +1688,7 @@ export function EmployeeLeadsClient({
                           type="button"
                           onClick={() => setTimelineModalLead(lead)}
                           title="View Activity History"
-                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
+                          className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-sky-500/12 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 dark:border-sky-400/30 hover:text-white hover:bg-slate-900 hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
                         >
                           <Clock className="size-3.5" />
                         </button>
@@ -1595,7 +1700,7 @@ export function EmployeeLeadsClient({
                           target="_blank"
                           rel="noopener noreferrer"
                           title="Chat on WhatsApp"
-                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
+                          className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-emerald-500/12 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 dark:border-emerald-400/30 hover:text-white hover:bg-emerald-700 hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
                         >
                           <MessageCircle className="size-3.5" />
                         </a>
@@ -1699,7 +1804,16 @@ export function EmployeeLeadsClient({
         lead={callUpdateModalLead}
         isOpen={Boolean(callUpdateModalLead)}
         onClose={() => setCallUpdateModalLead(null)}
-        onSuccess={handleRefreshLeads}
+        onSuccess={(updated) => {
+          if (updated) {
+            setLeads((prev) =>
+              prev.map((l) =>
+                l.id === updated.leadId ? { ...l, leadResponse: updated.leadResponse } : l
+              )
+            );
+          }
+          handleRefreshLeads();
+        }}
       />
 
       {/* 4. Timeline Modal */}

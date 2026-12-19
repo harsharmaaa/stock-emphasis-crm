@@ -23,7 +23,7 @@ interface EmployeeCallUpdateModalProps {
   lead: EmployeeLeadItem | null;
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (updated?: { leadId: string; leadResponse: string | null }) => void;
 }
 
 export function EmployeeCallUpdateModal({
@@ -36,7 +36,7 @@ export function EmployeeCallUpdateModal({
 
   return (
     <EmployeeCallUpdateModalContent
-      key={lead.id}
+      key={`${lead.id}:${lead.leadResponse ?? ""}:${lead.status ?? ""}`}
       lead={lead}
       onClose={onClose}
       onSuccess={onSuccess}
@@ -51,7 +51,7 @@ function EmployeeCallUpdateModalContent({
 }: {
   lead: EmployeeLeadItem;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (updated?: { leadId: string; leadResponse: string | null }) => void;
 }) {
   const [isPending, startTransition] = useTransition();
   const [response, setResponse] = useState<string>(lead.leadResponse || "");
@@ -61,7 +61,6 @@ function EmployeeCallUpdateModalContent({
     lead.callbackDate ? lead.callbackDate.slice(0, 16) : ""
   );
   const [comment, setComment] = useState<string>(lead.description || "");
-  const [status, setStatus] = useState<string>(lead.status || "UNREAD");
   const [isFollowup, setIsFollowup] = useState<boolean>(lead.status === "FOLLOW_UP");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { success: toastSuccess } = useToast();
@@ -92,36 +91,13 @@ function EmployeeCallUpdateModalContent({
     const upper = newResp.trim().toUpperCase();
     if (["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP"].includes(upper)) {
       setIsFollowup(true);
-      setStatus("FOLLOW_UP");
-    } else if (["FT", "FREE TRIAL", "TRIAL"].includes(upper)) {
-      setIsFollowup(false);
-      setStatus("TRIAL");
-    } else if (["DISPOSED", "DISPOSE"].includes(upper)) {
-      setIsFollowup(false);
-      setStatus("DISPOSED");
     } else if (newResp) {
       setIsFollowup(false);
-      if (["UNREAD", "UNFOLLOWED", "FOLLOW_UP"].includes(status)) {
-        setStatus("READ");
-      }
     }
   };
 
-  const handleStatusChange = (newStatus: string) => {
-    setStatus(newStatus);
-    setIsFollowup(newStatus === "FOLLOW_UP");
-  };
-
   const handleToggleFollowup = () => {
-    setIsFollowup((prev) => {
-      const next = !prev;
-      if (next) {
-        setStatus("FOLLOW_UP");
-      } else if (status === "FOLLOW_UP") {
-        setStatus(lead.status && lead.status !== "FOLLOW_UP" ? lead.status : "READ");
-      }
-      return next;
-    });
+    setIsFollowup((prev) => !prev);
   };
 
   const handleSave = () => {
@@ -129,12 +105,7 @@ function EmployeeCallUpdateModalContent({
 
     const normResp = (response || "").trim().toUpperCase();
     const isSpecialTerminal = ["FT", "FREE TRIAL", "TRIAL", "DISPOSED", "DISPOSE"].includes(normResp);
-    const statusChanged = status !== (lead.status || "UNREAD");
-    const statusPayload = statusChanged
-      ? status
-      : isFollowup && !isSpecialTerminal
-        ? "FOLLOW_UP"
-        : undefined;
+    const statusPayload = isFollowup && !isSpecialTerminal ? "FOLLOW_UP" : undefined;
 
     startTransition(async () => {
       try {
@@ -151,7 +122,7 @@ function EmployeeCallUpdateModalContent({
             window.dispatchEvent(new CustomEvent("employee:callback-updated"));
           }
           toastSuccess("Call disposition updated successfully.");
-          onSuccess();
+          onSuccess({ leadId: lead.id, leadResponse: response.trim() || null });
           onClose();
         } else {
           setErrorMessage(res.error || "Failed to save call disposition.");
@@ -259,30 +230,7 @@ function EmployeeCallUpdateModalContent({
             </button>
           </div>
 
-          {/* Row 2: Lead Status */}
-          <div className="flex items-center px-3.5 py-2.5 rounded-2xl border border-slate-300/90 dark:border-slate-400/30 bg-white/95 dark:bg-slate-900/70 focus-within:border-[#4F6DF5] dark:focus-within:border-[#60A5FA] transition-colors">
-            <Layers className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] mr-2.5 shrink-0" />
-            <Select
-              aria-label="Lead Status"
-              value={status}
-              onChange={(e) => handleStatusChange(e.target.value)}
-              className="w-full !bg-transparent !border-0 !shadow-none !px-0 !py-0 text-xs sm:text-sm font-medium focus:!ring-0"
-            >
-              <option value="UNREAD">Status: Unread</option>
-              <option value="READ">Status: Read</option>
-              <option value="FOLLOW_UP">Status: Followup</option>
-              <option value="TRIAL">Status: Trial</option>
-              <option value="DISPOSED">Status: Disposed</option>
-              {lead.status &&
-                !["UNREAD", "READ", "FOLLOW_UP", "TRIAL", "DISPOSED"].includes(lead.status) && (
-                  <option value={lead.status}>
-                    Status: {lead.status === "CLIENT" ? "Client (Confirmed)" : lead.status}
-                  </option>
-                )}
-            </Select>
-          </div>
-
-          {/* Row 3: Scheduled Callback datetime (Retaining native datetime-local for accurate time) */}
+          {/* Row 2: Scheduled Callback datetime (Retaining native datetime-local for accurate time) */}
           <div className="flex items-center px-3.5 py-2.5 rounded-2xl border border-slate-300/90 dark:border-slate-400/30 bg-white/95 dark:bg-slate-900/70 focus-within:border-[#4F6DF5] dark:focus-within:border-[#60A5FA] transition-colors">
             <Calendar className="size-4 text-[#4F6DF5] dark:text-[#60A5FA] mr-2.5 shrink-0" />
             <input
