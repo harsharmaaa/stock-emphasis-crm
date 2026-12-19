@@ -2423,7 +2423,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                   ) : (
                     leadReport.performance.map((p) => {
                       const perf = performerTargetMap.get(p.id);
-                      const targetAmt = perf?.targetAmount || target.targetAmount || 0;
+                      const targetAmt = perf?.targetAmount ?? 0;
                       const achievedAmt = perf?.achievedAmount ?? p.salesAmount;
                       const achPercent = perf?.achievementPercent ?? (targetAmt > 0 ? Math.round((achievedAmt / targetAmt) * 100) : 0);
 

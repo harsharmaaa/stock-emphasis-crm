@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useTransition, useEffect } from "react";
+import { useState, useMemo, useTransition, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type {
@@ -69,7 +69,7 @@ import { Tabs } from "@/src/components/ui/Tabs";
 import { ConfirmDialog } from "@/src/components/ui/ConfirmDialog";
 import { EmptyState } from "@/src/components/ui/EmptyState";
 import { useToast } from "@/src/components/ui/Toast";
-import { cn } from "@/src/lib/utils";
+import { cn, getLeadCardVisualClasses, matchesLeadSearch } from "@/src/lib/utils";
 import type { PermissionMatrix } from "@/src/features/permissions/types";
 import { isLeadStatusTabAllowed } from "@/src/features/permissions/utils";
 
@@ -373,16 +373,8 @@ export function EmployeeLeadsClient({
       }
 
       // 3. Search query filter
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const nameMatch = (lead.name || "").toLowerCase().includes(q);
-        const mobileMatch = (lead.mobile || "").includes(q);
-        const emailMatch = (lead.email || "").toLowerCase().includes(q);
-        const cityMatch = (lead.city || "").toLowerCase().includes(q);
-        const idMatch = (lead.id || "").toLowerCase().includes(q);
-        if (!nameMatch && !mobileMatch && !emailMatch && !cityMatch && !idMatch) {
-          return false;
-        }
+      if (searchQuery.trim() && !matchesLeadSearch(lead, searchQuery)) {
+        return false;
       }
 
       return true;
@@ -478,20 +470,41 @@ export function EmployeeLeadsClient({
     });
   };
 
-  const handleResetFilters = () => {
-    setModalSelectedStages([]);
-    setModalSelectedResponses([]);
-    setFilterState(DEFAULT_FILTERS);
-    setAppliedFilters(DEFAULT_FILTERS);
-    setCurrentPage(1);
+  const latestRequestIdRef = useRef(0);
+  const isFirstSearchRenderRef = useRef(true);
 
+  const fetchEmployeeLeads = (
+    targetStatus: string = activeStatus,
+    targetSearch: string = searchQuery,
+    filters: EmployeeLeadFiltersState = appliedFilters,
+    stagesOverride: string[] = modalSelectedStages,
+    responsesOverride: string[] = modalSelectedResponses
+  ) => {
+    const requestId = ++latestRequestIdRef.current;
     startTransition(async () => {
       const res = await getEmployeeLeadsAction({
-        status: activeStatus !== "ALL" ? activeStatus : undefined,
-        search: searchQuery || undefined,
+        status: targetStatus !== "ALL" ? targetStatus : undefined,
+        statusIn: stagesOverride.length > 0 ? stagesOverride : undefined,
+        leadResponseIn: responsesOverride.length > 0 ? responsesOverride : undefined,
+        search: targetSearch.trim() || undefined,
         pageSize: 100,
+        lastUpdateDateType: filters.lastUpdateDateType || undefined,
+        lastUpdateDate: filters.lastUpdateDate || undefined,
+        startDate: filters.startDate || undefined,
+        endDate: filters.endDate || undefined,
+        leadSource: filters.leadSource || undefined,
+        leadResponse: filters.leadResponse || undefined,
+        trialStatus: filters.trialStatus || undefined,
+        serviceStatus: filters.serviceStatus || undefined,
+        serviceId: filters.serviceId || undefined,
+        createdById: filters.createdById || undefined,
+        leadAssignment: filters.leadAssignment || undefined,
+        paidRange: filters.paidRange || undefined,
+        recycleCount: filters.recycleCount || undefined,
+        mobile: filters.mobile || undefined,
       });
 
+      if (requestId !== latestRequestIdRef.current) return;
       if (res.success && res.leads) {
         setLeads(res.leads);
         if (res.statusCounts) {
@@ -499,6 +512,53 @@ export function EmployeeLeadsClient({
         }
       }
     });
+  };
+
+  useEffect(() => {
+    if (isFirstSearchRenderRef.current) {
+      isFirstSearchRenderRef.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (searchQuery.trim()) {
+        params.set("search", searchQuery.trim());
+      } else {
+        params.delete("search");
+      }
+      const qs = params.toString();
+      router.replace(qs ? `/employee/leads?${qs}` : "/employee/leads", { scroll: false });
+      fetchEmployeeLeads(activeStatus, searchQuery, appliedFilters);
+    }, 250);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
+    setCurrentPage(1);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("search");
+    const qs = params.toString();
+    router.replace(qs ? `/employee/leads?${qs}` : "/employee/leads", { scroll: false });
+    fetchEmployeeLeads(activeStatus, "", appliedFilters);
+  };
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setModalSelectedStages([]);
+    setModalSelectedResponses([]);
+    setFilterState(DEFAULT_FILTERS);
+    setAppliedFilters(DEFAULT_FILTERS);
+    setCurrentPage(1);
+
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("search");
+    const qs = params.toString();
+    router.replace(qs ? `/employee/leads?${qs}` : "/employee/leads", { scroll: false });
+
+    fetchEmployeeLeads(activeStatus, "", DEFAULT_FILTERS, [], []);
   };
 
   const handleApplyCountModalFilters = (payload: LeadCountFilterApplyPayload) => {
@@ -1076,16 +1136,15 @@ export function EmployeeLeadsClient({
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            placeholder="Search for name, phone, city..."
+            placeholder="Search by Lead ID, name, phone, city..."
             className="pl-9 pr-8 text-xs rounded-xl"
           />
           {searchQuery && (
             <button
               type="button"
-              onClick={() => {
-                setSearchQuery("");
-                setCurrentPage(1);
-              }}
+              onClick={handleClearSearch}
+              aria-label="Clear search"
+              title="Clear search"
               className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white cursor-pointer"
             >
               <X className="size-3.5" />
@@ -1168,12 +1227,17 @@ export function EmployeeLeadsClient({
             const isClient = (lead.status || "").toUpperCase().includes("CLIENT");
             const isTrial = (lead.status || "").toUpperCase().includes("TRIAL");
             const isActionsOpen = openActionsLeadId === lead.id;
+            const { cardClass, responseBadgeClass } = getLeadCardVisualClasses(
+              lead.status,
+              lead.leadResponse
+            );
 
             return (
               <Card
                 key={lead.id}
                 className={cn(
                   "group relative hover:z-30 focus-within:z-30 p-4 sm:p-5 rounded-2xl hover:border-[#4F6DF5]/40 dark:hover:border-[#60A5FA]/40 hover:shadow-md transition-all duration-200 overflow-visible",
+                  cardClass,
                   isActionsOpen && "z-30"
                 )}
               >
@@ -1255,9 +1319,19 @@ export function EmployeeLeadsClient({
                   {/* COL 3: Status & Interaction */}
                   <div className="lg:col-span-3 space-y-1.5 border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-white/[0.06] pb-3 lg:pb-0 lg:pr-4">
                     <div className="text-xs flex items-center gap-1.5">
-                      <Badge tone="info" dot>
-                        {lead.leadResponse || "Interested"}
-                      </Badge>
+                      {lead.leadResponse ? (
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-bold",
+                            responseBadgeClass
+                          )}
+                        >
+                          <span className="size-1.5 rounded-full bg-current" />
+                          {lead.leadResponse}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500">—</span>
+                      )}
                     </div>
 
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
@@ -1312,7 +1386,7 @@ export function EmployeeLeadsClient({
                         type="button"
                         onClick={() => setCallUpdateModalLead(lead)}
                         title="Add Call Update / Disposition"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
                       >
                         <CheckCircle2 className="size-3.5" />
                       </button>
@@ -1322,7 +1396,7 @@ export function EmployeeLeadsClient({
                         <a
                           href={lead.mobile ? `tel:${lead.mobile}` : undefined}
                           title={`Call ${lead.name} (${lead.mobile})`}
-                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
                         >
                           <Phone className="size-3.5" />
                         </a>
@@ -1342,10 +1416,10 @@ export function EmployeeLeadsClient({
                             title="Actions"
                             aria-label="Actions"
                             className={cn(
-                              "size-7 rounded-lg flex items-center justify-center shadow-2xs transition-all cursor-pointer",
+                              "size-7 rounded-lg flex items-center justify-center shadow-2xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]",
                               isActionsOpen
-                                ? "bg-white dark:bg-slate-800 text-[#4F6DF5] dark:text-[#60A5FA]"
-                                : "text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800"
+                                ? "bg-slate-900 text-white dark:bg-[#4F6DF5] dark:text-white"
+                                : "text-slate-600 dark:text-slate-300 hover:text-white hover:bg-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5]"
                             )}
                           >
                             <SlidersHorizontal className="size-3.5" />
@@ -1374,7 +1448,7 @@ export function EmployeeLeadsClient({
                                         setAddTrialModalLead(lead);
                                       }}
                                       title="Add Free Trial"
-                                      className="p-1 rounded-md hover:bg-blue-500/15 text-[#4F6DF5] dark:text-[#60A5FA] transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-[#4F6DF5] hover:text-white dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:outline-none focus-visible:bg-[#4F6DF5] focus-visible:text-white text-[#4F6DF5] dark:text-[#60A5FA] transition-colors cursor-pointer"
                                     >
                                       <Plus className="size-3.5 stroke-[2.5]" />
                                     </button>
@@ -1386,7 +1460,7 @@ export function EmployeeLeadsClient({
                                         setViewTrialModalLead(lead);
                                       }}
                                       title="View Previous Trials"
-                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-blue-700 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-blue-700 focus-visible:text-white text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
                                     >
                                       <Eye className="size-3.5" />
                                     </button>
@@ -1408,7 +1482,7 @@ export function EmployeeLeadsClient({
                                           setAddPaymentModalLead(lead);
                                         }}
                                         title="Add Payment"
-                                        className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                        className="p-1 rounded-md hover:bg-emerald-700 hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-emerald-700 focus-visible:text-white text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
                                       >
                                         <Plus className="size-3.5 stroke-[2.5]" />
                                       </button>
@@ -1421,7 +1495,7 @@ export function EmployeeLeadsClient({
                                         setViewPaymentModalLead(lead);
                                       }}
                                       title="View Previous Payments"
-                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-blue-700 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-blue-700 focus-visible:text-white text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
                                     >
                                       <Eye className="size-3.5" />
                                     </button>
@@ -1442,7 +1516,7 @@ export function EmployeeLeadsClient({
                                         setViewInvoiceModalLead(lead);
                                       }}
                                       title="View Invoices"
-                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-blue-700 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-blue-700 focus-visible:text-white text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
                                     >
                                       <Eye className="size-3.5" />
                                     </button>
@@ -1459,7 +1533,7 @@ export function EmployeeLeadsClient({
                         type="button"
                         onClick={() => setEditDrawerLeadId(lead.id)}
                         title="Edit Lead Details"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-amber-600 dark:hover:bg-amber-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:bg-amber-600 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
                       >
                         <Pencil className="size-3.5" />
                       </button>
@@ -1469,7 +1543,7 @@ export function EmployeeLeadsClient({
                         type="button"
                         onClick={() => setDetailsModalLead(lead)}
                         title="View Full Lead Details"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
                       >
                         <Eye className="size-3.5" />
                       </button>
@@ -1481,7 +1555,7 @@ export function EmployeeLeadsClient({
                           disabled={isRestoringId === lead.id}
                           onClick={() => handleRestoreLead(lead, "READ")}
                           title="Restore Lead to Active Pipeline (Read)"
-                          className="size-7 rounded-lg flex items-center justify-center text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/40 shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                          className="size-7 rounded-lg flex items-center justify-center text-emerald-600 dark:text-emerald-400 hover:text-white hover:bg-emerald-700 hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white border border-emerald-200/80 dark:border-emerald-800/40 shadow-2xs transition-all cursor-pointer disabled:opacity-50"
                         >
                           {isRestoringId === lead.id ? (
                             <Loader2 className="size-3.5 animate-spin" />
@@ -1498,7 +1572,7 @@ export function EmployeeLeadsClient({
                             setConfirmDisposeLead(lead);
                           }}
                           title="Dispose Lead"
-                          className="size-7 rounded-lg flex items-center justify-center transition-all cursor-pointer shadow-2xs text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white dark:hover:bg-slate-800"
+                          className="size-7 rounded-lg flex items-center justify-center transition-all cursor-pointer shadow-2xs text-slate-600 dark:text-slate-300 hover:text-white hover:bg-rose-700 dark:hover:bg-rose-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:bg-rose-700 focus-visible:text-white"
                         >
                           <CircleOff className="size-3.5" />
                         </button>
@@ -1509,7 +1583,7 @@ export function EmployeeLeadsClient({
                           type="button"
                           onClick={() => setTimelineModalLead(lead)}
                           title="View Activity History"
-                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
                         >
                           <Clock className="size-3.5" />
                         </button>
@@ -1521,7 +1595,7 @@ export function EmployeeLeadsClient({
                           target="_blank"
                           rel="noopener noreferrer"
                           title="Chat on WhatsApp"
-                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
                         >
                           <MessageCircle className="size-3.5" />
                         </a>
@@ -1557,14 +1631,7 @@ export function EmployeeLeadsClient({
             description="No assigned prospective records match the current status filter or search parameters."
             actionLabel={searchQuery ? "Clear Search" : undefined}
             actionIcon="X"
-            onAction={
-              searchQuery
-                ? () => {
-                    setSearchQuery("");
-                    setCurrentPage(1);
-                  }
-                : undefined
-            }
+            onAction={searchQuery ? handleClearSearch : undefined}
           />
         )}
       </div>

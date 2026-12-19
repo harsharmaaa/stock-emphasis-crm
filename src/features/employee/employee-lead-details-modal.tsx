@@ -160,7 +160,7 @@ export function EmployeeLeadDetailsModal({
             <div>
               <span className="text-slate-400 block text-[10px]">Call Response</span>
               <span className="font-semibold text-slate-800 dark:text-slate-200 block mt-1">
-                {lead.leadResponse || "Interested"}
+                {lead.leadResponse || "—"}
               </span>
             </div>
             <div>

@@ -186,12 +186,12 @@ export function UserManagementClient({
           prev.map((row) =>
             row.id === user.id
               ? {
-                  ...row,
-                  employeeProfileId: updatedData.employeeProfileId,
-                  employeeProfileName: updatedData.profileName,
-                  departmentId: updatedData.departmentId,
-                  departmentName: updatedData.departmentName,
-                }
+                ...row,
+                employeeProfileId: updatedData.employeeProfileId,
+                employeeProfileName: updatedData.profileName,
+                departmentId: updatedData.departmentId,
+                departmentName: updatedData.departmentName,
+              }
               : row
           )
         );
@@ -228,11 +228,11 @@ export function UserManagementClient({
           prev.map((row) =>
             row.id === user.id
               ? {
-                  ...row,
-                  managerId: updatedData.managerId,
-                  managerName: updatedData.managerName,
-                  managerProfileName: updatedData.managerProfileName,
-                }
+                ...row,
+                managerId: updatedData.managerId,
+                managerName: updatedData.managerName,
+                managerProfileName: updatedData.managerProfileName,
+              }
               : row
           )
         );
@@ -304,7 +304,7 @@ export function UserManagementClient({
     setDeletingUser(u);
   };
 
-  // Confirmed soft-delete execution
+  // Confirmed permanent-delete execution
   const handleConfirmDelete = async () => {
     if (!deletingUser) return;
     setActionLoadingId(deletingUser.id);
@@ -312,8 +312,8 @@ export function UserManagementClient({
       const res = await deleteUserAction(deletingUser.id);
       if (res.success) {
         toast.success(
-          "Employee Archived",
-          `Employee "${deletingUser.name}" was safely deleted and archived.`
+          "Employee Deleted",
+          `Employee "${deletingUser.name}" was permanently deleted.`
         );
         setDeletingUser(null);
         fetchUsers();
@@ -381,11 +381,10 @@ export function UserManagementClient({
                   key={filter}
                   type="button"
                   onClick={() => handleStatusChange(filter)}
-                  className={`px-3 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
-                    statusFilter === filter
-                      ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  }`}
+                  className={`px-3 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${statusFilter === filter
+                    ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    }`}
                 >
                   {filter === "ALL" ? "All" : filter === "ACTIVE" ? "Active" : "Inactive"}
                 </button>
@@ -585,11 +584,10 @@ export function UserManagementClient({
                             type="button"
                             onClick={() => handleDeleteClick(u)}
                             disabled={actionLoadingId === u.id || u.id === currentAdminId}
-                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                              u.id === currentAdminId
-                                ? "text-slate-300 dark:text-slate-700 cursor-not-allowed"
-                                : "text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-                            }`}
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${u.id === currentAdminId
+                              ? "text-slate-300 dark:text-slate-700 cursor-not-allowed"
+                              : "text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                              }`}
                             title={u.id === currentAdminId ? "Cannot delete self" : "Delete employee"}
                             aria-label={`Delete ${u.name}`}
                           >
@@ -620,18 +618,18 @@ export function UserManagementClient({
         )}
       </Card>
 
-      {/* Confirmation Dialog for Soft Delete */}
+      {/* Confirmation Dialog for Permanent Delete */}
       <ConfirmDialog
         open={Boolean(deletingUser)}
         onClose={() => setDeletingUser(null)}
         onConfirm={handleConfirmDelete}
-        title="Archive Employee"
+        title="Permanently Delete Employee"
         description={
           deletingUser
-            ? `Are you sure you want to delete employee "${deletingUser.name}" (@${deletingUser.username || deletingUser.email})? This will safely archive their account. All historical leads, activity logs, and audit records will remain preserved.`
+            ? `Are you sure you want to permanently delete "${deletingUser.name}" (@${deletingUser.username || deletingUser.email})? This action cannot be undone. Assigned leads and team leadership will be unassigned, and created trials, payments, invoices, and fetch rules will be reattributed to your Administrator account.`
             : ""
         }
-        confirmText="Archive Employee"
+        confirmText="Delete Permanently"
         tone="danger"
         loading={actionLoadingId === deletingUser?.id}
       />
@@ -826,11 +824,10 @@ export function UserManagementClient({
                     role="option"
                     aria-selected={targetUser.employeeProfileId === null}
                     onClick={() => handleSelectInlineProfile(targetUser, null)}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${
-                      targetUser.employeeProfileId === null
-                        ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
-                        : "text-[var(--muted)] hover:bg-slate-900/5 dark:hover:bg-white/10"
-                    }`}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${targetUser.employeeProfileId === null
+                      ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
+                      : "text-[var(--muted)] hover:bg-slate-900/5 dark:hover:bg-white/10"
+                      }`}
                   >
                     <span className="italic truncate">Unassigned</span>
                     {targetUser.employeeProfileId === null && (
@@ -846,11 +843,10 @@ export function UserManagementClient({
                         role="option"
                         aria-selected={isSelected}
                         onClick={() => handleSelectInlineProfile(targetUser, p.id)}
-                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${
-                          isSelected
-                            ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
-                            : "text-[var(--text)] hover:bg-slate-900/5 dark:hover:bg-white/10"
-                        }`}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${isSelected
+                          ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
+                          : "text-[var(--text)] hover:bg-slate-900/5 dark:hover:bg-white/10"
+                          }`}
                       >
                         <span className="truncate">{p.name}</span>
                         {isSelected && (
@@ -867,11 +863,10 @@ export function UserManagementClient({
                     role="option"
                     aria-selected={targetUser.managerId === null}
                     onClick={() => handleSelectInlineManager(targetUser, null)}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${
-                      targetUser.managerId === null
-                        ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
-                        : "text-[var(--muted)] hover:bg-slate-900/5 dark:hover:bg-white/10"
-                    }`}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${targetUser.managerId === null
+                      ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
+                      : "text-[var(--muted)] hover:bg-slate-900/5 dark:hover:bg-white/10"
+                      }`}
                   >
                     <span className="italic truncate">Direct Report</span>
                     {targetUser.managerId === null && (
@@ -889,11 +884,10 @@ export function UserManagementClient({
                           role="option"
                           aria-selected={isSelected}
                           onClick={() => handleSelectInlineManager(targetUser, m.id)}
-                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${
-                            isSelected
-                              ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
-                              : "text-[var(--text)] hover:bg-slate-900/5 dark:hover:bg-white/10"
-                          }`}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${isSelected
+                            ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
+                            : "text-[var(--text)] hover:bg-slate-900/5 dark:hover:bg-white/10"
+                            }`}
                         >
                           <span className="truncate">
                             {m.name}

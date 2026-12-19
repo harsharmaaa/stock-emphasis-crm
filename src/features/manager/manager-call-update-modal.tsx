@@ -57,6 +57,7 @@ function ManagerCallUpdateModalContent({
     lead.callbackDate ? lead.callbackDate.slice(0, 16) : ""
   );
   const [comment, setComment] = useState<string>(lead.description || "");
+  const [status, setStatus] = useState<string>(lead.status || "UNREAD");
   const [isFollowup, setIsFollowup] = useState<boolean>(lead.status === "FOLLOW_UP");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -88,15 +89,38 @@ function ManagerCallUpdateModalContent({
     const upper = newResp.trim().toUpperCase();
     if (["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP"].includes(upper)) {
       setIsFollowup(true);
+      setStatus("FOLLOW_UP");
+    } else if (["FT", "FREE TRIAL", "TRIAL"].includes(upper)) {
+      setIsFollowup(false);
+      setStatus("TRIAL");
+    } else if (["DISPOSED", "DISPOSE"].includes(upper)) {
+      setIsFollowup(false);
+      setStatus("DISPOSED");
     } else if (newResp) {
       // If user selected any other response (like "FT", "Disposed", "Interested", "Busy", etc.),
       // automatically turn off followup (unless the user explicitly toggles + Followup manually afterwards)
       setIsFollowup(false);
+      if (["UNREAD", "UNFOLLOWED", "FOLLOW_UP"].includes(status)) {
+        setStatus("READ");
+      }
     }
   };
 
+  const handleStatusChange = (newStatus: string) => {
+    setStatus(newStatus);
+    setIsFollowup(newStatus === "FOLLOW_UP");
+  };
+
   const handleAddFollowupClick = () => {
-    setIsFollowup((prev) => !prev);
+    setIsFollowup((prev) => {
+      const next = !prev;
+      if (next) {
+        setStatus("FOLLOW_UP");
+      } else if (status === "FOLLOW_UP") {
+        setStatus(lead.status && lead.status !== "FOLLOW_UP" ? lead.status : "READ");
+      }
+      return next;
+    });
   };
 
   const handleSave = () => {
@@ -104,7 +128,12 @@ function ManagerCallUpdateModalContent({
 
     const normResp = (response || "").trim().toUpperCase();
     const isSpecialTerminal = ["FT", "FREE TRIAL", "TRIAL", "DISPOSED", "DISPOSE"].includes(normResp);
-    const statusPayload = isFollowup && !isSpecialTerminal ? "FOLLOW_UP" : undefined;
+    const statusChanged = status !== (lead.status || "UNREAD");
+    const statusPayload = statusChanged
+      ? status
+      : isFollowup && !isSpecialTerminal
+        ? "FOLLOW_UP"
+        : undefined;
 
     startTransition(async () => {
       try {
@@ -200,7 +229,32 @@ function ManagerCallUpdateModalContent({
               </button>
             </div>
 
-            {/* 2. Select Date */}
+            {/* 2. Lead Status */}
+            <div className="flex items-center rounded-xl border border-slate-300/90 dark:border-slate-400/30 bg-white/95 dark:bg-slate-900/70 overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
+              <div className="flex items-center justify-center w-11 h-10 bg-slate-100/80 dark:bg-white/[0.05] border-r border-slate-200 dark:border-white/[0.08] text-[#4F6DF5] dark:text-[#60A5FA] shrink-0">
+                <Layers className="size-4" />
+              </div>
+              <Select
+                aria-label="Lead Status"
+                value={status}
+                onChange={(e) => handleStatusChange(e.target.value)}
+                className="w-full h-10 px-3 !bg-transparent !border-0 !shadow-none text-xs focus:!ring-0"
+              >
+                <option value="UNREAD">Status: Unread</option>
+                <option value="READ">Status: Read</option>
+                <option value="FOLLOW_UP">Status: Followup</option>
+                <option value="TRIAL">Status: Trial</option>
+                <option value="DISPOSED">Status: Disposed</option>
+                {lead.status &&
+                  !["UNREAD", "READ", "FOLLOW_UP", "TRIAL", "DISPOSED"].includes(lead.status) && (
+                    <option value={lead.status}>
+                      Status: {lead.status === "CLIENT" ? "Client (Confirmed)" : lead.status}
+                    </option>
+                  )}
+              </Select>
+            </div>
+
+            {/* 3. Select Date */}
             <div className="flex items-center rounded-xl border border-slate-300/90 dark:border-slate-400/30 bg-white/95 dark:bg-slate-900/70 overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 transition-all">
               <div className="flex items-center justify-center w-11 h-10 bg-slate-100/80 dark:bg-white/[0.05] border-r border-slate-200 dark:border-white/[0.08] text-[#4F6DF5] dark:text-[#60A5FA] shrink-0">
                 <Calendar className="size-4" />

@@ -482,13 +482,18 @@ function buildAdminLeadsWhere(
   // 1. Search filter
   const search = params.search?.trim();
   if (search) {
+    const idNeedle = search.startsWith("#") ? search.slice(1).trim() : search;
+    const orConditions: Prisma.LeadWhereInput[] = [
+      { name: { contains: search, mode: "insensitive" } },
+      { mobile: { contains: search } },
+      { email: { contains: search, mode: "insensitive" } },
+      { city: { contains: search, mode: "insensitive" } },
+    ];
+    if (idNeedle) {
+      orConditions.push({ id: { contains: idNeedle, mode: "insensitive" } });
+    }
     andConditions.push({
-      OR: [
-        { name: { contains: search, mode: "insensitive" } },
-        { mobile: { contains: search } },
-        { email: { contains: search, mode: "insensitive" } },
-        { city: { contains: search, mode: "insensitive" } },
-      ],
+      OR: orConditions,
     });
   }
 
@@ -1017,24 +1022,26 @@ export async function updateLeadDetailsAction(
     const currentStatusUpper = (existingLead.status || "").trim().toUpperCase();
     const isUnreadOrUnfollowed = ["UNREAD", "UNFOLLOWED"].includes(currentStatusUpper);
 
+    // If an explicit status was passed (e.g. from status dropdown), apply it directly after CLIENT guard
+    if (input.status !== undefined && input.status.trim()) {
+      updateData.status = input.status.trim();
+    }
     // 1. Trials / FT -> TRIAL
-    if (["FT", "FREE TRIAL", "TRIAL"].includes(normalizedResp) || input.status === "TRIAL") {
+    else if (["FT", "FREE TRIAL", "TRIAL"].includes(normalizedResp)) {
       updateData.status = "TRIAL";
     }
     // 2. Clients / Paid -> CLIENT
-    else if (["PAID", "PAYMENT"].includes(normalizedResp) || input.status === "CLIENT") {
+    else if (["PAID", "PAYMENT"].includes(normalizedResp)) {
       updateData.status = "CLIENT";
     }
     // 3. Disposed / Do Not Trade / Not Interested -> DISPOSED
     else if (
-      ["DISPOSED", "DISPOSE", "DO NOT TRADE", "DNT", "NOT INTERESTED", "NOT INTRESTED", "NI"].includes(normalizedResp) ||
-      input.status === "DISPOSED"
+      ["DISPOSED", "DISPOSE", "DO NOT TRADE", "DNT", "NOT INTERESTED", "NOT INTRESTED", "NI"].includes(normalizedResp)
     ) {
       updateData.status = "DISPOSED";
     }
     // 4. Followups / Call Back -> FOLLOW_UP
     else if (
-      input.status === "FOLLOW_UP" ||
       ["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP", "CALL BACK", "CALLBACK", "CALL_BACK", "CB"].includes(normalizedResp)
     ) {
       updateData.status = "FOLLOW_UP";
@@ -1046,18 +1053,7 @@ export async function updateLeadDetailsAction(
     // 6. Otherwise (when no specific stage pill applies, e.g. NPC, Not Reachable, Switch Off, Busy, Call Disconnected, Language Issue, Interested, or general note/description update):
     // Transition status from UNREAD / UNFOLLOWED to "READ" so it moves cleanly out of Unread into Read.
     else if (normalizedResp || isUnreadOrUnfollowed) {
-      if (
-        input.status !== undefined &&
-        !["UNFOLLOWED", "UNREAD", "READ"].includes(input.status.trim().toUpperCase())
-      ) {
-        updateData.status = input.status.trim();
-      } else {
-        updateData.status = "READ";
-      }
-    }
-    // 7. Explicit status fallback if provided
-    else if (input.status !== undefined) {
-      updateData.status = input.status.trim() || existingLead.status;
+      updateData.status = "READ";
     }
 
     updateData.updatedAt = new Date();
@@ -3238,7 +3234,7 @@ export async function getAdminLeadTimelineAction(leadId: string): Promise<{
         timeline.push({
           id: "disposition",
           title: `Current Status: ${lead.status}`,
-          details: `Response tag "${lead.leadResponse || "Interested"}" recorded.${lead.callbackDate
+          details: `${lead.leadResponse ? `Response tag "${lead.leadResponse}" recorded.` : "No response tag recorded."}${lead.callbackDate
             ? ` Next callback: ${new Date(lead.callbackDate).toLocaleString("en-GB")}.`
             : ""
             }${lead.description ? ` Note: ${lead.description}` : ""}`,

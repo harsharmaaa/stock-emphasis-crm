@@ -33,39 +33,47 @@ export function PageHeader({
 }: PageHeaderProps) {
   const Heading = `h${level}` as "h1" | "h2" | "h3";
 
+  const headingSizeClass =
+    level === 1
+      ? "text-2xl sm:text-[30px] leading-tight"
+      : level === 2
+        ? "text-xl sm:text-2xl leading-snug"
+        : "text-lg sm:text-xl leading-snug";
+
   return (
-    <div className={cn("pt-7 px-1 pb-0", className)}>
+    <div
+      className={cn(
+        "pt-6 px-1 pb-4 border-b border-slate-200/80 dark:border-white/[0.08]",
+        className
+      )}
+    >
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <div style={{ marginBottom: 8 }}>
+        <div className="mb-2">
           <Breadcrumbs items={breadcrumbs} />
         </div>
       )}
 
       <div className="page-header">
-        <div>
-          <Heading
-            style={{
-              fontSize: level === 1 ? 30 : level === 2 ? 24 : 20,
-              fontWeight: 700,
-              margin: 0,
-              letterSpacing: "-0.02em",
-              color: "var(--text)",
-            }}
-          >
-            {title}
-          </Heading>
-          {description && (
-            <p
-              className="muted"
-              style={{
-                margin: "6px 0 0",
-                fontSize: 14,
-                lineHeight: 1.5,
-              }}
+        <div className="flex items-stretch gap-3 min-w-0">
+          <span
+            aria-hidden="true"
+            className="w-1.5 rounded-full bg-gradient-to-b from-[#4F6DF5] via-[#60A5FA] to-[#22D3EE] shrink-0 shadow-[0_0_12px_rgba(79,109,245,0.3)]"
+          />
+          <div className="min-w-0">
+            <Heading
+              className={cn(
+                "m-0 font-extrabold tracking-tight text-slate-900 dark:text-white",
+                headingSizeClass
+              )}
             >
-              {description}
-            </p>
-          )}
+              {title}
+            </Heading>
+            {description && (
+              <p className="mt-1.5 mb-0 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                {description}
+              </p>
+            )}
+          </div>
         </div>
 
         {actions && <div className="page-actions">{actions}</div>}

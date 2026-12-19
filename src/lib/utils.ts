@@ -135,3 +135,162 @@ export function mapStatusToLifecycleKey(status?: string | null): LifecycleTabKey
   if (upper === "DELETED") return "DELETED";
   return "AVAILABLE"; // UNFOLLOWED, AVAILABLE, etc.
 }
+
+/**
+ * Returns subtle card surface/accent classes for read/worked leads and
+ * response-specific badge/card accents across Admin, Manager, and Employee lists.
+ */
+export function getLeadCardVisualClasses(
+  status?: string | null,
+  leadResponse?: string | null
+): { cardClass: string; responseBadgeClass: string } {
+  const normStatus = (status || "").trim().toUpperCase();
+  const normResp = (leadResponse || "").trim().toLowerCase();
+  const isWorked = Boolean(normStatus && normStatus !== "UNREAD" && normStatus !== "UNFOLLOWED");
+
+  let responseAccent = "";
+  let responseBadgeClass =
+    "bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/25";
+
+  if (normResp) {
+    if (normResp === "interested" || normResp === "intrested") {
+      responseAccent =
+        "border-l-[3px] border-l-emerald-500/80 dark:border-l-emerald-400/80 bg-emerald-50/35 dark:bg-emerald-950/20";
+      responseBadgeClass =
+        "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30";
+    } else if (
+      normResp.includes("callback") ||
+      normResp.includes("call back") ||
+      normResp.includes("follow")
+    ) {
+      responseAccent =
+        "border-l-[3px] border-l-[#4F6DF5]/85 dark:border-l-[#60A5FA]/85 bg-[#DBEAFE]/25 dark:bg-[#4F6DF5]/10";
+      responseBadgeClass =
+        "bg-[#DBEAFE]/80 dark:bg-[#4F6DF5]/20 text-[#4F6DF5] dark:text-[#60A5FA] border-[#4F6DF5]/30";
+    } else if (
+      normResp === "ft" ||
+      normResp.includes("free trial") ||
+      normResp === "trial"
+    ) {
+      responseAccent =
+        "border-l-[3px] border-l-cyan-500/85 dark:border-l-cyan-400/85 bg-cyan-50/35 dark:bg-cyan-950/20";
+      responseBadgeClass =
+        "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30";
+    } else if (normResp === "paid" || normResp === "payment" || normResp === "client") {
+      responseAccent =
+        "border-l-[3px] border-l-teal-500/85 dark:border-l-teal-400/85 bg-teal-50/35 dark:bg-teal-950/20";
+      responseBadgeClass =
+        "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30";
+    } else if (
+      normResp.includes("not interested") ||
+      normResp.includes("not intrested") ||
+      normResp === "ni" ||
+      normResp.includes("do not trade") ||
+      normResp === "dnt" ||
+      normResp.includes("dispose")
+    ) {
+      responseAccent =
+        "border-l-[3px] border-l-rose-500/80 dark:border-l-rose-400/80 bg-rose-50/35 dark:bg-rose-950/20";
+      responseBadgeClass =
+        "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30";
+    } else if (
+      normResp === "busy" ||
+      normResp.includes("not reachable") ||
+      normResp.includes("switch off") ||
+      normResp === "npc" ||
+      normResp.includes("disconnect") ||
+      normResp.includes("language")
+    ) {
+      responseAccent =
+        "border-l-[3px] border-l-amber-500/80 dark:border-l-amber-400/80 bg-amber-50/35 dark:bg-amber-950/20";
+      responseBadgeClass =
+        "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
+    }
+  }
+
+  const cardClass = responseAccent
+    ? responseAccent
+    : isWorked
+      ? "border-l-[3px] border-l-slate-400/70 dark:border-l-slate-500/70 bg-slate-50/75 dark:bg-slate-900/50"
+      : "";
+
+  return { cardClass, responseBadgeClass };
+}
+
+/**
+ * Normalizes a lead search string and strips an optional leading `#`
+ * for matching against `Lead.id` (e.g. `#ABC123` or `abc123` or full cuid).
+ */
+export function normalizeLeadIdSearch(rawSearch: string): {
+  trimmed: string;
+  idNeedle: string;
+} {
+  const trimmed = rawSearch.trim();
+  const idNeedle = trimmed.startsWith("#") ? trimmed.slice(1).trim() : trimmed;
+  return { trimmed, idNeedle };
+}
+
+/**
+ * Client-side lead search matcher supporting Lead ID (with or without `#`),
+ * name, mobile, email, city, state, source, response, and assigned staff.
+ */
+export function matchesLeadSearch(
+  lead: {
+    id?: string | null;
+    name?: string | null;
+    mobile?: string | null;
+    email?: string | null;
+    city?: string | null;
+    state?: string | null;
+    leadSource?: string | null;
+    leadResponse?: string | null;
+    assignedTo?: { name?: string | null } | null;
+  },
+  rawSearch: string
+): boolean {
+  const { trimmed, idNeedle } = normalizeLeadIdSearch(rawSearch);
+  if (!trimmed) return true;
+
+  const q = trimmed.toLowerCase();
+  const idQ = idNeedle.toLowerCase();
+
+  return (
+    (idQ.length > 0 && (lead.id || "").toLowerCase().includes(idQ)) ||
+    (lead.name || "").toLowerCase().includes(q) ||
+    (lead.mobile || "").includes(trimmed) ||
+    (lead.email || "").toLowerCase().includes(q) ||
+    (lead.city || "").toLowerCase().includes(q) ||
+    (lead.state || "").toLowerCase().includes(q) ||
+    (lead.leadSource || "").toLowerCase().includes(q) ||
+    (lead.leadResponse || "").toLowerCase().includes(q) ||
+    (lead.assignedTo?.name || "").toLowerCase().includes(q)
+  );
+}
+
+/**
+ * Validates that a lead has essential client details (name + valid 10-digit mobile or email)
+ * before allowing a payment to be raised. Returns null when valid, or an error message.
+ */
+export function validateLeadForPayment(
+  lead: {
+    name?: string | null;
+    mobile?: string | null;
+    email?: string | null;
+  } | null
+): string | null {
+  if (!lead) {
+    return "Target lead details are missing.";
+  }
+
+  const name = (lead.name || "").trim();
+  const mobileDigits = (lead.mobile || "").replace(/\D/g, "");
+  const email = (lead.email || "").trim();
+  const hasValidMobile = mobileDigits.length >= 10;
+  const hasValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  if (!name || (!hasValidMobile && !hasValidEmail)) {
+    return "Cannot raise payment: lead is missing required details (valid name and 10-digit mobile or email). Please update the lead details first.";
+  }
+
+  return null;
+}

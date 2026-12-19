@@ -570,6 +570,9 @@ export async function createUserAction(
 
     revalidatePath("/admin/users");
     revalidatePath("/admin/leads/allot");
+    revalidatePath("/admin");
+    revalidatePath("/manager");
+    revalidatePath("/employee");
 
     const safeUser: SafeUser = {
       id: created.id,
@@ -838,6 +841,9 @@ export async function updateUserAction(
 
     revalidatePath("/admin/users");
     revalidatePath("/admin/leads/allot");
+    revalidatePath("/admin");
+    revalidatePath("/manager");
+    revalidatePath("/employee");
 
     const safeUser: SafeUser = {
       id: updated.id,
@@ -879,8 +885,9 @@ export async function updateUserAction(
 }
 
 /**
- * Soft-deletes an employee record.
- * Preserves all historical leads, activity logs, assignments, and audit trails.
+ * Permanently deletes an employee record inside a transaction.
+ * Safely reattributes non-nullable Restrict relations (trials, payments, invoices, fetch rules)
+ * to the performing Admin, unassigns leads/teams/subordinates, and preserves audit logs.
  * Enforces admin protection rules (cannot self-delete, cannot delete last admin).
  */
 export async function deleteUserAction(
@@ -909,29 +916,87 @@ export async function deleteUserAction(
       return { success: false, error: "Employee account not found." };
     }
 
-    // Soft-delete: mark deletedAt and deactivate
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        deletedAt: new Date(),
-        isActive: false,
-      },
+    await prisma.$transaction(async (tx) => {
+      // 1. Reattribute non-nullable Restrict foreign keys to performing Admin
+      await tx.fetchLimitRule.updateMany({
+        where: { createdById: userId },
+        data: { createdById: admin.id },
+      });
+      await tx.freeTrial.updateMany({
+        where: { createdById: userId },
+        data: { createdById: admin.id },
+      });
+      await tx.payment.updateMany({
+        where: { createdById: userId },
+        data: { createdById: admin.id },
+      });
+      await tx.invoice.updateMany({
+        where: { createdById: userId },
+        data: { createdById: admin.id },
+      });
+
+      // 2. Unassign nullable lead, trial, payment, invoice, team, and manager references
+      await tx.lead.updateMany({
+        where: { allotToId: userId },
+        data: { allotToId: null },
+      });
+      await tx.lead.updateMany({
+        where: { createdById: userId },
+        data: { createdById: null },
+      });
+      await tx.freeTrial.updateMany({
+        where: { assignedToId: userId },
+        data: { assignedToId: null },
+      });
+      await tx.payment.updateMany({
+        where: { leadOwnerId: userId },
+        data: { leadOwnerId: null },
+      });
+      await tx.payment.updateMany({
+        where: { leadAddedById: userId },
+        data: { leadAddedById: null },
+      });
+      await tx.invoice.updateMany({
+        where: { assignedToId: userId },
+        data: { assignedToId: null },
+      });
+      await tx.team.updateMany({
+        where: { leaderId: userId },
+        data: { leaderId: null },
+      });
+      await tx.user.updateMany({
+        where: { managerId: userId },
+        data: { managerId: null },
+      });
+
+      // 3. Disconnect implicit many-to-many fetch-limit assignments and delete user
+      await tx.user.update({
+        where: { id: userId },
+        data: { assignedFetchLimitRules: { set: [] } },
+      });
+
+      await tx.user.delete({
+        where: { id: userId },
+      });
     });
 
     await logActivity({
-      action: "EMPLOYEE_ARCHIVED",
-      details: `Admin ${admin.name} archived employee ${targetUser.name} (@${targetUser.username || targetUser.email})`,
+      action: "EMPLOYEE_DELETED",
+      details: `Admin ${admin.name} permanently deleted employee ${targetUser.name} (@${targetUser.username || targetUser.email})`,
       actorId: admin.id,
-      targetUserId: userId,
     });
 
     revalidatePath("/admin/users");
     revalidatePath("/admin/leads/allot");
+    revalidatePath("/admin/leads");
+    revalidatePath("/admin");
+    revalidatePath("/manager");
+    revalidatePath("/employee");
     revalidatePath("/admin/teams");
 
     return { success: true };
   } catch (err) {
-    return handleActionError(err, "Failed to delete employee account.");
+    return handleActionError(err, "Failed to permanently delete employee account.");
   }
 }
 
@@ -1104,6 +1169,9 @@ export async function updateUserProfileInlineAction(input: {
 
     revalidatePath("/admin/users");
     revalidatePath("/admin/leads/allot");
+    revalidatePath("/admin");
+    revalidatePath("/manager");
+    revalidatePath("/employee");
 
     return {
       success: true,
@@ -1217,6 +1285,9 @@ export async function updateUserManagerInlineAction(input: {
 
     revalidatePath("/admin/users");
     revalidatePath("/admin/leads/allot");
+    revalidatePath("/admin");
+    revalidatePath("/manager");
+    revalidatePath("/employee");
 
     return {
       success: true,

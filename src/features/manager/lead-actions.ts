@@ -366,14 +366,19 @@ export async function getManagerLeadsAction(
     }
 
     if (searchParam) {
+      const idNeedle = searchParam.startsWith("#") ? searchParam.slice(1).trim() : searchParam;
+      const orConditions: Prisma.LeadWhereInput[] = [
+        { name: { contains: searchParam, mode: "insensitive" } },
+        { mobile: { contains: searchParam } },
+        { email: { contains: searchParam, mode: "insensitive" } },
+        { city: { contains: searchParam, mode: "insensitive" } },
+        { state: { contains: searchParam, mode: "insensitive" } },
+      ];
+      if (idNeedle) {
+        orConditions.push({ id: { contains: idNeedle, mode: "insensitive" } });
+      }
       andConditions.push({
-        OR: [
-          { name: { contains: searchParam, mode: "insensitive" } },
-          { mobile: { contains: searchParam } },
-          { email: { contains: searchParam, mode: "insensitive" } },
-          { city: { contains: searchParam, mode: "insensitive" } },
-          { state: { contains: searchParam, mode: "insensitive" } },
-        ],
+        OR: orConditions,
       });
     }
 
@@ -1715,28 +1720,9 @@ export async function updateManagerLeadCallAction(
         ? input.leadResponse.trim().toUpperCase()
         : "";
 
-    // 1. FT / TRIAL takes absolute priority
-    if (["FT", "FREE TRIAL", "TRIAL"].includes(normalizedResp)) {
-      updateData.status = "TRIAL";
-    }
-    // 2. DISPOSED takes absolute priority
-    else if (["DISPOSED", "DISPOSE"].includes(normalizedResp)) {
-      updateData.status = "DISPOSED";
-    }
-    // 3. FOLLOW_UP if actively requested or if response is Follow Up
-    else if (
-      input.status === "FOLLOW_UP" ||
-      ["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP"].includes(normalizedResp)
-    ) {
-      updateData.status = "FOLLOW_UP";
-    }
-    // 4. Any other non-empty call response (Interested, Busy, NPC, etc.) maps to READ
-    else if (normalizedResp) {
-      updateData.status = "READ";
-    }
-    // 5. Fallback to explicitly passed status if any
-    else if (input.status !== undefined) {
-      const nextStatus = input.status?.trim() || existingLead.status;
+    // 1. Explicit status passed from Add Update / Status dropdown takes priority (with CLIENT guard)
+    if (input.status !== undefined && input.status.trim()) {
+      const nextStatus = input.status.trim();
       if (["CLIENT", "CLIENTS"].includes(nextStatus.toUpperCase())) {
         const hasConfirmed = await checkLeadHasConfirmedPayment(leadId);
         if (!hasConfirmed) {
@@ -1747,6 +1733,22 @@ export async function updateManagerLeadCallAction(
         }
       }
       updateData.status = nextStatus;
+    }
+    // 2. FT / TRIAL takes priority when no explicit status override
+    else if (["FT", "FREE TRIAL", "TRIAL"].includes(normalizedResp)) {
+      updateData.status = "TRIAL";
+    }
+    // 3. DISPOSED takes priority when no explicit status override
+    else if (["DISPOSED", "DISPOSE"].includes(normalizedResp)) {
+      updateData.status = "DISPOSED";
+    }
+    // 4. FOLLOW_UP if response is Follow Up
+    else if (["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP"].includes(normalizedResp)) {
+      updateData.status = "FOLLOW_UP";
+    }
+    // 5. Any other non-empty call response (Busy, NPC, etc.) maps to READ
+    else if (normalizedResp) {
+      updateData.status = "READ";
     }
 
     await prisma.lead.update({

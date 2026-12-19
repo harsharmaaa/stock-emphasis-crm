@@ -9,6 +9,7 @@ import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { verifyLeadAccess } from "@/src/lib/lead-scope-guard";
 import { prisma } from "@/src/lib/prisma";
 import { logActivity } from "@/src/lib/activity-logger";
+import { validateLeadForPayment } from "@/src/lib/utils";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
@@ -317,12 +318,18 @@ export async function createPaymentAction(
     // Validate and compute total amount
     let totalPaid = 0;
     for (const item of input.items) {
-      if (!item.productId) {
+      if (!item.productId || !item.productId.trim()) {
         return { success: false, error: "Each row must have a valid product selected." };
       }
+      if (!item.pack || !item.pack.trim()) {
+        return { success: false, error: "Each row must have a valid pack selected." };
+      }
+      if (!item.fromDate || !item.fromDate.trim()) {
+        return { success: false, error: "Each row must have a valid start date." };
+      }
       const paidNum = Number(item.paid);
-      if (isNaN(paidNum) || paidNum < 0) {
-        return { success: false, error: "Paid amount must be a positive number." };
+      if (isNaN(paidNum) || paidNum <= 0) {
+        return { success: false, error: "Paid amount for each row must be greater than zero." };
       }
       totalPaid += paidNum;
     }
@@ -343,6 +350,7 @@ export async function createPaymentAction(
           id: true,
           name: true,
           mobile: true,
+          email: true,
           allotToId: true,
           teamId: true,
           status: true,
@@ -365,6 +373,15 @@ export async function createPaymentAction(
 
     if (!lead) {
       return { success: false, error: "Target lead not found." };
+    }
+
+    const leadValidationError = validateLeadForPayment(lead);
+    if (leadValidationError) {
+      return { success: false, error: leadValidationError };
+    }
+
+    if (!paymentMode) {
+      return { success: false, error: "Selected payment mode not found." };
     }
 
     if (

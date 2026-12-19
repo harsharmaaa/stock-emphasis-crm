@@ -303,14 +303,19 @@ export async function getEmployeeLeadsAction(
     }
 
     if (searchParam) {
+      const idNeedle = searchParam.startsWith("#") ? searchParam.slice(1).trim() : searchParam;
+      const orConditions: Prisma.LeadWhereInput[] = [
+        { name: { contains: searchParam, mode: "insensitive" } },
+        { mobile: { contains: searchParam } },
+        { email: { contains: searchParam, mode: "insensitive" } },
+        { city: { contains: searchParam, mode: "insensitive" } },
+        { state: { contains: searchParam, mode: "insensitive" } },
+      ];
+      if (idNeedle) {
+        orConditions.push({ id: { contains: idNeedle, mode: "insensitive" } });
+      }
       andConditions.push({
-        OR: [
-          { name: { contains: searchParam, mode: "insensitive" } },
-          { mobile: { contains: searchParam } },
-          { email: { contains: searchParam, mode: "insensitive" } },
-          { city: { contains: searchParam, mode: "insensitive" } },
-          { state: { contains: searchParam, mode: "insensitive" } },
-        ],
+        OR: orConditions,
       });
     }
 
@@ -1096,14 +1101,23 @@ export async function updateEmployeeLeadCallAction(
 
     const isExistingClient = ["CLIENT", "CLIENTS"].includes((existingLead.status || "").toUpperCase());
 
-    if (["FT", "FREE TRIAL", "TRIAL"].includes(normalizedResp)) {
+    if (input.status !== undefined && input.status.trim()) {
+      const nextStatus = input.status.trim();
+      if (["CLIENT", "CLIENTS"].includes(nextStatus.toUpperCase())) {
+        const hasConfirmed = await checkLeadHasConfirmedPayment(leadId);
+        if (!hasConfirmed) {
+          return {
+            success: false,
+            error: "Cannot convert lead to CLIENT without an approved payment or active invoice.",
+          };
+        }
+      }
+      updateData.status = nextStatus;
+    } else if (["FT", "FREE TRIAL", "TRIAL"].includes(normalizedResp)) {
       updateData.status = "TRIAL";
     } else if (["DISPOSED", "DISPOSE"].includes(normalizedResp)) {
       updateData.status = "DISPOSED";
-    } else if (
-      input.status === "FOLLOW_UP" ||
-      ["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP"].includes(normalizedResp)
-    ) {
+    } else if (["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP"].includes(normalizedResp)) {
       updateData.status = "FOLLOW_UP";
     } else if (normalizedResp) {
       if (isExistingClient) {
@@ -1111,8 +1125,6 @@ export async function updateEmployeeLeadCallAction(
       } else {
         updateData.status = "READ";
       }
-    } else if (input.status !== undefined) {
-      updateData.status = input.status?.trim() || existingLead.status;
     }
 
     await prisma.lead.update({

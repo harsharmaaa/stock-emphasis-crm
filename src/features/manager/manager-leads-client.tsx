@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useTransition, useEffect } from "react";
+import { useState, useMemo, useTransition, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ManagerLeadItem, ManagerStatusCounts } from "./lead-actions";
@@ -21,6 +21,7 @@ import { AddFreeTrialModal, ViewTrialModal } from "@/src/features/trials/trial-m
 import { AddPaymentModal, ViewPaymentModal } from "@/src/features/payments/payment-modals";
 import { ViewLeadInvoicesModal } from "@/src/features/invoices/lead-invoices-modal";
 import { Select } from "@/src/components/ui/Select";
+import { cn, getLeadCardVisualClasses, matchesLeadSearch } from "@/src/lib/utils";
 import {
   Plus,
   Search,
@@ -304,29 +305,8 @@ export function ManagerLeadsClient({
       }
 
       // 2. Search query filter
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const nameMatch = lead.name.toLowerCase().includes(q);
-        const mobileMatch = lead.mobile.includes(q);
-        const emailMatch = lead.email ? lead.email.toLowerCase().includes(q) : false;
-        const cityMatch = lead.city ? lead.city.toLowerCase().includes(q) : false;
-        const stateMatch = lead.state ? lead.state.toLowerCase().includes(q) : false;
-        const sourceMatch = lead.leadSource ? lead.leadSource.toLowerCase().includes(q) : false;
-        const responseMatch = lead.leadResponse ? lead.leadResponse.toLowerCase().includes(q) : false;
-        const staffMatch = lead.assignedTo?.name
-          ? lead.assignedTo.name.toLowerCase().includes(q)
-          : false;
-
-        return (
-          nameMatch ||
-          mobileMatch ||
-          emailMatch ||
-          cityMatch ||
-          stateMatch ||
-          sourceMatch ||
-          responseMatch ||
-          staffMatch
-        );
+      if (searchQuery.trim() && !matchesLeadSearch(lead, searchQuery)) {
+        return false;
       }
 
       return true;
@@ -492,6 +472,82 @@ export function ManagerLeadsClient({
     });
   };
 
+  const latestRequestIdRef = useRef(0);
+  const isFirstSearchRenderRef = useRef(true);
+
+  const fetchManagerLeads = (
+    targetStatus: string = activeStatus,
+    targetSearch: string = searchQuery,
+    countFilters: LeadCountFilterApplyPayload | null = appliedCountFilters,
+    stagesOverride: string[] = modalSelectedStages,
+    responsesOverride: string[] = modalSelectedResponses
+  ) => {
+    const requestId = ++latestRequestIdRef.current;
+    startTransition(async () => {
+      const res = await getManagerLeadsAction({
+        status: targetStatus !== "ALL" ? targetStatus : undefined,
+        statusIn: stagesOverride.length > 0 ? stagesOverride : undefined,
+        leadResponseIn: responsesOverride.length > 0 ? responsesOverride : undefined,
+        search: targetSearch.trim() || undefined,
+        pageSize: 25,
+        lastUpdateDateType: countFilters?.lastUpdateDateType || undefined,
+        lastUpdateDate: countFilters?.lastUpdateDate || undefined,
+        startDate: countFilters?.startDate || undefined,
+        endDate: countFilters?.endDate || undefined,
+        leadSource: countFilters?.leadSource || undefined,
+        leadResponse: countFilters?.leadResponse || undefined,
+        trialStatus: countFilters?.trialStatus || undefined,
+        serviceStatus: countFilters?.serviceStatus || undefined,
+        serviceId: countFilters?.serviceId || undefined,
+        createdById: countFilters?.createdById || undefined,
+        leadOwnerId: countFilters?.leadOwnerId || undefined,
+        teamId: countFilters?.teamId || undefined,
+        leadAssignment: countFilters?.leadAssignment || undefined,
+        paidRange: countFilters?.paidRange || undefined,
+        recycleCount: countFilters?.leadRecycleCount || undefined,
+        mobile: countFilters?.mobile || undefined,
+      });
+      if (requestId !== latestRequestIdRef.current) return;
+      if (res.success && res.leads) {
+        setLeads(res.leads);
+        if (res.statusCounts) {
+          setStatusCountsState(res.statusCounts);
+        }
+      }
+    });
+  };
+
+  useEffect(() => {
+    if (isFirstSearchRenderRef.current) {
+      isFirstSearchRenderRef.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (searchQuery.trim()) {
+        params.set("search", searchQuery.trim());
+      } else {
+        params.delete("search");
+      }
+      const qs = params.toString();
+      router.replace(qs ? `/manager/leads?${qs}` : "/manager/leads", { scroll: false });
+      fetchManagerLeads(activeStatus, searchQuery, appliedCountFilters);
+    }, 250);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
+    setCurrentPage(1);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("search");
+    const qs = params.toString();
+    router.replace(qs ? `/manager/leads?${qs}` : "/manager/leads", { scroll: false });
+    fetchManagerLeads(activeStatus, "", appliedCountFilters);
+  };
+
   // Handle resetting LeadCountModal filters
   const handleResetCountModalFilters = () => {
     setModalSelectedStages([]);
@@ -502,21 +558,10 @@ export function ManagerLeadsClient({
 
     const params = new URLSearchParams(searchParams.toString());
     params.delete("status");
-    router.replace(`/manager/leads?${params.toString()}`, { scroll: false });
+    const qs = params.toString();
+    router.replace(qs ? `/manager/leads?${qs}` : "/manager/leads", { scroll: false });
 
-    startTransition(async () => {
-      const res = await getManagerLeadsAction({
-        status: undefined,
-        search: searchQuery || undefined,
-        pageSize: 25,
-      });
-      if (res.success && res.leads) {
-        setLeads(res.leads);
-        if (res.statusCounts) {
-          setStatusCountsState(res.statusCounts);
-        }
-      }
-    });
+    fetchManagerLeads("ALL", searchQuery, null, [], []);
   };
 
   // Handle sorting changes
@@ -726,16 +771,15 @@ export function ManagerLeadsClient({
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            placeholder="Search for name/mob..."
+            placeholder="Search by Lead ID, name, mobile..."
             className="pl-9 pr-8 py-2 text-xs"
           />
           {searchQuery && (
             <button
               type="button"
-              onClick={() => {
-                setSearchQuery("");
-                setCurrentPage(1);
-              }}
+              onClick={handleClearSearch}
+              aria-label="Clear search"
+              title="Clear search"
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <X className="size-3.5" />
@@ -874,11 +918,19 @@ export function ManagerLeadsClient({
             const isClient = (lead.status || "").toUpperCase().includes("CLIENT");
             const isTrial = (lead.status || "").toUpperCase().includes("TRIAL");
             const isActionsOpen = openActionsLeadId === lead.id;
+            const { cardClass, responseBadgeClass } = getLeadCardVisualClasses(
+              lead.status,
+              lead.leadResponse
+            );
 
             return (
               <div
                 key={lead.id}
-                className={`group relative hover:z-30 focus-within:z-30 ${isActionsOpen ? "z-30" : ""} rounded-2xl p-4 sm:p-5 bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] hover:border-blue-400/40 dark:hover:border-blue-500/40 hover:shadow-lg transition-all duration-200 shadow-xs overflow-visible`}
+                className={cn(
+                  "group relative hover:z-30 focus-within:z-30 rounded-2xl p-4 sm:p-5 bg-white/80 dark:bg-[#0c1220]/80 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] hover:border-blue-400/40 dark:hover:border-blue-500/40 hover:shadow-lg transition-all duration-200 shadow-xs overflow-visible",
+                  cardClass,
+                  isActionsOpen && "z-30"
+                )}
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
                   {/* COL 1: Metadata & Ownership */}
@@ -969,9 +1021,18 @@ export function ManagerLeadsClient({
                     {/* Lead Response Tag */}
                     <div className="text-xs flex items-center gap-1.5">
                       <MessageSquare className="size-3.5 text-[#4F6DF5] dark:text-[#60A5FA] shrink-0" />
-                      <span className="px-2 py-0.5 rounded-md bg-[#DBEAFE]/70 dark:bg-[#4F6DF5]/15 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 text-[11px] font-bold">
-                        {lead.leadResponse || "Interested"}
-                      </span>
+                      {lead.leadResponse ? (
+                        <span
+                          className={cn(
+                            "px-2 py-0.5 rounded-md border text-[11px] font-bold",
+                            responseBadgeClass
+                          )}
+                        >
+                          {lead.leadResponse}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500">—</span>
+                      )}
                     </div>
 
                     {/* Comment/Note snippet */}
@@ -1030,7 +1091,7 @@ export function ManagerLeadsClient({
                         type="button"
                         onClick={() => setCallUpdateModalLead(lead)}
                         title="Add Call Update / Disposition"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
                       >
                         <CheckCircle2 className="size-3.5" />
                       </button>
@@ -1040,7 +1101,7 @@ export function ManagerLeadsClient({
                         <a
                           href={lead.mobile ? `tel:${lead.mobile}` : undefined}
                           title={`Call ${lead.name} (${lead.mobile})`}
-                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
                         >
                           <Phone className="size-3.5" />
                         </a>
@@ -1059,10 +1120,10 @@ export function ManagerLeadsClient({
                             aria-haspopup="menu"
                             title="Actions (Trial, Payment, Invoice)"
                             aria-label="Actions"
-                            className={`size-7 rounded-lg flex items-center justify-center shadow-2xs transition-all cursor-pointer ${
+                            className={`size-7 rounded-lg flex items-center justify-center shadow-2xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] ${
                               isActionsOpen
-                                ? "bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400"
-                                : "text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-slate-800"
+                                ? "bg-slate-900 text-white dark:bg-[#4F6DF5] dark:text-white"
+                                : "text-slate-600 dark:text-slate-300 hover:text-white hover:bg-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5]"
                             }`}
                           >
                             <SlidersHorizontal className="size-3.5" />
@@ -1091,7 +1152,7 @@ export function ManagerLeadsClient({
                                         setAddTrialModalLead(lead);
                                       }}
                                       title="Add Free Trial"
-                                      className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-emerald-700 hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-emerald-700 focus-visible:text-white text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
                                     >
                                       <Plus className="size-3.5 stroke-[2.5]" />
                                     </button>
@@ -1103,7 +1164,7 @@ export function ManagerLeadsClient({
                                         setViewTrialModalLead(lead);
                                       }}
                                       title="View Previous Trials"
-                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-blue-700 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-blue-700 focus-visible:text-white text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
                                     >
                                       <Eye className="size-3.5" />
                                     </button>
@@ -1125,7 +1186,7 @@ export function ManagerLeadsClient({
                                           setAddPaymentModalLead(lead);
                                         }}
                                         title="Add Payment"
-                                        className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                        className="p-1 rounded-md hover:bg-emerald-700 hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-emerald-700 focus-visible:text-white text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
                                       >
                                         <Plus className="size-3.5 stroke-[2.5]" />
                                       </button>
@@ -1138,7 +1199,7 @@ export function ManagerLeadsClient({
                                         setViewPaymentModalLead(lead);
                                       }}
                                       title="View Previous Payments"
-                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-blue-700 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-blue-700 focus-visible:text-white text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
                                     >
                                       <Eye className="size-3.5" />
                                     </button>
@@ -1159,7 +1220,7 @@ export function ManagerLeadsClient({
                                         setViewInvoiceModalLead(lead);
                                       }}
                                       title="View Invoices"
-                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-blue-700 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-blue-700 focus-visible:text-white text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
                                     >
                                       <Eye className="size-3.5" />
                                     </button>
@@ -1176,7 +1237,7 @@ export function ManagerLeadsClient({
                         type="button"
                         onClick={() => setEditDrawerLeadId(lead.id)}
                         title="Edit Lead Details"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-amber-600 dark:hover:bg-amber-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:bg-amber-600 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
                       >
                         <Pencil className="size-3.5" />
                       </button>
@@ -1186,7 +1247,7 @@ export function ManagerLeadsClient({
                         type="button"
                         onClick={() => setDetailsModalLead(lead)}
                         title="View Full Lead Details"
-                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                        className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-blue-700 dark:hover:bg-blue-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:bg-blue-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
                       >
                         <Eye className="size-3.5" />
                       </button>
@@ -1198,7 +1259,7 @@ export function ManagerLeadsClient({
                           disabled={isRestoringId === lead.id}
                           onClick={() => handleRestoreLead(lead, "READ")}
                           title="Restore Lead to Active Pipeline (Read)"
-                          className="size-7 rounded-lg flex items-center justify-center text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/40 shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                          className="size-7 rounded-lg flex items-center justify-center text-emerald-600 dark:text-emerald-400 hover:text-white hover:bg-emerald-700 hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white border border-emerald-200/80 dark:border-emerald-800/40 shadow-2xs transition-all cursor-pointer disabled:opacity-50"
                         >
                           {isRestoringId === lead.id ? (
                             <Loader2 className="size-3.5 animate-spin" />
@@ -1215,7 +1276,7 @@ export function ManagerLeadsClient({
                             setConfirmDisposeLead(lead);
                           }}
                           title="Dispose Lead"
-                          className="size-7 rounded-lg flex items-center justify-center transition-all cursor-pointer shadow-2xs text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white dark:hover:bg-slate-800"
+                          className="size-7 rounded-lg flex items-center justify-center transition-all cursor-pointer shadow-2xs text-slate-600 dark:text-slate-300 hover:text-white hover:bg-rose-700 dark:hover:bg-rose-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:bg-rose-700 focus-visible:text-white"
                         >
                           <CircleOff className="size-3.5" />
                         </button>
@@ -1226,7 +1287,7 @@ export function ManagerLeadsClient({
                           type="button"
                           onClick={() => setTimelineModalLead(lead)}
                           title="View Activity History"
-                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#4F6DF5] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
                         >
                           <Clock className="size-3.5" />
                         </button>
@@ -1238,7 +1299,7 @@ export function ManagerLeadsClient({
                           target="_blank"
                           rel="noopener noreferrer"
                           title="Chat on WhatsApp"
-                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-slate-800 shadow-2xs transition-all cursor-pointer"
+                          className="size-7 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-white hover:bg-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
                         >
                           <MessageCircle className="size-3.5" />
                         </a>
@@ -1281,7 +1342,7 @@ export function ManagerLeadsClient({
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
+                onClick={handleClearSearch}
                 className="mt-3 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 hover:bg-blue-100 transition-colors cursor-pointer"
               >
                 Clear Search
@@ -1555,7 +1616,9 @@ export function ManagerLeadsClient({
                   Current Status: {timelineModalLead.status}
                 </h5>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  Response tag &quot;{timelineModalLead.leadResponse || "Interested"}&quot; recorded.
+                  {timelineModalLead.leadResponse
+                    ? `Response tag "${timelineModalLead.leadResponse}" recorded.`
+                    : "No response tag recorded yet."}
                   {timelineModalLead.callbackDate && ` Next callback on ${formatDate(timelineModalLead.callbackDate)}.`}
                 </p>
               </div>

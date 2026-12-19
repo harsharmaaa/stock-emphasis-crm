@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/src/components/ui/Toast";
 import { Select } from "@/src/components/ui/Select";
+import { validateLeadForPayment } from "@/src/lib/utils";
 import {
   getPaymentFormOptionsAction,
   createPaymentAction,
@@ -30,6 +31,7 @@ interface AddPaymentModalProps {
     id: string;
     name: string;
     mobile: string;
+    email?: string | null;
     status?: string;
     state?: string | null;
     gstin?: string | null;
@@ -89,7 +91,10 @@ export function AddPaymentModal({
   ]);
 
   const [renewalHint, setRenewalHint] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const leadValidationError = validateLeadForPayment(lead);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -297,19 +302,32 @@ export function AddPaymentModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    if (leadValidationError) {
+      setFormError(leadValidationError);
+      toast.error("Incomplete Lead Details", leadValidationError);
+      return;
+    }
 
     if (!paymentModeId) {
-      toast.error("Mode Required", "Please select a Payment Mode.");
+      const msg = "Please select a Payment Mode.";
+      setFormError(msg);
+      toast.error("Mode Required", msg);
       return;
     }
 
-    if (items.some((i) => !i.productId)) {
-      toast.error("Product Required", "Please select a product for all items.");
+    if (items.some((i) => !i.productId || !i.pack?.trim() || !i.fromDate?.trim())) {
+      const msg = "Please select a product, pack, and start date for all items.";
+      setFormError(msg);
+      toast.error("Product Details Required", msg);
       return;
     }
 
-    if (totalPaid <= 0) {
-      toast.error("Amount Required", "Total Paid amount must be greater than zero.");
+    if (items.some((i) => Number(i.paid) <= 0 || isNaN(Number(i.paid))) || totalPaid <= 0) {
+      const msg = "Paid amount for each item and total paid must be greater than zero.";
+      setFormError(msg);
+      toast.error("Amount Required", msg);
       return;
     }
 
@@ -340,7 +358,9 @@ export function AddPaymentModal({
       });
 
       if (!res.success) {
-        toast.error("Submission Failed", res.error || "Failed to create payment.");
+        const msg = res.error || "Failed to create payment.";
+        setFormError(msg);
+        toast.error("Submission Failed", msg);
         setIsSubmitting(false);
         return;
       }
@@ -398,6 +418,16 @@ export function AddPaymentModal({
             <X className="size-5" />
           </button>
         </div>
+
+        {(leadValidationError || formError) && (
+          <div
+            role="alert"
+            className="mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2"
+          >
+            <AlertCircle className="size-4 shrink-0" />
+            <span>{leadValidationError || formError}</span>
+          </div>
+        )}
 
         {optionsError && (
           <div className="mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
@@ -686,7 +716,7 @@ export function AddPaymentModal({
               <div className="flex items-center gap-3 w-full sm:w-auto self-end">
                 <button
                   type="submit"
-                  disabled={isSubmitting || totalPaid <= 0}
+                  disabled={Boolean(leadValidationError) || isSubmitting || totalPaid <= 0}
                   className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-md shadow-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (

@@ -123,7 +123,7 @@ function EmployeeLeadDrawerContent({
   onOpenViewPaymentModal?: (lead: EmployeeLeadItem) => void;
   onOpenViewInvoiceModal?: (lead: EmployeeLeadItem) => void;
 }) {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("investment");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("basic");
   const [lead, setLead] = useState<EmployeeLeadItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);

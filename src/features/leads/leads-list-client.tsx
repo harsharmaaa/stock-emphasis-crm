@@ -12,7 +12,7 @@ import {
   getAdminLeadCountsSummaryAction,
   executeAdminLeadCountBulkAction,
 } from "./actions";
-import { normalizeStatusFilter, cn } from "@/src/lib/utils";
+import { normalizeStatusFilter, cn, getLeadCardVisualClasses } from "@/src/lib/utils";
 import type { Tone } from "@/src/types/ui-kit";
 import {
   PageHeader,
@@ -116,6 +116,7 @@ export function LeadsListClient({
     normalizeStatusFilter(initialStatus) || "ALL"
   );
   const [isPending, startTransition] = useTransition();
+  const latestFetchRequestIdRef = useRef(0);
 
   // Drawer state
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(
@@ -299,6 +300,7 @@ export function LeadsListClient({
     status: string = statusFilter,
     countFilters: LeadCountFilterApplyPayload | null = appliedCountFilters
   ) => {
+    const requestId = ++latestFetchRequestIdRef.current;
     setSelectedLeadIds([]);
     startTransition(async () => {
       const params: GetLeadsParams = {
@@ -334,6 +336,8 @@ export function LeadsListClient({
       }
 
       const res = await getLeadsAction(params);
+
+      if (requestId !== latestFetchRequestIdRef.current) return;
 
       if (res.success && res.leads) {
         setLeads(res.leads);
@@ -409,6 +413,8 @@ export function LeadsListClient({
   };
 
   const handleResetAllFilters = () => {
+    setSearchQuery("");
+    setStatusFilter("ALL");
     setModalSelectedStages([]);
     setModalSelectedResponses([]);
     setQuickFilterSource("");
@@ -417,7 +423,7 @@ export function LeadsListClient({
     setQuickFilterTeamId("");
     setQuickFilterAssignment("");
     setAppliedCountFilters(null);
-    fetchLeads(1, searchQuery, statusFilter, null);
+    fetchLeads(1, "", "ALL", null);
   };
 
   const handleLeadFetched = () => {
@@ -443,6 +449,11 @@ export function LeadsListClient({
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     fetchLeads(1, searchQuery, statusFilter);
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
+    fetchLeads(1, "", statusFilter, appliedCountFilters);
   };
 
   const handleStatusFilterChange = (status: string) => {
@@ -520,10 +531,8 @@ export function LeadsListClient({
       {/* Top Header Controls with PageHeader */}
       <PageHeader
         title={
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-extrabold text-[var(--text)] tracking-tight">
-              Leads Management
-            </h1>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span>Leads Management</span>
             <Badge tone="info">
               {totalCount} {totalCount === 1 ? "Lead" : "Leads"}
             </Badge>
@@ -721,9 +730,20 @@ export function LeadsListClient({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by name, mobile, email, city..."
-              className="pl-9 pr-4 text-xs h-9"
+              placeholder="Search by Lead ID, name, mobile, email, city..."
+              className="pl-9 pr-8 text-xs h-9"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                aria-label="Clear search"
+                title="Clear search"
+                className="absolute right-2.5 top-2.5 text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            )}
           </div>
           <Button
             type="submit"
@@ -893,6 +913,10 @@ export function LeadsListClient({
             const isHighlighted = selectedLeadId === lead.id;
             const isSelected = selectedLeadIds.includes(lead.id);
             const isActionsOpen = openActionsLeadId === lead.id;
+            const { cardClass, responseBadgeClass } = getLeadCardVisualClasses(
+              lead.status,
+              lead.leadResponse
+            );
 
             return (
               <Card
@@ -900,6 +924,7 @@ export function LeadsListClient({
                 onClick={() => handleOpenLeadDrawer(lead.id)}
                 className={cn(
                   "group relative hover:z-30 focus-within:z-30 p-4 transition-all duration-150 cursor-pointer overflow-visible",
+                  cardClass,
                   isActionsOpen && "z-30",
                   isSelected
                     ? "border-[var(--brand)] ring-2 ring-[var(--brand)]/30 shadow-md bg-[var(--brand)]/[0.04] dark:bg-[var(--brand)]/10"
@@ -1035,7 +1060,7 @@ export function LeadsListClient({
                             onClick={() => setCallUpdateModalLead(lead)}
                             title="Add Update"
                             aria-label="Add Update"
-                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-[var(--brand)]/15 text-[var(--text)] hover:text-[var(--brand)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] dark:focus-visible:text-white text-[var(--text)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
                           >
                             <Headphones className="size-3.5" />
                           </button>
@@ -1053,7 +1078,7 @@ export function LeadsListClient({
                             }}
                             title="Call"
                             aria-label="Call lead"
-                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-blue-500/15 text-[var(--text)] hover:text-blue-600 dark:hover:text-blue-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-blue-700 hover:text-white hover:border-blue-700 dark:hover:bg-blue-600 dark:hover:text-white dark:hover:border-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:bg-blue-700 focus-visible:text-white text-[var(--text)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
                           >
                             <Phone className="size-3.5" />
                           </button>
@@ -1076,10 +1101,10 @@ export function LeadsListClient({
                               title="Actions"
                               aria-label="Actions"
                               className={cn(
-                                "size-7 rounded-lg flex items-center justify-center border border-[var(--border)] transition-colors shadow-2xs cursor-pointer",
+                                "size-7 rounded-lg flex items-center justify-center border border-[var(--border)] transition-colors shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]",
                                 isActionsOpen
-                                  ? "bg-[var(--brand)]/15 text-[var(--brand)] border-[var(--brand)]/40"
-                                  : "bg-slate-100/80 dark:bg-white/[0.06] hover:bg-[var(--brand)]/15 text-[var(--text)] hover:text-[var(--brand)]"
+                                  ? "bg-slate-900 text-white border-slate-900 dark:bg-[#4F6DF5] dark:text-white dark:border-[#4F6DF5]"
+                                  : "bg-slate-100/80 dark:bg-white/[0.06] hover:bg-slate-900 hover:text-white hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] dark:focus-visible:text-white text-[var(--text)]"
                               )}
                             >
                               <SlidersHorizontal className="size-3.5" />
@@ -1107,7 +1132,7 @@ export function LeadsListClient({
                                         setAddTrialModalLead(lead);
                                       }}
                                       title="Add Trial"
-                                      className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-emerald-700 hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-emerald-700 focus-visible:text-white text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
                                     >
                                       <Plus className="size-3.5 stroke-[2.5]" />
                                     </button>
@@ -1119,7 +1144,7 @@ export function LeadsListClient({
                                         setViewTrialModalLead(lead);
                                       }}
                                       title="View Trial"
-                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-blue-700 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-blue-700 focus-visible:text-white text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
                                     >
                                       <Eye className="size-3.5" />
                                     </button>
@@ -1138,7 +1163,7 @@ export function LeadsListClient({
                                         setAddPaymentModalLead(lead);
                                       }}
                                       title="Add Payment"
-                                      className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-emerald-700 hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-emerald-700 focus-visible:text-white text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
                                     >
                                       <Plus className="size-3.5 stroke-[2.5]" />
                                     </button>
@@ -1150,7 +1175,7 @@ export function LeadsListClient({
                                         setViewPaymentModalLead(lead);
                                       }}
                                       title="View Payment"
-                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-blue-700 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-blue-700 focus-visible:text-white text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
                                     >
                                       <Eye className="size-3.5" />
                                     </button>
@@ -1169,7 +1194,7 @@ export function LeadsListClient({
                                         setAddInvoiceModalLead(lead);
                                       }}
                                       title="Add Invoice"
-                                      className="p-1 rounded-md hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-emerald-700 hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-emerald-700 focus-visible:text-white text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
                                     >
                                       <Plus className="size-3.5 stroke-[2.5]" />
                                     </button>
@@ -1181,7 +1206,7 @@ export function LeadsListClient({
                                         setViewInvoiceModalLead(lead);
                                       }}
                                       title="View Invoice"
-                                      className="p-1 rounded-md hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
+                                      className="p-1 rounded-md hover:bg-blue-700 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-blue-700 focus-visible:text-white text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
                                     >
                                       <Eye className="size-3.5" />
                                     </button>
@@ -1199,7 +1224,7 @@ export function LeadsListClient({
                             onClick={() => handleOpenLeadDrawer(lead.id)}
                             title="Edit"
                             aria-label="Edit lead"
-                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-emerald-500/15 text-[var(--text)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-emerald-700 hover:text-white hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white text-[var(--text)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
                           >
                             <Pencil className="size-3.5" />
                           </button>
@@ -1220,7 +1245,7 @@ export function LeadsListClient({
                               "size-7 rounded-lg flex items-center justify-center border transition-colors shadow-2xs",
                               lead.status === "DISPOSED"
                                 ? "bg-slate-100/80 dark:bg-white/[0.06] text-[var(--muted)] opacity-50 cursor-not-allowed"
-                                : "bg-slate-100/80 dark:bg-white/[0.06] hover:bg-rose-500/15 text-[var(--text)] hover:text-rose-600 dark:hover:text-rose-400 border-[var(--border)] cursor-pointer"
+                                : "bg-slate-100/80 dark:bg-white/[0.06] hover:bg-rose-700 hover:text-white hover:border-rose-700 dark:hover:bg-rose-600 dark:hover:text-white dark:hover:border-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:bg-rose-700 focus-visible:text-white text-[var(--text)] border-[var(--border)] cursor-pointer"
                             )}
                           >
                             {isDisposingId === lead.id ? (
@@ -1240,7 +1265,7 @@ export function LeadsListClient({
                             onClick={() => setTimelineModalLead(lead)}
                             title="Timeline"
                             aria-label="View Timeline"
-                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-cyan-500/15 text-[var(--text)] hover:text-cyan-600 dark:hover:text-cyan-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-cyan-700 hover:text-white hover:border-cyan-700 dark:hover:bg-cyan-600 dark:hover:text-white dark:hover:border-cyan-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:bg-cyan-700 focus-visible:text-white text-[var(--text)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
                           >
                             <Clock className="size-3.5" />
                           </button>
@@ -1259,7 +1284,7 @@ export function LeadsListClient({
                             }}
                             title="WhatsApp"
                             aria-label="WhatsApp"
-                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-emerald-500/15 text-[var(--text)] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
+                            className="size-7 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] hover:bg-emerald-700 hover:text-white hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white text-[var(--text)] border border-[var(--border)] transition-colors shadow-2xs cursor-pointer"
                           >
                             <MessageCircle className="size-3.5" />
                           </button>
@@ -1273,9 +1298,18 @@ export function LeadsListClient({
                     <div className="space-y-1.5 text-xs">
                       <div className="flex items-center gap-2">
                         <span className="text-[var(--muted)] text-[11px] w-20 shrink-0">Response:</span>
-                        <span className="font-semibold text-[var(--text)]">
-                          {lead.leadResponse || "—"}
-                        </span>
+                        {lead.leadResponse ? (
+                          <span
+                            className={cn(
+                              "inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-semibold",
+                              responseBadgeClass
+                            )}
+                          >
+                            {lead.leadResponse}
+                          </span>
+                        ) : (
+                          <span className="font-semibold text-[var(--muted)]">—</span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -1335,7 +1369,18 @@ export function LeadsListClient({
                 : "Start building your sales pipeline by adding your first lead."
             }
           >
-            <div className="pt-2">
+            <div className="pt-2 flex items-center justify-center gap-2 flex-wrap">
+              {(searchQuery || statusFilter !== "ALL" || hasActiveQuickFilters || appliedCountFilters) && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleResetAllFilters}
+                >
+                  <X className="size-3.5" />
+                  <span>Clear Filters</span>
+                </Button>
+              )}
               <Link href="/admin/leads/add">
                 <Button variant="primary" size="sm">
                   Add First Lead
