@@ -262,16 +262,8 @@ export async function getAdminOverviewStep1Action(): Promise<{
       todayPaymentAggregate,
       lastApprovedPayment,
       totalPaymentsCount,
-      clientCount,
-      newClientsThisMonth,
+      leadCountStatsRows,
       expiredInvoicesCount,
-      totalCallbacksCount,
-      todayCallbacksCount,
-      pendingCallbacksCount,
-      upcomingCallbacksCount,
-      totalFollowupsCount,
-      newFollowupsCount,
-      updatedFollowupsCount,
       allotedActivityCount,
       transferredActivityCount,
       fetchedLogsAggregate,
@@ -292,8 +284,11 @@ export async function getAdminOverviewStep1Action(): Promise<{
       // Step 3 Additions: Daily Payments & Calling Records
       approvedPaymentsDailyRaw,
       callLogsRaw,
-      // Step 4 Additions: All Leads with metadata for Lead Report
+      // Step 4 Additions: Bounded Leads + Grouped Aggregates for Lead Report
       allLeadsRaw,
+      leadCountsByAssigneeRaw,
+      followupCountsByAssigneeRaw,
+      fetchSumsByUserRaw,
     ] = await Promise.all([
       // 1. Target Sum (sum of employeeTarget for active users)
       prisma.user.aggregate({
@@ -329,71 +324,37 @@ export async function getAdminOverviewStep1Action(): Promise<{
         where: { status: "APPROVED" },
       }),
 
-      // 6. Clients Count (Lead status CLIENT)
-      prisma.lead.count({
-        where: { status: "CLIENT" },
-      }),
-
-      // 7. New Clients This Month
-      prisma.lead.count({
-        where: {
-          status: "CLIENT",
-          createdAt: { gte: startOfMonth },
-        },
-      }),
+      // 6-15. Consolidated Lead Counts (Clients, Callbacks, Follow-ups) in 1 round-trip
+      prisma.$queryRaw<
+        Array<{
+          clientCount: number;
+          newClientsThisMonth: number;
+          totalCallbacksCount: number;
+          todayCallbacksCount: number;
+          pendingCallbacksCount: number;
+          upcomingCallbacksCount: number;
+          totalFollowupsCount: number;
+          newFollowupsCount: number;
+          updatedFollowupsCount: number;
+        }>
+      >`
+        SELECT
+          COUNT(*) FILTER (WHERE "status" = 'CLIENT')::int AS "clientCount",
+          COUNT(*) FILTER (WHERE "status" = 'CLIENT' AND "createdAt" >= ${startOfMonth})::int AS "newClientsThisMonth",
+          COUNT(*) FILTER (WHERE "callbackDate" IS NOT NULL)::int AS "totalCallbacksCount",
+          COUNT(*) FILTER (WHERE "callbackDate" >= ${startOfDay} AND "callbackDate" <= ${endOfDay})::int AS "todayCallbacksCount",
+          COUNT(*) FILTER (WHERE "callbackDate" < ${startOfDay})::int AS "pendingCallbacksCount",
+          COUNT(*) FILTER (WHERE "callbackDate" > ${endOfDay})::int AS "upcomingCallbacksCount",
+          COUNT(*) FILTER (WHERE "status" = 'FOLLOW_UP')::int AS "totalFollowupsCount",
+          COUNT(*) FILTER (WHERE "status" = 'FOLLOW_UP' AND "createdAt" >= ${startOfDay})::int AS "newFollowupsCount",
+          COUNT(*) FILTER (WHERE "status" = 'FOLLOW_UP' AND "updatedAt" >= ${startOfDay} AND "createdAt" < ${startOfDay})::int AS "updatedFollowupsCount"
+        FROM "Lead"
+      `,
 
       // 8. Expired Invoices Count (indicative for expired client cohort)
       prisma.invoice.count({
         where: {
           status: { in: ["CANCELLED", "EXPIRED"] },
-        },
-      }),
-
-      // 9. Total Callbacks
-      prisma.lead.count({
-        where: { callbackDate: { not: null } },
-      }),
-
-      // 10. Today Callbacks
-      prisma.lead.count({
-        where: {
-          callbackDate: { gte: startOfDay, lte: endOfDay },
-        },
-      }),
-
-      // 11. Pending / Overdue Callbacks
-      prisma.lead.count({
-        where: {
-          callbackDate: { lt: startOfDay },
-        },
-      }),
-
-      // 12. Upcoming Callbacks
-      prisma.lead.count({
-        where: {
-          callbackDate: { gt: endOfDay },
-        },
-      }),
-
-      // 13. Total Follow-ups
-      prisma.lead.count({
-        where: { status: "FOLLOW_UP" },
-      }),
-
-      // 14. New Follow-ups Today
-      prisma.lead.count({
-        where: {
-          status: "FOLLOW_UP",
-          createdAt: { gte: startOfDay },
-        },
-      }),
-
-      // 15. Updated Follow-ups Today
-      prisma.lead.count({
-        where: {
-          status: "FOLLOW_UP",
-          updatedAt: { gte: startOfDay },
-          createdAt: { lt: startOfDay },
         },
       }),
 
@@ -523,12 +484,12 @@ export async function getAdminOverviewStep1Action(): Promise<{
           name: true,
           leader: { select: { id: true, name: true } },
           members: { select: { id: true, employeeTarget: true } },
-          leads: { select: { id: true } },
+          _count: { select: { leads: true } },
         },
         orderBy: { name: "asc" },
       }),
 
-      // 27. Step 2: Followup Leads Raw Data
+      // 27. Step 2: Followup Leads Raw Data (bounded)
       prisma.lead.findMany({
         where: {
           OR: [
@@ -545,7 +506,8 @@ export async function getAdminOverviewStep1Action(): Promise<{
           createdAt: true,
           updatedAt: true,
         },
-        orderBy: { updatedAt: "asc" },
+        orderBy: { updatedAt: "desc" },
+        take: 1000,
       }),
 
       // 28. Step 2: Fetch Limit Rules Raw
@@ -559,7 +521,7 @@ export async function getAdminOverviewStep1Action(): Promise<{
         },
       }),
 
-      // 29. Step 2: Lead Fetch Logs Raw
+      // 29. Step 2: Lead Fetch Logs Raw (bounded)
       prisma.leadFetchLog.findMany({
         select: {
           id: true,
@@ -572,6 +534,7 @@ export async function getAdminOverviewStep1Action(): Promise<{
           },
         },
         orderBy: { createdAt: "desc" },
+        take: 1000,
       }),
 
       // 30. Step 2: Active Lead Sources
@@ -587,7 +550,7 @@ export async function getAdminOverviewStep1Action(): Promise<{
         _count: { _all: true },
       }),
 
-      // 32. Step 3: Approved Payments for Daily Report
+      // 32. Step 3: Approved Payments for Daily Report (bounded)
       prisma.payment.findMany({
         where: { status: "APPROVED" },
         select: {
@@ -597,10 +560,11 @@ export async function getAdminOverviewStep1Action(): Promise<{
           leadOwnerId: true,
           teamId: true,
         },
-        orderBy: { paymentDate: "asc" },
+        orderBy: { paymentDate: "desc" },
+        take: 1000,
       }),
 
-      // 33. Step 3: Call Logs for Calling Report
+      // 33. Step 3: Call Logs for Calling Report (bounded)
       prisma.callLog.findMany({
         select: {
           id: true,
@@ -611,10 +575,11 @@ export async function getAdminOverviewStep1Action(): Promise<{
           callerId: true,
           teamId: true,
         },
-        orderBy: { callDate: "asc" },
+        orderBy: { callDate: "desc" },
+        take: 1000,
       }),
 
-      // 34. Step 4: All Leads with metadata for Lead Report
+      // 34. Step 4: Bounded Leads with metadata for Lead Report (Latest 250)
       prisma.lead.findMany({
         select: {
           id: true,
@@ -635,8 +600,58 @@ export async function getAdminOverviewStep1Action(): Promise<{
           },
         },
         orderBy: { updatedAt: "desc" },
+        take: 250,
+      }),
+
+      // 35. Exact lead counts grouped by allotToId (allotted vs unallotted)
+      prisma.lead.groupBy({
+        by: ["allotToId"],
+        _count: { _all: true },
+      }),
+
+      // 36. Exact followup counts grouped by allotToId
+      prisma.lead.groupBy({
+        by: ["allotToId"],
+        where: {
+          allotToId: { not: null },
+          OR: [
+            { status: "FOLLOW_UP" },
+            { callbackDate: { not: null } },
+            { leadResponse: { in: ["callback", "Follow Up", "Interested"] } },
+          ],
+        },
+        _count: { _all: true },
+      }),
+
+      // 37. Exact fetch totals grouped by userId
+      prisma.leadFetchLog.groupBy({
+        by: ["userId"],
+        _sum: { leadsCount: true },
       }),
     ]);
+
+    const leadCountsRow = leadCountStatsRows[0] ?? {
+      clientCount: 0,
+      newClientsThisMonth: 0,
+      totalCallbacksCount: 0,
+      todayCallbacksCount: 0,
+      pendingCallbacksCount: 0,
+      upcomingCallbacksCount: 0,
+      totalFollowupsCount: 0,
+      newFollowupsCount: 0,
+      updatedFollowupsCount: 0,
+    };
+    const {
+      clientCount,
+      newClientsThisMonth,
+      totalCallbacksCount,
+      todayCallbacksCount,
+      pendingCallbacksCount,
+      upcomingCallbacksCount,
+      totalFollowupsCount,
+      newFollowupsCount,
+      updatedFollowupsCount,
+    } = leadCountsRow;
 
     // Target Calculations
     const targetAmount = targetAggregate._sum.employeeTarget || 0;
@@ -818,44 +833,46 @@ export async function getAdminOverviewStep1Action(): Promise<{
       };
     });
 
-    // Step 4: Transform All Leads & Compute Performance/Balance
+    // Step 4: Transform Bounded Leads & Use Exact Grouped Aggregates
     let unallottedCount = 0;
     let allottedCount = 0;
     const employeeLeadCountMap = new Map<string, number>();
 
-    const allLeads: DashboardLeadReportItem[] = allLeadsRaw.map((l) => {
-      if (l.allotToId) {
-        allottedCount++;
-        employeeLeadCountMap.set(l.allotToId, (employeeLeadCountMap.get(l.allotToId) || 0) + 1);
+    for (const row of leadCountsByAssigneeRaw) {
+      const cnt = row._count._all;
+      if (row.allotToId) {
+        allottedCount += cnt;
+        employeeLeadCountMap.set(row.allotToId, cnt);
       } else {
-        unallottedCount++;
+        unallottedCount += cnt;
       }
-      return {
-        id: l.id,
-        name: l.name,
-        mobile: l.mobile,
-        leadSource: l.leadSource,
-        status: l.status,
-        leadResponse: l.leadResponse,
-        allotToId: l.allotToId,
-        allotToName: l.allotTo?.name || null,
-        teamId: l.teamId,
-        teamName: l.team?.name || null,
-        createdAt: l.createdAt.toISOString(),
-        updatedAt: l.updatedAt.toISOString(),
-      };
-    });
+    }
+
+    const allLeads: DashboardLeadReportItem[] = allLeadsRaw.map((l) => ({
+      id: l.id,
+      name: l.name,
+      mobile: l.mobile,
+      leadSource: l.leadSource,
+      status: l.status,
+      leadResponse: l.leadResponse,
+      allotToId: l.allotToId,
+      allotToName: l.allotTo?.name || null,
+      teamId: l.teamId,
+      teamName: l.team?.name || null,
+      createdAt: l.createdAt.toISOString(),
+      updatedAt: l.updatedAt.toISOString(),
+    }));
 
     const employeeFollowupsMap = new Map<string, number>();
-    for (const f of followupLeadsRaw) {
+    for (const f of followupCountsByAssigneeRaw) {
       if (f.allotToId) {
-        employeeFollowupsMap.set(f.allotToId, (employeeFollowupsMap.get(f.allotToId) || 0) + 1);
+        employeeFollowupsMap.set(f.allotToId, f._count._all);
       }
     }
 
     const employeeFetchesMap = new Map<string, number>();
-    for (const fl of leadFetchLogsRaw) {
-      employeeFetchesMap.set(fl.userId, (employeeFetchesMap.get(fl.userId) || 0) + fl.leadsCount);
+    for (const fl of fetchSumsByUserRaw) {
+      employeeFetchesMap.set(fl.userId, fl._sum.leadsCount ?? 0);
     }
 
     const employeeSalesMap = new Map<string, number>();
@@ -900,8 +917,8 @@ export async function getAdminOverviewStep1Action(): Promise<{
         targetAmt > 0
           ? Math.round((achievedAmt / targetAmt) * 100)
           : achievedAmt > 0
-          ? 100
-          : 0;
+            ? 100
+            : 0;
       const metricValue =
         achievedAmt > 0 ? achievedAmt : targetAmt > 0 ? targetAmt : leadsHandled * 1000;
 
@@ -960,8 +977,8 @@ export async function getAdminOverviewStep1Action(): Promise<{
       batCandidates.length > 0
         ? batCandidates
         : allPerformers.filter(
-            (p) => !topBestTL.some((tl) => tl.id === p.id) && !topBestSBA.some((s) => s.id === p.id)
-          )
+          (p) => !topBestTL.some((tl) => tl.id === p.id) && !topBestSBA.some((s) => s.id === p.id)
+        )
     )
       .slice()
       .sort((a, b) => b.metricValue - a.metricValue || b.leadsHandled - a.leadsHandled)
@@ -999,9 +1016,9 @@ export async function getAdminOverviewStep1Action(): Promise<{
           teamTarget > 0
             ? Math.round((teamAchieved / teamTarget) * 100)
             : teamAchieved > 0
-            ? 100
-            : 0;
-        const leadsCount = t.leads.length;
+              ? 100
+              : 0;
+        const leadsCount = t._count.leads;
         const metricValue =
           teamAchieved > 0 ? teamAchieved : teamTarget > 0 ? teamTarget : leadsCount * 1000;
 

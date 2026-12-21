@@ -7,6 +7,7 @@ import { signOut } from "next-auth/react";
 import { EmployeeNav } from "./employee-nav";
 import { EmailQuickMenu } from "./email-quick-menu";
 import { WelcomeToast } from "@/src/components/shared/welcome-toast";
+import { stopViewAsAction } from "@/src/features/auth/view-as-actions";
 import type { PermissionMatrix } from "@/src/features/permissions/types";
 import { usePermission } from "@/src/features/permissions/permission-context";
 import { isLeadStatusTabAllowed } from "@/src/features/permissions/utils";
@@ -29,12 +30,17 @@ import {
   Layers,
   User,
   MessageSquare,
+  ArrowLeft,
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
 import {
   EmployeeCallbackProvider,
   EmployeeCallbackBell,
 } from "@/src/features/employee/employee-callback-reminder";
+import {
+  getEmployeeLeadsAction,
+  type EmployeeLeadItem,
+} from "@/src/features/employee/lead-actions";
 
 interface EmployeeShellProps {
   employeeName: string;
@@ -45,6 +51,8 @@ interface EmployeeShellProps {
     useRoleFallback: boolean;
     effective: PermissionMatrix;
   } | null;
+  impersonatedByAdminId?: string;
+  impersonatorName?: string;
   children: React.ReactNode;
 }
 
@@ -79,9 +87,14 @@ function EmployeeSearchInput() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [headerSearch, setHeaderSearch] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [liveResults, setLiveResults] = useState<EmployeeLeadItem[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
   const headerSearchInputRef = useRef<HTMLInputElement>(null);
+  const searchContainerRef = useRef<HTMLFormElement>(null);
+  const latestSearchIdRef = useRef(0);
 
-  const urlQuery = searchParams?.get("q") ?? "";
+  const urlQuery = searchParams?.get("q") ?? searchParams?.get("search") ?? "";
   const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
   if (urlQuery !== prevUrlQuery) {
     setPrevUrlQuery(urlQuery);
@@ -94,15 +107,63 @@ function EmployeeSearchInput() {
         e.preventDefault();
         headerSearchInputRef.current?.focus();
         headerSearchInputRef.current?.select();
+        setIsSearchOpen(true);
+      } else if (e.key === "Escape") {
+        setIsSearchOpen(false);
+      }
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setIsSearchOpen(false);
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
   }, []);
+
+  useEffect(() => {
+    const trimmed = headerSearch.trim();
+    if (!isSearchOpen || trimmed.length < 2) {
+      return;
+    }
+
+    const reqId = ++latestSearchIdRef.current;
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const res = await getEmployeeLeadsAction({
+          search: trimmed,
+          pageSize: 6,
+          skipStatusCounts: true,
+        });
+        if (reqId !== latestSearchIdRef.current) return;
+        setLiveResults(res.success && res.leads ? res.leads : []);
+      } catch {
+        if (reqId === latestSearchIdRef.current) {
+          setLiveResults([]);
+        }
+      } finally {
+        if (reqId === latestSearchIdRef.current) {
+          setIsSearching(false);
+        }
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [headerSearch, isSearchOpen]);
 
   const handleHeaderSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSearchOpen(false);
     const trimmed = headerSearch.trim();
     if (trimmed) {
       router.push(`/employee/leads?q=${encodeURIComponent(trimmed)}`);
@@ -111,8 +172,21 @@ function EmployeeSearchInput() {
     }
   };
 
+  const handleSelectLiveLead = (lead: EmployeeLeadItem) => {
+    setIsSearchOpen(false);
+    setHeaderSearch(lead.name);
+    router.push(`/employee/leads?q=${encodeURIComponent(lead.id)}`);
+  };
+
+  const trimmedQuery = headerSearch.trim();
+  const showDropdown = isSearchOpen && trimmedQuery.length >= 2;
+
   return (
-    <form onSubmit={handleHeaderSearchSubmit} className="relative flex-1 min-w-0 max-w-[140px] sm:flex-initial sm:max-w-none">
+    <form
+      ref={searchContainerRef}
+      onSubmit={handleHeaderSearchSubmit}
+      className="relative flex-1 min-w-0 max-w-[140px] sm:flex-initial sm:max-w-none"
+    >
       <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100/70 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 focus-within:border-[#4F6DF5] focus-within:ring-1 focus-within:ring-[#4F6DF5] w-full min-w-0 sm:w-36 md:w-40 lg:w-48 xl:w-56 sm:focus-within:w-48 md:focus-within:w-56 lg:focus-within:w-64 text-xs transition-all duration-200 shadow-xs">
         <button type="submit" className="focus:outline-none cursor-pointer shrink-0" aria-label="Submit search">
           <Search className="size-3.5 text-slate-400 hover:text-[#4F6DF5] transition-colors shrink-0" />
@@ -121,7 +195,15 @@ function EmployeeSearchInput() {
           ref={headerSearchInputRef}
           type="text"
           value={headerSearch}
-          onChange={(e) => setHeaderSearch(e.target.value)}
+          onFocus={() => setIsSearchOpen(true)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setHeaderSearch(val);
+            setIsSearchOpen(true);
+            if (val.trim().length < 2) {
+              setLiveResults([]);
+            }
+          }}
           placeholder="Search leads..."
           className="w-full min-w-0 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
         />
@@ -129,6 +211,47 @@ function EmployeeSearchInput() {
           ⌘K
         </kbd>
       </div>
+
+      {showDropdown && (
+        <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-2 z-50">
+          <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span>Matching Leads</span>
+            {isSearching && <Loader2 className="size-3 animate-spin text-primary" />}
+          </div>
+          {liveResults.length === 0 && !isSearching ? (
+            <div className="px-3 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+              No assigned leads found. Press Enter to view all.
+            </div>
+          ) : (
+            <div className="space-y-1 max-h-64 overflow-y-auto">
+              {liveResults.map((lead) => (
+                <button
+                  key={lead.id}
+                  type="button"
+                  onClick={() => handleSelectLiveLead(lead)}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-[#4F6DF5]/10 dark:hover:bg-[#4F6DF5]/15 text-left transition-colors cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                      {lead.name}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono">
+                      {lead.mobile} · #{lead.id.slice(-8)}
+                    </div>
+                  </div>
+                  <Badge tone="info" className="text-[10px] px-1.5 py-0 shrink-0">
+                    {lead.status}
+                  </Badge>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="pt-1.5 mt-1.5 border-t border-slate-150 dark:border-slate-800 px-2 py-1 text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+            <span>Press Enter for full results</span>
+            <span className="font-mono">↵</span>
+          </div>
+        </div>
+      )}
     </form>
   );
 }
@@ -138,8 +261,22 @@ export function EmployeeShell({
   employeeEmail,
   employeeRole = "EMPLOYEE",
   permissionContext = null,
+  impersonatedByAdminId,
+  impersonatorName,
   children,
 }: EmployeeShellProps) {
+  const [isExitingViewAs, setIsExitingViewAs] = useState(false);
+
+  const handleExitViewAs = async () => {
+    if (isExitingViewAs) return;
+    setIsExitingViewAs(true);
+    try {
+      await stopViewAsAction();
+      window.location.assign("/admin");
+    } catch {
+      setIsExitingViewAs(false);
+    }
+  };
   const pathname = usePathname();
   const { can } = usePermission();
   const showLeadsMenu = can((p) => p.leads.enabled);
@@ -874,6 +1011,31 @@ export function EmployeeShell({
               </div>
             </div>
           </header>
+
+          {impersonatedByAdminId && (
+            <div className="bg-amber-500/15 dark:bg-amber-500/15 border-b border-amber-500/35 px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-amber-950 dark:text-amber-200 font-medium">
+                <Eye className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>
+                  Viewing as <strong className="font-semibold">{employeeName}</strong> ({employeeRole})
+                  {impersonatorName ? ` · Signed in as ${impersonatorName}` : ""} · Read-only mode
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleExitViewAs}
+                disabled={isExitingViewAs}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+              >
+                {isExitingViewAs ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <ArrowLeft className="size-3.5" />
+                )}
+                <span>Return to Admin</span>
+              </button>
+            </div>
+          )}
 
           {/* Page Content Body */}
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto min-w-0">

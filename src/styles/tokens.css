@@ -11,10 +11,10 @@
   --bg: #f5f8ff;
   --bg-grad: linear-gradient(160deg, #f7faff 0%, #f0f6fe 55%, #eefaff 100%);
   --text: #1e293b;
-  --muted: #6b7a90;
-  --subtle: #6b7a90;
-  --glass: rgba(255, 255, 255, 0.58);
-  --glass-strong: rgba(255, 255, 255, 0.8);
+  --muted: #475569;
+  --subtle: #475569;
+  --glass: rgba(255, 255, 255, 0.68);
+  --glass-strong: rgba(255, 255, 255, 0.86);
   --glass-pop: rgba(248, 250, 252, 0.94);
   --border: rgba(255, 255, 255, 0.75);
   --line: rgba(79, 109, 245, 0.14);
@@ -68,7 +68,7 @@
   --og-lav: radial-gradient(circle at 30% 28%, #fff 0%, #dbeafe 40%, #93c5fd 100%);
   --og-cyan: radial-gradient(circle at 30% 28%, #fff 0%, #c4f3fb 40%, #6fdcee 100%);
   --og-violet: radial-gradient(circle at 30% 28%, #fff 0%, #dbeafe 45%, #60a5fa 100%);
-  --orb-op: 0.55;
+  --orb-op: 0.45;
 }
 
 /* ---------- SOFT MIDNIGHT GLASS ---------- */
@@ -79,8 +79,8 @@
   --text: #e8edf6;
   --muted: #b1bed1;
   --subtle: #91a1b8;
-  --glass: rgba(55, 72, 99, 0.48);
-  --glass-strong: rgba(67, 84, 112, 0.55);
+  --glass: rgba(55, 72, 99, 0.58);
+  --glass-strong: rgba(67, 84, 112, 0.66);
   --glass-pop: rgba(30, 41, 59, 0.96);
   --border: rgba(190, 205, 230, 0.14);
   --line: rgba(170, 190, 235, 0.18);
@@ -123,5 +123,5 @@
   --og-lav: radial-gradient(circle at 30% 28%, #e0f2fe 0%, #93c5fd 55%, #3b82f6 100%);
   --og-cyan: radial-gradient(circle at 30% 28%, #cdf3fb 0%, #7fd8ee 55%, #4aa7c2 100%);
   --og-violet: radial-gradient(circle at 30% 28%, #dbeafe 0%, #60a5fa 55%, #2563eb 100%);
-  --orb-op: 0.34;
+  --orb-op: 0.28;
 }

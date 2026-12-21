@@ -25,6 +25,8 @@ export default async function EmployeeLayout({
         employeeEmail={employee.email}
         employeeRole={employee.role}
         permissionContext={permissionContext}
+        impersonatedByAdminId={employee.impersonatedByAdminId}
+        impersonatorName={employee.impersonatorName}
       >
         {children}
       </EmployeeShell>

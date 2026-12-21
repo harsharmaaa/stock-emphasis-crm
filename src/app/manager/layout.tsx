@@ -25,6 +25,8 @@ export default async function ManagerLayout({
         managerEmail={manager.email}
         managerRole={manager.role}
         permissionContext={permissionContext}
+        impersonatedByAdminId={manager.impersonatedByAdminId}
+        impersonatorName={manager.impersonatorName}
       >
         {children}
       </ManagerShell>

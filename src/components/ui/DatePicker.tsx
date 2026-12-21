@@ -172,6 +172,20 @@ const getNearestEnabledDay = (
 };
 
 const DOW = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 /**
  * DatePicker Component — Stock Emphasis CRM UI Kit
@@ -304,6 +318,34 @@ export function DatePicker({
       1;
 
     setViewDate(new Date(targetYear, targetMonth, 1));
+    setFocusedDay(targetDay);
+  };
+
+  // Direct month/year jump helper with bounds & day clamping
+  const baseMinYear = minDate ? minDate.getFullYear() : 1950;
+  const baseMaxYear = maxDate ? maxDate.getFullYear() : now.getFullYear() + 10;
+  const minYearOpt = Math.min(baseMinYear, viewYear);
+  const maxYearOpt = Math.max(baseMaxYear, viewYear);
+  const yearOptions: number[] = [];
+  for (let y = minYearOpt; y <= maxYearOpt; y++) {
+    yearOptions.push(y);
+  }
+
+  const navigateToMonthYear = (nextYear: number, nextMonth: number) => {
+    let clampedMonth = nextMonth;
+    if (minDate && nextYear === minDate.getFullYear() && clampedMonth < minDate.getMonth()) {
+      clampedMonth = minDate.getMonth();
+    }
+    if (maxDate && nextYear === maxDate.getFullYear() && clampedMonth > maxDate.getMonth()) {
+      clampedMonth = maxDate.getMonth();
+    }
+
+    const destDaysInMonth = new Date(nextYear, clampedMonth + 1, 0).getDate();
+    const clampedDay = Math.min(focusedDay, destDaysInMonth);
+    const targetDay =
+      getNearestEnabledDay(nextYear, clampedMonth, clampedDay, minDate, maxDate) ?? 1;
+
+    setViewDate(new Date(nextYear, clampedMonth, 1));
     setFocusedDay(targetDay);
   };
 
@@ -519,9 +561,40 @@ export function DatePicker({
               <Icon name="ChevronLeft" size={16} />
             </button>
 
-            <b aria-live="polite" style={{ fontSize: 14 }}>
-              {monthHeading}
-            </b>
+            <div className="flex items-center gap-1.5" aria-live="polite">
+              <select
+                aria-label="Select month"
+                value={viewMonth}
+                onChange={(e) => navigateToMonthYear(viewYear, Number(e.target.value))}
+                className="h-7 rounded-lg px-1.5 text-xs font-semibold bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-white/[0.14] focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/40 cursor-pointer"
+              >
+                {MONTHS.map((label, idx) => {
+                  const monthEnd = new Date(viewYear, idx + 1, 0);
+                  const monthStart = new Date(viewYear, idx, 1);
+                  const isDisabled =
+                    Boolean(minDate && monthEnd < minDate) ||
+                    Boolean(maxDate && monthStart > maxDate);
+                  return (
+                    <option key={label} value={idx} disabled={isDisabled}>
+                      {label}
+                    </option>
+                  );
+                })}
+              </select>
+
+              <select
+                aria-label="Select year"
+                value={viewYear}
+                onChange={(e) => navigateToMonthYear(Number(e.target.value), viewMonth)}
+                className="h-7 rounded-lg px-1.5 text-xs font-semibold bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-white/[0.14] focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/40 cursor-pointer"
+              >
+                {yearOptions.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             <button
               type="button"

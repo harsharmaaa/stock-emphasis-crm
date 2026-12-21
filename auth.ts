@@ -38,14 +38,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 });
 
                 if (user) {
-                    if (!user.isActive || user.deletedAt) {
+                    if (!user.isActive || user.deletedAt || !credentials.password) {
                         return null;
                     }
 
-                    const isHashedMatch = await compare(
+                    let isHashedMatch = await compare(
                         credentials.password,
                         user.passwordHash
                     ).catch(() => false);
+
+                    if (!isHashedMatch) {
+                        const trimmedPassword = credentials.password.trim();
+                        if (trimmedPassword && trimmedPassword !== credentials.password) {
+                            isHashedMatch = await compare(
+                                trimmedPassword,
+                                user.passwordHash
+                            ).catch(() => false);
+                        }
+                    }
 
                     if (!isHashedMatch) {
                         return null;

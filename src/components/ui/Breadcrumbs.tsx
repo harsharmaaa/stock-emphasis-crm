@@ -20,7 +20,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
 
   return (
     <nav aria-label="Breadcrumb" className={cn("overflow-x-auto", className)}>
-      <ol className="crumbs flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
+      <ol className="crumbs flex items-center gap-1.5 text-xs font-medium text-[var(--muted-foreground)]">
         {items.map((item, i) => {
           const isLast = i === items.length - 1;
           const key = typeof item.label === "string" ? `${item.label}-${i}` : `crumb-${i}`;
@@ -39,7 +39,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
               ) : item.href ? (
                 <Link
                   href={item.href}
-                  className="crumb-link text-[var(--muted)] hover:text-[var(--text)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] rounded"
+                  className="crumb-link text-[var(--muted-foreground)] hover:text-[var(--text)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] rounded"
                 >
                   {item.label}
                 </Link>
@@ -47,19 +47,19 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
                 <button
                   type="button"
                   onClick={item.onSelect}
-                  className="crumb-link text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] rounded"
+                  className="crumb-link text-[var(--muted-foreground)] hover:text-[var(--text)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] rounded"
                 >
                   {item.label}
                 </button>
               ) : (
-                <span className="text-[var(--muted)]">{item.label}</span>
+                <span className="text-[var(--muted-foreground)]">{item.label}</span>
               )}
 
               {!isLast && (
                 <Icon
                   name="ChevronRight"
                   size={12}
-                  className="text-[var(--muted)] shrink-0 opacity-60"
+                  className="text-[var(--muted-foreground)] shrink-0 opacity-60"
                 />
               )}
             </li>

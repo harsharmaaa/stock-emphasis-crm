@@ -110,7 +110,7 @@ export function ToastCard({ item, onClose }: ToastCardProps) {
         {contentText && (
           <div
             className={cn(
-              "text-xs text-[var(--muted)] leading-relaxed break-words",
+              "text-xs text-[var(--muted-foreground)] leading-relaxed break-words",
               item.title && "mt-1"
             )}
           >
@@ -121,7 +121,7 @@ export function ToastCard({ item, onClose }: ToastCardProps) {
 
       <button
         type="button"
-        className="btn btn-ghost shrink-0 ml-1 p-1 h-6 w-6 rounded-md inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+        className="btn btn-ghost shrink-0 ml-1 p-1 h-6 w-6 rounded-md inline-flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--text)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
         aria-label="Dismiss notification"
         onClick={() => onClose(item.id)}
       >

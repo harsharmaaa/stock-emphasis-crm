@@ -37,28 +37,6 @@ export function normalizeStatusFilter(param?: string): string | undefined {
 }
 
 /**
- * Confirmed Lead Response options (12 exact options in order):
- * Callback, NPC, Do Not Trade, Not Reachable, Switch Off, Not Interested,
- * Call Disconnect, Language Issue, Busy, FT, Interested, Paid.
- */
-export const LEAD_RESPONSE_OPTIONS = [
-  "Callback",
-  "NPC",
-  "Do Not Trade",
-  "Not Reachable",
-  "Switch Off",
-  "Not Interested",
-  "Call Disconnect",
-  "Language Issue",
-  "Busy",
-  "FT",
-  "Interested",
-  "Paid",
-] as const;
-
-export type LeadResponseOption = (typeof LEAD_RESPONSE_OPTIONS)[number];
-
-/**
  * Confirmed Lead Source options (11 exact options in order):
  * Premium Lead, HNI Lead, Weblead, Fresh Lead, SEO, PMS, Emphasis,
  * Live, Callback, Interested, Web MT.
@@ -137,8 +115,8 @@ export function mapStatusToLifecycleKey(status?: string | null): LifecycleTabKey
 }
 
 /**
- * Returns subtle card surface/accent classes for read/worked leads and
- * response-specific badge/card accents across Admin, Manager, and Employee lists.
+ * Returns a single uniform card highlight for read/worked leads and
+ * response-specific badge accents across Admin, Manager, and Employee lists.
  */
 export function getLeadCardVisualClasses(
   status?: string | null,
@@ -147,15 +125,13 @@ export function getLeadCardVisualClasses(
   const normStatus = (status || "").trim().toUpperCase();
   const normResp = (leadResponse || "").trim().toLowerCase();
   const isWorked = Boolean(normStatus && normStatus !== "UNREAD" && normStatus !== "UNFOLLOWED");
+  const isReadOrWorked = isWorked || Boolean(normResp);
 
-  let responseAccent = "";
   let responseBadgeClass =
     "bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/25";
 
   if (normResp) {
     if (normResp === "interested" || normResp === "intrested") {
-      responseAccent =
-        "border-l-4 !border-l-emerald-500 dark:!border-l-emerald-400 !bg-emerald-50/85 dark:!bg-emerald-950/45 !border-emerald-200/90 dark:!border-emerald-500/30";
       responseBadgeClass =
         "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30";
     } else if (
@@ -163,8 +139,6 @@ export function getLeadCardVisualClasses(
       normResp.includes("call back") ||
       normResp.includes("follow")
     ) {
-      responseAccent =
-        "border-l-4 !border-l-[#4F6DF5] dark:!border-l-[#60A5FA] !bg-blue-50/85 dark:!bg-blue-950/45 !border-blue-200/90 dark:!border-blue-500/30";
       responseBadgeClass =
         "bg-[#DBEAFE]/80 dark:bg-[#4F6DF5]/20 text-[#4F6DF5] dark:text-[#60A5FA] border-[#4F6DF5]/30";
     } else if (
@@ -172,13 +146,9 @@ export function getLeadCardVisualClasses(
       normResp.includes("free trial") ||
       normResp === "trial"
     ) {
-      responseAccent =
-        "border-l-4 !border-l-cyan-500 dark:!border-l-cyan-400 !bg-cyan-50/85 dark:!bg-cyan-950/45 !border-cyan-200/90 dark:!border-cyan-500/30";
       responseBadgeClass =
         "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30";
     } else if (normResp === "paid" || normResp === "payment" || normResp === "client") {
-      responseAccent =
-        "border-l-4 !border-l-teal-500 dark:!border-l-teal-400 !bg-teal-50/85 dark:!bg-teal-950/45 !border-teal-200/90 dark:!border-teal-500/30";
       responseBadgeClass =
         "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30";
     } else if (
@@ -189,8 +159,6 @@ export function getLeadCardVisualClasses(
       normResp === "dnt" ||
       normResp.includes("dispose")
     ) {
-      responseAccent =
-        "border-l-4 !border-l-rose-500 dark:!border-l-rose-400 !bg-rose-50/85 dark:!bg-rose-950/45 !border-rose-200/90 dark:!border-rose-500/30";
       responseBadgeClass =
         "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30";
     } else if (
@@ -201,23 +169,17 @@ export function getLeadCardVisualClasses(
       normResp.includes("disconnect") ||
       normResp.includes("language")
     ) {
-      responseAccent =
-        "border-l-4 !border-l-amber-500 dark:!border-l-amber-400 !bg-amber-50/85 dark:!bg-amber-950/45 !border-amber-200/90 dark:!border-amber-500/30";
       responseBadgeClass =
         "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
     } else {
-      responseAccent =
-        "border-l-4 !border-l-indigo-500 dark:!border-l-indigo-400 !bg-indigo-50/80 dark:!bg-indigo-950/40 !border-indigo-200/90 dark:!border-indigo-500/30";
       responseBadgeClass =
         "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30";
     }
   }
 
-  const cardClass = responseAccent
-    ? responseAccent
-    : isWorked
-      ? "border-l-4 !border-l-[#4F6DF5]/70 dark:!border-l-[#60A5FA]/75 !bg-slate-100/85 dark:!bg-slate-800/70 !border-slate-300/75 dark:!border-slate-600/50"
-      : "";
+  const cardClass = isReadOrWorked
+    ? "border-l-4 !bg-[#E8EEFF] !border-[#93A9FA] !border-l-[#4F6DF5] dark:!bg-[#132347] dark:!border-[#3B5BDB]/65 dark:!border-l-[#60A5FA]"
+    : "";
 
   return { cardClass, responseBadgeClass };
 }

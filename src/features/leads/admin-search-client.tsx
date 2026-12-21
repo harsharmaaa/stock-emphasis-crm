@@ -104,7 +104,19 @@ export function AdminSearchClient({
       <LeadEditTimeline
         lead={selectedLead}
         allotmentUsers={allotmentUsers}
-        onGoBack={() => setSelectedLeadId(null)}
+        onGoBack={() => {
+          setSelectedLeadId(null);
+          if (typeof window !== "undefined") {
+            const params = new URLSearchParams(window.location.search);
+            params.delete("leadId");
+            const qs = params.toString();
+            window.history.replaceState(
+              null,
+              "",
+              qs ? `/admin/search?${qs}` : "/admin/search"
+            );
+          }
+        }}
         onLeadUpdated={handleLeadUpdated}
         onNextLead={handleNextLead}
         onPrevLead={handlePrevLead}
@@ -122,9 +134,8 @@ export function AdminSearchClient({
         title="SEARCH"
         description={
           initialQuery
-            ? `Showing mapped status headers for search: "${initialQuery}" (${leads.length} ${
-                leads.length === 1 ? "match" : "matches"
-              })`
+            ? `Showing mapped status headers for search: "${initialQuery}" (${leads.length} ${leads.length === 1 ? "match" : "matches"
+            })`
             : undefined
         }
       />
@@ -140,11 +151,10 @@ export function AdminSearchClient({
               key={tab.key}
               type="button"
               onClick={() => setActiveTabKey(tab.key)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-t-xl transition-all shrink-0 border-t border-x cursor-pointer ${
-                isActive
-                  ? "bg-card text-foreground border-border -mb-px shadow-xs z-10"
-                  : "bg-muted/30 text-muted-foreground border-transparent hover:text-foreground hover:bg-muted/50"
-              }`}
+              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-t-xl transition-all shrink-0 border-t border-x cursor-pointer ${isActive
+                ? "bg-card text-foreground border-border -mb-px shadow-xs z-10"
+                : "bg-muted/30 text-muted-foreground border-transparent hover:text-foreground hover:bg-muted/50"
+                }`}
             >
               <span>{tab.label}</span>
               <Badge

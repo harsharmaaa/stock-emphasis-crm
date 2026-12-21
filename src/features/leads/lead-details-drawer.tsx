@@ -340,7 +340,7 @@ export function LeadDetailsDrawer({
 
             <button
               onClick={handleCloseDrawer}
-              className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--text)] hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
               aria-label="Close details drawer"
             >
               <X className="size-5" />
@@ -353,7 +353,7 @@ export function LeadDetailsDrawer({
           {loading ? (
             <div className="py-20 text-center space-y-3">
               <Loader2 className="size-8 animate-spin text-[var(--brand)] mx-auto" />
-              <p className="text-xs text-[var(--muted)]">Loading lead record...</p>
+              <p className="text-xs text-[var(--muted-foreground)]">Loading lead record...</p>
             </div>
           ) : fetchError ? (
             <Card className="p-4 border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
@@ -388,7 +388,7 @@ export function LeadDetailsDrawer({
                       <div className="text-xs font-bold text-[var(--text)] truncate">
                         Need Full KYC & Master Editing?
                       </div>
-                      <div className="text-[11px] text-[var(--muted)] truncate">
+                      <div className="text-[11px] text-[var(--muted-foreground)] truncate">
                         Open Legacy Console for Address, PAN/Aadhar, Investment & Agreements
                       </div>
                     </div>
@@ -595,7 +595,7 @@ export function LeadDetailsDrawer({
                     <span className="text-xs font-bold uppercase tracking-wider text-[var(--text)]">
                       Lead Details
                     </span>
-                    <span className="text-[10px] text-[var(--muted)] font-medium">
+                    <span className="text-[10px] text-[var(--muted-foreground)] font-medium">
                       (Full Name, Email, State, City)
                     </span>
                   </div>
@@ -617,7 +617,7 @@ export function LeadDetailsDrawer({
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2">
                       <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-white/[0.06] border border-[var(--line)]">
-                        <span className="text-[10px] font-semibold text-[var(--muted)] block uppercase tracking-wider">
+                        <span className="text-[10px] font-semibold text-[var(--muted-foreground)] block uppercase tracking-wider">
                           Full Name
                         </span>
                         <span className="font-bold text-[var(--text)] mt-0.5 block">
@@ -625,7 +625,7 @@ export function LeadDetailsDrawer({
                         </span>
                       </div>
                       <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-white/[0.06] border border-[var(--line)]">
-                        <span className="text-[10px] font-semibold text-[var(--muted)] block uppercase tracking-wider">
+                        <span className="text-[10px] font-semibold text-[var(--muted-foreground)] block uppercase tracking-wider">
                           Email Address
                         </span>
                         <span className="font-medium text-[var(--text)] mt-0.5 block truncate">
@@ -633,7 +633,7 @@ export function LeadDetailsDrawer({
                         </span>
                       </div>
                       <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-white/[0.06] border border-[var(--line)]">
-                        <span className="text-[10px] font-semibold text-[var(--muted)] block uppercase tracking-wider">
+                        <span className="text-[10px] font-semibold text-[var(--muted-foreground)] block uppercase tracking-wider">
                           State
                         </span>
                         <span className="font-medium text-[var(--text)] mt-0.5 block">
@@ -641,7 +641,7 @@ export function LeadDetailsDrawer({
                         </span>
                       </div>
                       <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-white/[0.06] border border-[var(--line)]">
-                        <span className="text-[10px] font-semibold text-[var(--muted)] block uppercase tracking-wider">
+                        <span className="text-[10px] font-semibold text-[var(--muted-foreground)] block uppercase tracking-wider">
                           City
                         </span>
                         <span className="font-medium text-[var(--text)] mt-0.5 block">
@@ -655,7 +655,7 @@ export function LeadDetailsDrawer({
 
               {/* SECTION: Saved Record Profile (Read-only Overview) */}
               <div className="space-y-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
                   Client Record Summary
                 </h3>
 
@@ -666,37 +666,37 @@ export function LeadDetailsDrawer({
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Mobile Number</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Mobile Number</span>
                       <span className="font-mono font-bold text-[var(--text)]">
                         {lead.mobile}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Alternate Mobile</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Alternate Mobile</span>
                       <span className="font-mono text-[var(--text)]">
                         {lead.alternateMobile || "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Email Address</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Email Address</span>
                       <span className="text-[var(--text)] truncate block">
                         {lead.email || "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">City / State</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">City / State</span>
                       <span className="text-[var(--text)]">
                         {[lead.city, lead.state].filter(Boolean).join(", ") || "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">District</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">District</span>
                       <span className="text-[var(--text)]">
                         {lead.district || "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Lead Source</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Lead Source</span>
                       <span className="text-[var(--text)] font-semibold">
                         {lead.leadSource || "—"}
                       </span>
@@ -711,25 +711,25 @@ export function LeadDetailsDrawer({
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Advisory Segment</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Advisory Segment</span>
                       <span className="font-semibold text-[var(--text)]">
                         {lead.segment || "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Investment Capital</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Investment Capital</span>
                       <span className="text-[var(--text)]">
                         {lead.investment || "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Profile</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Profile</span>
                       <span className="text-[var(--text)]">
                         {lead.profile || "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Experience</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Experience</span>
                       <span className="text-[var(--text)]">
                         {lead.experience || "—"}
                       </span>
@@ -744,37 +744,37 @@ export function LeadDetailsDrawer({
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Father&apos;s Name</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Father&apos;s Name</span>
                       <span className="text-[var(--text)]">
                         {lead.fatherName || "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Date of Birth</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Date of Birth</span>
                       <span className="text-[var(--text)]">
                         {lead.dob ? new Date(lead.dob).toLocaleDateString() : "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Occupation</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Occupation</span>
                       <span className="text-[var(--text)]">
                         {lead.occupation || "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">PAN</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">PAN</span>
                       <span className="font-mono text-[var(--text)] uppercase">
                         {lead.pan || "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">Aadhar Number</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">Aadhar Number</span>
                       <span className="font-mono text-[var(--text)]">
                         {lead.aadhar || "—"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[var(--muted)] block">GSTIN</span>
+                      <span className="text-[10px] text-[var(--muted-foreground)] block">GSTIN</span>
                       <span className="font-mono text-[var(--text)] uppercase">
                         {lead.gstin || "—"}
                       </span>
@@ -783,7 +783,7 @@ export function LeadDetailsDrawer({
                 </Card>
 
                 {/* Metadata */}
-                <div className="flex items-center justify-between text-[11px] text-[var(--muted)] pt-2 px-1">
+                <div className="flex items-center justify-between text-[11px] text-[var(--muted-foreground)] pt-2 px-1">
                   <span>
                     Created: {new Date(lead.createdAt).toLocaleString()}
                   </span>

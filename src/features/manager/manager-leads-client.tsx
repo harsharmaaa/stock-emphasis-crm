@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useTransition, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import type { ManagerLeadItem, ManagerStatusCounts } from "./lead-actions";
 import {
   getManagerLeadsAction,
@@ -103,6 +103,7 @@ interface ManagerLeadsClientProps {
   initialStatus?: string;
   initialSearch?: string;
   initialStatusCounts?: ManagerStatusCounts;
+  initialResponses?: string[];
   permissionContext?: {
     bypassAll: boolean;
     useRoleFallback: boolean;
@@ -136,6 +137,7 @@ export function ManagerLeadsClient({
   initialStatus = "ALL",
   initialSearch = "",
   initialStatusCounts,
+  initialResponses,
   permissionContext = null,
 }: ManagerLeadsClientProps) {
   const enforcePerm = Boolean(
@@ -159,7 +161,6 @@ export function ManagerLeadsClient({
   const canClickToCall =
     !enforcePerm ||
     Boolean(effPerm?.leadUpdate.enabled && effPerm?.leadUpdate.clickToCall);
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [leads, setLeads] = useState<ManagerLeadItem[]>(initialLeads);
@@ -177,6 +178,29 @@ export function ManagerLeadsClient({
   const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
+  // Sync external navigation prop updates (e.g. navbar global search) without remounting
+  const [prevInitialSearch, setPrevInitialSearch] = useState(initialSearch);
+  const [prevInitialStatus, setPrevInitialStatus] = useState(initialStatus);
+  const [prevInitialLeads, setPrevInitialLeads] = useState(initialLeads);
+  if (
+    initialSearch !== prevInitialSearch ||
+    initialStatus !== prevInitialStatus ||
+    initialLeads !== prevInitialLeads
+  ) {
+    setPrevInitialSearch(initialSearch);
+    setPrevInitialStatus(initialStatus);
+    setPrevInitialLeads(initialLeads);
+    setLeads(initialLeads);
+    setActiveStatus(initialStatus || "ALL");
+    if (initialSearch !== prevInitialSearch) {
+      setSearchQuery(initialSearch);
+    }
+    if (initialStatusCounts) {
+      setStatusCountsState(initialStatusCounts);
+    }
+    setCurrentPage(1);
+  }
+
   // Modal & Drawer states
   const [detailsModalLead, setDetailsModalLead] = useState<ManagerLeadItem | null>(null);
   const [timelineModalLead, setTimelineModalLead] = useState<ManagerLeadItem | null>(null);
@@ -187,7 +211,11 @@ export function ManagerLeadsClient({
   const [isDisposingId, setIsDisposingId] = useState<string | null>(null);
   const [isRestoringId, setIsRestoringId] = useState<string | null>(null);
   const [updatingResponseId, setUpdatingResponseId] = useState<string | null>(null);
-  const [availableResponses, setAvailableResponses] = useState<string[]>([]);
+  const [availableResponses, setAvailableResponses] = useState<string[]>(() =>
+    (initialResponses || []).filter(
+      (opt) => !["CLIENT", "CLIENTS"].includes(opt.trim().toUpperCase())
+    )
+  );
   const [isFetchModalOpen, setIsFetchModalOpen] = useState(false);
   const toast = useToast();
 
@@ -206,6 +234,7 @@ export function ManagerLeadsClient({
   const [openActionsLeadId, setOpenActionsLeadId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (availableResponses.length > 0) return;
     getActiveManagerLeadResponsesAction().then((res) => {
       if (res.success && res.leadResponses) {
         setAvailableResponses(
@@ -215,7 +244,7 @@ export function ManagerLeadsClient({
         );
       }
     });
-  }, []);
+  }, [availableResponses.length]);
 
   useEffect(() => {
     if (!openActionsLeadId) return;
@@ -401,7 +430,11 @@ export function ManagerLeadsClient({
       params.set("status", newStatus);
     }
 
-    router.replace(`/manager/leads?${params.toString()}`, { scroll: false });
+    window.history.replaceState(
+      null,
+      "",
+      params.toString() ? `/manager/leads?${params.toString()}` : "/manager/leads"
+    );
 
     // Immediately fetch leads for the newly selected status tab from the database
     startTransition(async () => {
@@ -453,7 +486,11 @@ export function ManagerLeadsClient({
     } else {
       params.set("status", newStatus);
     }
-    router.replace(`/manager/leads?${params.toString()}`, { scroll: false });
+    window.history.replaceState(
+      null,
+      "",
+      params.toString() ? `/manager/leads?${params.toString()}` : "/manager/leads"
+    );
 
     startTransition(async () => {
       const res = await getManagerLeadsAction({
@@ -498,7 +535,8 @@ export function ManagerLeadsClient({
     targetSearch: string = searchQuery,
     countFilters: LeadCountFilterApplyPayload | null = appliedCountFilters,
     stagesOverride: string[] = modalSelectedStages,
-    responsesOverride: string[] = modalSelectedResponses
+    responsesOverride: string[] = modalSelectedResponses,
+    skipStatusCounts: boolean = false
   ) => {
     const requestId = ++latestRequestIdRef.current;
     startTransition(async () => {
@@ -508,6 +546,7 @@ export function ManagerLeadsClient({
         leadResponseIn: responsesOverride.length > 0 ? responsesOverride : undefined,
         search: targetSearch.trim() || undefined,
         pageSize: 25,
+        skipStatusCounts,
         lastUpdateDateType: countFilters?.lastUpdateDateType || undefined,
         lastUpdateDate: countFilters?.lastUpdateDate || undefined,
         startDate: countFilters?.startDate || undefined,
@@ -540,16 +579,24 @@ export function ManagerLeadsClient({
       isFirstSearchRenderRef.current = false;
       return;
     }
+    if (searchQuery === initialSearch && leads === initialLeads) {
+      return;
+    }
     const timer = setTimeout(() => {
       const params = new URLSearchParams(searchParams.toString());
+      params.delete("q");
       if (searchQuery.trim()) {
         params.set("search", searchQuery.trim());
       } else {
         params.delete("search");
       }
       const qs = params.toString();
-      router.replace(qs ? `/manager/leads?${qs}` : "/manager/leads", { scroll: false });
-      fetchManagerLeads(activeStatus, searchQuery, appliedCountFilters);
+      window.history.replaceState(
+        null,
+        "",
+        qs ? `/manager/leads?${qs}` : "/manager/leads"
+      );
+      fetchManagerLeads(activeStatus, searchQuery, appliedCountFilters, modalSelectedStages, modalSelectedResponses, true);
     }, 250);
 
     return () => clearTimeout(timer);
@@ -560,10 +607,15 @@ export function ManagerLeadsClient({
     setSearchQuery("");
     setCurrentPage(1);
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("q");
     params.delete("search");
     const qs = params.toString();
-    router.replace(qs ? `/manager/leads?${qs}` : "/manager/leads", { scroll: false });
-    fetchManagerLeads(activeStatus, "", appliedCountFilters);
+    window.history.replaceState(
+      null,
+      "",
+      qs ? `/manager/leads?${qs}` : "/manager/leads"
+    );
+    fetchManagerLeads(activeStatus, "", appliedCountFilters, modalSelectedStages, modalSelectedResponses, true);
   };
 
   // Handle resetting LeadCountModal filters
@@ -577,7 +629,11 @@ export function ManagerLeadsClient({
     const params = new URLSearchParams(searchParams.toString());
     params.delete("status");
     const qs = params.toString();
-    router.replace(qs ? `/manager/leads?${qs}` : "/manager/leads", { scroll: false });
+    window.history.replaceState(
+      null,
+      "",
+      qs ? `/manager/leads?${qs}` : "/manager/leads"
+    );
 
     fetchManagerLeads("ALL", searchQuery, null, [], []);
   };
@@ -616,7 +672,7 @@ export function ManagerLeadsClient({
             ? `Response updated to "${newResponse}"`
             : "Call response cleared"
         );
-        fetchManagerLeads(activeStatus, searchQuery, appliedCountFilters);
+        fetchManagerLeads(activeStatus, searchQuery, appliedCountFilters, modalSelectedStages, modalSelectedResponses, true);
       } else {
         setLeads((prev) =>
           prev.map((l) => (l.id === lead.id ? { ...l, leadResponse: previousResponse } : l))
@@ -1006,7 +1062,7 @@ export function ManagerLeadsClient({
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 lg:gap-6 items-start min-w-0">
                   {/* COL 1: Metadata & Ownership */}
-                  <div className="lg:col-span-3 space-y-1.5 border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-white/[0.06] pb-3 lg:pb-0 lg:pr-4">
+                  <div className="lg:col-span-2 space-y-1.5 border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-white/[0.06] pb-3 lg:pb-0 lg:pr-4 min-w-0">
                     {/* Lead ID */}
                     <div className="font-mono text-xs font-bold text-slate-800 dark:text-slate-200 tracking-wide">
                       #{lead.id.length > 8 ? lead.id.slice(-6).toUpperCase() : lead.id}
@@ -1152,7 +1208,7 @@ export function ManagerLeadsClient({
                   </div>
 
                   {/* COL 4: Quick Actions & Timestamps */}
-                  <div className="lg:col-span-3 space-y-2.5 flex flex-col justify-between h-full min-w-0">
+                  <div className="lg:col-span-4 space-y-2.5 flex flex-col justify-between h-full min-w-0">
                     {/* Action buttons pill container (Left to Right: Quick Response, Add Update, Calling, Add Action, Edit, View, Others) */}
                     <div
                       className="flex items-center gap-0.5 sm:gap-1 flex-wrap xl:flex-nowrap max-w-full min-w-0 p-1 rounded-xl bg-slate-100/95 dark:bg-slate-900/75 border border-slate-200/90 dark:border-white/[0.12] shadow-xs"
@@ -1169,7 +1225,7 @@ export function ManagerLeadsClient({
                           e.stopPropagation();
                           void handleQuickResponseChange(lead, e.target.value);
                         }}
-                        className="h-6 sm:h-7 w-[84px] sm:w-[96px] xl:w-[104px] min-w-0 shrink rounded-lg px-1.5 text-[11px] sm:text-xs font-semibold truncate bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[#3B5BDB] dark:text-[#93C5FD] border border-[#4F6DF5]/35 dark:border-[#60A5FA]/35 hover:border-[#4F6DF5] focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/50 cursor-pointer disabled:opacity-50"
+                        className="h-6 sm:h-7 w-[96px] sm:w-[108px] xl:w-[116px] min-w-0 shrink rounded-lg px-2 text-[11px] sm:text-xs font-semibold truncate bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[#3B5BDB] dark:text-[#93C5FD] border border-[#4F6DF5]/35 dark:border-[#60A5FA]/35 hover:border-[#4F6DF5] focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/50 cursor-pointer disabled:opacity-50"
                       >
                         <option value="">Response...</option>
                         {lead.leadResponse &&

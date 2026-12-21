@@ -3,6 +3,7 @@
 import {
   requireEmployeeSession,
   requireComplianceOrAdminSession,
+  assertNotImpersonating,
   handleActionError,
 } from "@/src/lib/auth-guard";
 import { getUserPermissionContext } from "@/src/features/permissions/server";
@@ -295,6 +296,8 @@ export async function createPaymentAction(
 ): Promise<{ success: boolean; paymentId?: string; error?: string }> {
   try {
     const sessionUser = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
     if (
       !permCtx.bypassAll &&

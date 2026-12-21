@@ -325,7 +325,7 @@ export function Modal({
               {description && (
                 <p
                   id={descId}
-                  className="text-xs text-[var(--muted)] mt-1 mb-0 leading-relaxed"
+                  className="text-xs text-[var(--muted-foreground)] mt-1 mb-0 leading-relaxed"
                 >
                   {description}
                 </p>

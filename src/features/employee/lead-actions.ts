@@ -1,6 +1,6 @@
 "use server";
 
-import { requireEmployeeSession, handleActionError } from "@/src/lib/auth-guard";
+import { requireEmployeeSession, assertNotImpersonating, handleActionError } from "@/src/lib/auth-guard";
 import {
   getUserPermissionContext,
   buildCustomLeadScopeWhere,
@@ -168,6 +168,7 @@ export interface GetEmployeeLeadsOptions {
   paidRange?: string | null;
   recycleCount?: number | string | null;
   mobile?: string | null;
+  skipStatusCounts?: boolean;
 }
 
 export interface EmployeeFetchSourceItem {
@@ -483,10 +484,12 @@ export async function getEmployeeLeadsAction(
       AND: andConditions,
     };
 
+    const skipStatusCounts = Boolean(isOptionsObj && statusOrOptions.skipStatusCounts);
+
     // Parallel Execution for Rocket-Fast Performance:
     // 1. Total matching count
-    // 2. Paginated leads with lean select
-    // 3. Tab status distribution via groupBy
+    // 2. Paginated leads with lean select (heavy KYC/personal fields deferred to drawer)
+    // 3. Tab status distribution via groupBy (skipped when pagination/search-only)
     const [totalCount, rawLeads, statusStats] = await Promise.all([
       prisma.lead.count({ where }),
       prisma.lead.findMany({
@@ -500,9 +503,6 @@ export async function getEmployeeLeadsAction(
           city: true,
           district: true,
           alternateMobile: true,
-          dob: true,
-          aadhar: true,
-          fatherName: true,
           pan: true,
           gstin: true,
           occupation: true,
@@ -512,7 +512,6 @@ export async function getEmployeeLeadsAction(
           leadResponse: true,
           leadSource: true,
           description: true,
-          experience: true,
           status: true,
           callbackDate: true,
           allotToId: true,
@@ -528,33 +527,38 @@ export async function getEmployeeLeadsAction(
         skip,
         take,
       }),
-      prisma.lead.groupBy({
-        by: ["status"],
-        where: employeeBoundary,
-        _count: { _all: true },
-      }),
+      skipStatusCounts
+        ? Promise.resolve(null)
+        : prisma.lead.groupBy({
+            by: ["status"],
+            where: employeeBoundary,
+            _count: { _all: true },
+          }),
     ]);
 
-    const statusCounts: EmployeeStatusCounts = {
-      ALL: 0,
-      UNREAD: 0,
-      READ: 0,
-      FOLLOW_UP: 0,
-      TRIAL: 0,
-      CLIENT: 0,
-      DISPOSED: 0,
-    };
+    let statusCounts: EmployeeStatusCounts | undefined;
+    if (statusStats) {
+      statusCounts = {
+        ALL: 0,
+        UNREAD: 0,
+        READ: 0,
+        FOLLOW_UP: 0,
+        TRIAL: 0,
+        CLIENT: 0,
+        DISPOSED: 0,
+      };
 
-    for (const item of statusStats) {
-      const s = (item.status || "").toUpperCase();
-      const count = item._count._all;
-      statusCounts.ALL += count;
-      if (s === "UNREAD" || s === "UNFOLLOWED") statusCounts.UNREAD += count;
-      else if (s === "READ") statusCounts.READ += count;
-      else if (s === "FOLLOW_UP" || s === "FOLLOWUPS") statusCounts.FOLLOW_UP += count;
-      else if (s === "TRIAL" || s === "TRIALS") statusCounts.TRIAL += count;
-      else if (s === "CLIENT" || s === "CLIENTS") statusCounts.CLIENT += count;
-      else if (s === "DISPOSED") statusCounts.DISPOSED += count;
+      for (const item of statusStats) {
+        const s = (item.status || "").toUpperCase();
+        const count = item._count._all;
+        statusCounts.ALL += count;
+        if (s === "UNREAD" || s === "UNFOLLOWED") statusCounts.UNREAD += count;
+        else if (s === "READ") statusCounts.READ += count;
+        else if (s === "FOLLOW_UP" || s === "FOLLOWUPS") statusCounts.FOLLOW_UP += count;
+        else if (s === "TRIAL" || s === "TRIALS") statusCounts.TRIAL += count;
+        else if (s === "CLIENT" || s === "CLIENTS") statusCounts.CLIENT += count;
+        else if (s === "DISPOSED") statusCounts.DISPOSED += count;
+      }
     }
 
     const leads: EmployeeLeadItem[] = rawLeads.map((l) => ({
@@ -568,9 +572,9 @@ export async function getEmployeeLeadsAction(
       alternateMobile: shouldHideMobile
         ? maskMobileNumber(l.alternateMobile)
         : l.alternateMobile,
-      dob: l.dob ? l.dob.toISOString() : null,
-      aadhar: l.aadhar,
-      fatherName: l.fatherName,
+      dob: null,
+      aadhar: null,
+      fatherName: null,
       pan: l.pan,
       gstin: l.gstin,
       occupation: l.occupation,
@@ -580,7 +584,7 @@ export async function getEmployeeLeadsAction(
       leadResponse: l.leadResponse,
       leadSource: l.leadSource,
       description: l.description,
-      experience: l.experience,
+      experience: null,
       status: l.status,
       callbackDate: l.callbackDate ? l.callbackDate.toISOString() : null,
       allotToId: l.allotToId,
@@ -817,6 +821,8 @@ export async function employeeFetchSourceLeadsAction(
 }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(employee);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(employee.id, employee.role);
     if (
       !permCtx.bypassAll &&
@@ -927,33 +933,41 @@ export async function employeeFetchSourceLeadsAction(
       }
     }
 
-    // 4. Atomic lead allotment within transaction
-    const allocatedLeads = await prisma.$transaction(async (tx) => {
-      const poolLeads = await tx.lead.findMany({
-        where: {
-          leadSource: requestedSource,
-          allotToId: null,
-          teamId: null,
-        },
-        take: fetchLimit,
-        select: { id: true },
-        orderBy: { createdAt: "asc" },
-      });
+    // 4. Atomic lead allotment within transaction (FOR UPDATE SKIP LOCKED prevents duplicate/overlapping fetch)
+    const allocatedCount = await prisma.$transaction(async (tx) => {
+      const poolLeads = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id"
+        FROM "Lead"
+        WHERE "leadSource" = ${requestedSource}
+          AND "allotToId" IS NULL
+          AND "teamId" IS NULL
+        ORDER BY "createdAt" ASC
+        LIMIT ${fetchLimit}
+        FOR UPDATE SKIP LOCKED
+      `;
 
       if (poolLeads.length === 0) {
-        return [];
+        return 0;
       }
 
       const poolLeadIds = poolLeads.map((l) => l.id);
 
-      await tx.lead.updateMany({
-        where: { id: { in: poolLeadIds } },
+      const updateResult = await tx.lead.updateMany({
+        where: {
+          id: { in: poolLeadIds },
+          allotToId: null,
+          teamId: null,
+        },
         data: {
           allotToId: employee.id,
           teamId: employeeUser.teamId,
           status: "UNREAD",
         },
       });
+
+      if (updateResult.count === 0) {
+        return 0;
+      }
 
       if (winningRule) {
         await tx.employeeFetchUsage.upsert({
@@ -980,16 +994,16 @@ export async function employeeFetchSourceLeadsAction(
           ruleId: winningRule ? winningRule.id : null,
           leadSource: requestedSource,
           appliedProfile: employeeUser.employeeProfile?.name || "Employee",
-          leadsCount: poolLeadIds.length,
+          leadsCount: updateResult.count,
           requestNumber: usedFetches + 1,
-          leadIds: poolLeadIds,
+          leadIds: poolLeadIds.slice(0, updateResult.count),
         },
       });
 
-      return poolLeadIds;
+      return updateResult.count;
     });
 
-    if (allocatedLeads.length === 0) {
+    if (allocatedCount === 0) {
       return {
         success: false,
         error: `No unassigned leads currently available in the central pool for "${requestedSource}".`,
@@ -1000,8 +1014,8 @@ export async function employeeFetchSourceLeadsAction(
       actorId: employee.id,
       action: "LEAD_FETCHED",
       details: winningRule
-        ? `Employee ${employee.name} fetched ${allocatedLeads.length} leads for source "${requestedSource}" under rule #${winningRule.id}`
-        : `Employee ${employee.name} fetched ${allocatedLeads.length} leads for source "${requestedSource}" (direct source permission)`,
+        ? `Employee ${employee.name} fetched ${allocatedCount} leads for source "${requestedSource}" under rule #${winningRule.id}`
+        : `Employee ${employee.name} fetched ${allocatedCount} leads for source "${requestedSource}" (direct source permission)`,
     });
 
     revalidatePath("/employee/leads");
@@ -1009,7 +1023,7 @@ export async function employeeFetchSourceLeadsAction(
 
     return {
       success: true,
-      allocatedCount: allocatedLeads.length,
+      allocatedCount,
       source: requestedSource,
     };
   } catch (err) {
@@ -1034,6 +1048,8 @@ export async function updateEmployeeLeadCallAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(employee);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(employee.id, employee.role);
     if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
       return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
@@ -1181,6 +1197,8 @@ export async function disposeEmployeeLeadAction(input: {
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(employee);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(employee.id, employee.role);
     if (
       !permCtx.bypassAll &&
@@ -1229,6 +1247,8 @@ export async function restoreEmployeeLeadAction(input: {
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(employee);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(employee.id, employee.role);
     if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
       return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
@@ -1374,6 +1394,8 @@ export async function updateEmployeeLeadDetailsAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(employee);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(employee.id, employee.role);
     if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
       return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
@@ -1621,6 +1643,8 @@ export async function createEmployeeLeadAction(
 ): Promise<{ success: boolean; leadId?: string; error?: string }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(employee);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(employee.id, employee.role);
     if (
       !permCtx.bypassAll &&
@@ -1871,6 +1895,8 @@ export async function snoozeEmployeeCallbackAction(input: {
 }): Promise<{ success: boolean; callbackDate?: string; error?: string }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(employee);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const { leadId, minutes, newDate } = input;
     if (!leadId) {
       return { success: false, error: "Lead ID is required." };
@@ -1931,6 +1957,8 @@ export async function dismissEmployeeCallbackAction(input: {
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const employee = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(employee);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const { leadId, clearCallback = false } = input;
     if (!leadId) {
       return { success: false, error: "Lead ID is required." };
@@ -2240,26 +2268,9 @@ export async function getEmployeeLeadCountsSummaryAction(
       (statusCountsMap["DISPOSED"] || 0) + (statusCountsMap["DISPOSE"] || 0);
     const readCount = statusCountsMap["READ"] || 0;
 
-    // Distinct canonical list of call responses to display (deduplicated)
-    const canonicalResponsesOrder = [
-      "Call Back",
-      "NPC",
-      "Do Not Trade",
-      "Not Reachable",
-      "Switch Off",
-      "Not Interested",
-      "Call Disconnected",
-      "Language Issue",
-      "Busy",
-      "FT",
-      "Interested",
-      "Paid",
-    ];
-
-    // Combine canonical responses and DB responses without duplicates
+    // Combine Admin-configured DB responses and responses present on leads without duplicates
     const allKnownResponses = Array.from(
       new Set([
-        ...canonicalResponsesOrder,
         ...activeResponses.map(normalizeCanonicalResponse),
         ...Object.keys(canonicalResponseCounts),
       ])
@@ -2342,10 +2353,7 @@ export async function getEmployeeLeadCountsSummaryAction(
 
     // Deduplicate and canonicalize active responses
     const deduplicatedResponses = Array.from(
-      new Set([
-        ...canonicalResponsesOrder,
-        ...activeResponses.map(normalizeCanonicalResponse),
-      ])
+      new Set(activeResponses.map(normalizeCanonicalResponse))
     );
 
     // Deduplicate active sources case-insensitively

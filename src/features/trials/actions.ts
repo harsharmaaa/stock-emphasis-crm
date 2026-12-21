@@ -3,6 +3,7 @@
 import {
   requireEmployeeSession,
   requireAdminSession,
+  assertNotImpersonating,
   handleActionError,
 } from "@/src/lib/auth-guard";
 import { getUserPermissionContext } from "@/src/features/permissions/server";
@@ -153,6 +154,8 @@ export async function createFreeTrialsAction(
 ): Promise<{ success: boolean; count?: number; error?: string }> {
   try {
     const sessionUser = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
     if (!permCtx.bypassAll && !permCtx.effective.trial.enabled) {
       return { success: false, error: "Forbidden: Trial permission is disabled for your profile." };

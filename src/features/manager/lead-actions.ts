@@ -1,6 +1,6 @@
 "use server";
 
-import { requireManagerSession, handleActionError } from "@/src/lib/auth-guard";
+import { requireManagerSession, assertNotImpersonating, handleActionError } from "@/src/lib/auth-guard";
 import {
   getUserPermissionContext,
   buildCustomLeadScopeWhere,
@@ -193,6 +193,7 @@ export interface GetManagerLeadsOptions {
   paidMax?: number | null;
   recycleCount?: number | string | null;
   mobile?: string | null;
+  skipStatusCounts?: boolean;
 }
 
 /**
@@ -575,12 +576,41 @@ export async function getManagerLeadsAction(
       AND: andConditions,
     };
 
-    // 3. Parallel Query Execution: count, paginated leads, and status tab metrics
+    const skipStatusCounts = Boolean(isOptionsObj && statusOrOptions.skipStatusCounts);
+
+    // 3. Parallel Query Execution: count, paginated leads (explicit select), and status tab metrics
     const [totalCount, rawLeads, statusStats] = await Promise.all([
       prisma.lead.count({ where }),
       prisma.lead.findMany({
         where,
-        include: {
+        select: {
+          id: true,
+          name: true,
+          mobile: true,
+          email: true,
+          state: true,
+          city: true,
+          district: true,
+          alternateMobile: true,
+          dob: true,
+          aadhar: true,
+          fatherName: true,
+          pan: true,
+          occupation: true,
+          segment: true,
+          investment: true,
+          profile: true,
+          leadResponse: true,
+          leadSource: true,
+          description: true,
+          experience: true,
+          status: true,
+          callbackDate: true,
+          allotToId: true,
+          teamId: true,
+          createdById: true,
+          createdAt: true,
+          updatedAt: true,
           allotTo: {
             select: {
               id: true,
@@ -613,34 +643,39 @@ export async function getManagerLeadsAction(
         take,
       }),
       // Fast status counts across the manager boundary for UI tabs in one round-trip
-      prisma.lead.groupBy({
-        by: ["status"],
-        where: managerLeadsFilter,
-        _count: { _all: true },
-      }),
+      skipStatusCounts
+        ? Promise.resolve(null)
+        : prisma.lead.groupBy({
+            by: ["status"],
+            where: managerLeadsFilter,
+            _count: { _all: true },
+          }),
     ]);
 
     // Aggregate tab counts from groupBy results
-    const statusCounts: ManagerStatusCounts = {
-      ALL: 0,
-      UNREAD: 0,
-      READ: 0,
-      FOLLOW_UP: 0,
-      TRIAL: 0,
-      CLIENT: 0,
-      DISPOSED: 0,
-    };
+    let statusCounts: ManagerStatusCounts | undefined;
+    if (statusStats) {
+      statusCounts = {
+        ALL: 0,
+        UNREAD: 0,
+        READ: 0,
+        FOLLOW_UP: 0,
+        TRIAL: 0,
+        CLIENT: 0,
+        DISPOSED: 0,
+      };
 
-    for (const item of statusStats) {
-      const s = (item.status || "").toUpperCase();
-      const count = item._count._all;
-      statusCounts.ALL += count;
-      if (s === "UNREAD" || s === "UNFOLLOWED") statusCounts.UNREAD += count;
-      else if (s === "READ") statusCounts.READ += count;
-      else if (s === "FOLLOW_UP" || s === "FOLLOWUPS") statusCounts.FOLLOW_UP += count;
-      else if (s === "TRIAL" || s === "TRIALS") statusCounts.TRIAL += count;
-      else if (s === "CLIENT" || s === "CLIENTS") statusCounts.CLIENT += count;
-      else if (s === "DISPOSED") statusCounts.DISPOSED += count;
+      for (const item of statusStats) {
+        const s = (item.status || "").toUpperCase();
+        const count = item._count._all;
+        statusCounts.ALL += count;
+        if (s === "UNREAD" || s === "UNFOLLOWED") statusCounts.UNREAD += count;
+        else if (s === "READ") statusCounts.READ += count;
+        else if (s === "FOLLOW_UP" || s === "FOLLOWUPS") statusCounts.FOLLOW_UP += count;
+        else if (s === "TRIAL" || s === "TRIALS") statusCounts.TRIAL += count;
+        else if (s === "CLIENT" || s === "CLIENTS") statusCounts.CLIENT += count;
+        else if (s === "DISPOSED") statusCounts.DISPOSED += count;
+      }
     }
 
     const leads: ManagerLeadItem[] = rawLeads.map((l) => {
@@ -665,7 +700,7 @@ export async function getManagerLeadsAction(
         aadhar: l.aadhar,
         fatherName: l.fatherName,
         pan: l.pan,
-        gstin: l.gstin,
+        gstin: null,
         occupation: l.occupation,
         segment: l.segment,
         investment: l.investment,
@@ -1030,24 +1065,8 @@ export async function getManagerLeadCountsSummaryAction(
       (statusCountsMap["DISPOSED"] || 0) + (statusCountsMap["DISPOSE"] || 0);
     const readCount = statusCountsMap["READ"] || 0;
 
-    const canonicalResponsesOrder = [
-      "Call Back",
-      "NPC",
-      "Do Not Trade",
-      "Not Reachable",
-      "Switch Off",
-      "Not Interested",
-      "Call Disconnected",
-      "Language Issue",
-      "Busy",
-      "FT",
-      "Interested",
-      "Paid",
-    ];
-
     const allKnownResponses = Array.from(
       new Set([
-        ...canonicalResponsesOrder,
         ...activeResponses.map(normalizeCanonicalResponse),
         ...Object.keys(canonicalResponseCounts),
       ])
@@ -1129,10 +1148,7 @@ export async function getManagerLeadCountsSummaryAction(
     }
 
     const deduplicatedResponses = Array.from(
-      new Set([
-        ...canonicalResponsesOrder,
-        ...activeResponses.map(normalizeCanonicalResponse),
-      ])
+      new Set(activeResponses.map(normalizeCanonicalResponse))
     );
 
     // Merge active master LeadSource with distinct leadSource values in managerLeadsFilter
@@ -1283,6 +1299,8 @@ export async function createManagerLeadAction(
 ): Promise<{ success: boolean; leadId?: string; error?: string }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(manager);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(manager.id, manager.role);
     if (
       !permCtx.bypassAll &&
@@ -1648,6 +1666,8 @@ export async function updateManagerLeadCallAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(manager);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(manager.id, manager.role);
     if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
       return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
@@ -1791,6 +1811,8 @@ export async function disposeManagerLeadAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(manager);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(manager.id, manager.role);
     if (
       !permCtx.bypassAll &&
@@ -1868,6 +1890,8 @@ export async function restoreManagerLeadAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(manager);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(manager.id, manager.role);
     if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
       return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
@@ -1965,6 +1989,8 @@ export async function updateManagerLeadDetailsAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(manager);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(manager.id, manager.role);
     if (!permCtx.bypassAll && !permCtx.effective.leadUpdate.enabled) {
       return { success: false, error: "Forbidden: Lead update permission is disabled for your profile." };
@@ -2377,6 +2403,8 @@ export async function managerFetchSourceLeadsAction(
 }> {
   try {
     const manager = await requireManagerSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(manager);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(manager.id, manager.role);
     if (
       !permCtx.bypassAll &&
@@ -2489,19 +2517,19 @@ export async function managerFetchSourceLeadsAction(
 
     const assignedTeamId = managerUser.teamId || managerUser.ledTeams[0]?.id || null;
 
-    // 4. Atomic transaction to claim pool leads
+    // 4. Atomic transaction to claim pool leads (FOR UPDATE SKIP LOCKED prevents contention)
     const result = await prisma.$transaction(async (tx) => {
-      // Find eligible unassigned leads from the central pool
-      const candidateLeads = await tx.lead.findMany({
-        where: {
-          leadSource: requestedSource,
-          allotToId: null,
-          teamId: null,
-        },
-        orderBy: { createdAt: "asc" },
-        take: fetchLimit,
-        select: { id: true },
-      });
+      // Find eligible unassigned leads from the central pool, skipping rows locked by concurrent fetches
+      const candidateLeads = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id"
+        FROM "Lead"
+        WHERE "leadSource" = ${requestedSource}
+          AND "allotToId" IS NULL
+          AND "teamId" IS NULL
+        ORDER BY "createdAt" ASC
+        LIMIT ${fetchLimit}
+        FOR UPDATE SKIP LOCKED
+      `;
 
       if (candidateLeads.length === 0) {
         return { allocatedCount: 0 };

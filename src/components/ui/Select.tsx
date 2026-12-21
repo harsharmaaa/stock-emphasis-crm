@@ -409,7 +409,7 @@ export function Select({
         </span>
         <ChevronDown
           className={cn(
-            "size-4 shrink-0 text-[var(--muted)] transition-transform duration-150",
+            "size-4 shrink-0 text-[var(--muted-foreground)] transition-transform duration-150",
             isOpen && "rotate-180 text-[var(--brand)]"
           )}
           aria-hidden="true"
@@ -435,7 +435,7 @@ export function Select({
             }}
           >
             {normalizedOptions.length === 0 ? (
-              <div className="px-3 py-2 text-xs text-[var(--muted)]">
+              <div className="px-3 py-2 text-xs text-[var(--muted-foreground)]">
                 No options available
               </div>
             ) : (
@@ -457,7 +457,7 @@ export function Select({
                     className={cn(
                       "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs sm:text-sm font-medium transition-colors",
                       opt.disabled
-                        ? "opacity-45 cursor-not-allowed text-[var(--muted)]"
+                        ? "opacity-45 cursor-not-allowed text-[var(--muted-foreground)]"
                         : "cursor-pointer",
                       isSelected
                         ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"

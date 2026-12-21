@@ -31,7 +31,7 @@ export default async function EmployeeLeadsPage({
   const resolvedParams = await searchParams;
   const rawStatus = resolvedParams.status || "ALL";
   const normalizedStatus = normalizeStatusFilter(rawStatus) || "ALL";
-  const search = (resolvedParams.search || resolvedParams.q || "").trim();
+  const search = (resolvedParams.q || resolvedParams.search || "").trim();
 
   // Fetch paginated leads (pageSize: 25) and filter options in parallel
   const [leadsRes, filterOptionsRes] = await Promise.all([
@@ -51,7 +51,6 @@ export default async function EmployeeLeadsPage({
 
   return (
     <EmployeeLeadsClient
-      key={`${normalizedStatus}-${search}`}
       initialLeads={initialLeads}
       initialStatus={normalizedStatus}
       initialSearch={search}

@@ -54,12 +54,14 @@ export function KpiCard({
       </div>
 
       <div
+        className="tabular-nums"
         style={{
           fontSize: 28,
           fontWeight: 700,
           margin: "10px 0 6px",
           letterSpacing: "-0.02em",
           color: "var(--text)",
+          fontVariantNumeric: "tabular-nums",
         }}
       >
         {value}

@@ -1,12 +1,24 @@
 "use client";
 import { getActiveLeadSourcesAction, getActiveLeadResponsesAction } from "./actions";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect, useRef } from "react";
 import {
   type LifecycleSearchLead,
   type AllotmentUserOption,
   updateLeadDetailsAction,
 } from "./actions";
+import {
+  AddFreeTrialModal,
+  ViewTrialModal,
+} from "@/src/features/trials/trial-modals";
+import {
+  AddPaymentModal,
+  ViewPaymentModal,
+} from "@/src/features/payments/payment-modals";
+import { ViewLeadInvoicesModal } from "@/src/features/invoices/lead-invoices-modal";
+import { AddInvoiceModal } from "@/src/features/invoices/add-invoice-modal";
+import { AdminLeadTimelineModal } from "./admin-lead-timeline-modal";
+import { LeadCallUpdateModal } from "./lead-call-update-modal";
 import {
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
@@ -66,6 +78,36 @@ export function LeadEditTimeline({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const toast = useToast();
+
+  // Top bar dropdown & modal states
+  const [openModuleMenu, setOpenModuleMenu] = useState<"trial" | "payment" | "invoice" | null>(null);
+  const moduleMenuRef = useRef<HTMLDivElement>(null);
+  const [isAddTrialOpen, setIsAddTrialOpen] = useState(false);
+  const [isViewTrialOpen, setIsViewTrialOpen] = useState(false);
+  const [isAddPaymentOpen, setIsAddPaymentOpen] = useState(false);
+  const [isViewPaymentOpen, setIsViewPaymentOpen] = useState(false);
+  const [isAddInvoiceOpen, setIsAddInvoiceOpen] = useState(false);
+  const [isViewInvoiceOpen, setIsViewInvoiceOpen] = useState(false);
+  const [isTimelineOpen, setIsTimelineOpen] = useState(false);
+  const [isCallUpdateOpen, setIsCallUpdateOpen] = useState(false);
+
+  useEffect(() => {
+    if (!openModuleMenu) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (moduleMenuRef.current && !moduleMenuRef.current.contains(e.target as Node)) {
+        setOpenModuleMenu(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenModuleMenu(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openModuleMenu]);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -149,9 +191,10 @@ export function LeadEditTimeline({
     });
   };
 
-  const handleSave = () => {
+  const handleSave = (statusOverride?: string) => {
     setSuccessMessage(null);
     setErrorMessage(null);
+    const effectiveStatus = statusOverride ?? formData.status;
 
     startTransition(async () => {
       try {
@@ -177,7 +220,7 @@ export function LeadEditTimeline({
           experience: formData.experience,
           leadSource: formData.leadSource,
           allotToId: formData.allotToId || null,
-          status: formData.status,
+          status: effectiveStatus,
           investment: formData.investment,
           segment: formData.segment,
         });
@@ -208,7 +251,7 @@ export function LeadEditTimeline({
             profile: formData.profile || null,
             experience: formData.experience || null,
             leadSource: formData.leadSource || null,
-            status: formData.status,
+            status: effectiveStatus,
             investment: formData.investment || null,
             segment: formData.segment || null,
             allotToId: formData.allotToId || null,
@@ -249,46 +292,134 @@ export function LeadEditTimeline({
       {/* 1. Top Controls Bar (Image 3) */}
       <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08]">
         {/* Left Action Buttons */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div ref={moduleMenuRef} className="flex flex-wrap items-center gap-1.5">
           {/* < Button (Orange) */}
           <button
             type="button"
             onClick={onPrevLead}
             disabled={!hasPrevLead}
             title="Previous lead"
-            className="px-3 py-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-40 text-white font-bold text-xs transition-colors flex items-center justify-center shadow-2xs"
+            className="px-3 py-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-40 text-white font-bold text-xs transition-colors flex items-center justify-center shadow-2xs cursor-pointer"
           >
             &lt;
           </button>
 
-          {/* Module Buttons (Sky Blue) */}
-          <button
-            type="button"
-            className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors flex items-center gap-1 shadow-2xs"
-          >
-            <span>Trial</span>
-            <ChevronDown className="size-3 opacity-80" />
-          </button>
+          {/* Trial Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenModuleMenu((p) => (p === "trial" ? null : "trial"))}
+              aria-expanded={openModuleMenu === "trial"}
+              className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors flex items-center gap-1 shadow-2xs cursor-pointer"
+            >
+              <span>Trial</span>
+              <ChevronDown className="size-3 opacity-80" />
+            </button>
+            {openModuleMenu === "trial" && (
+              <div className="absolute left-0 top-full mt-1.5 min-w-[160px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-50 space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenModuleMenu(null);
+                    setIsAddTrialOpen(true);
+                  }}
+                  className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  + Add Free Trial
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenModuleMenu(null);
+                    setIsViewTrialOpen(true);
+                  }}
+                  className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  View Trials
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Payment Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenModuleMenu((p) => (p === "payment" ? null : "payment"))}
+              aria-expanded={openModuleMenu === "payment"}
+              className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors flex items-center gap-1 shadow-2xs cursor-pointer"
+            >
+              <span>Payment</span>
+              <ChevronDown className="size-3 opacity-80" />
+            </button>
+            {openModuleMenu === "payment" && (
+              <div className="absolute left-0 top-full mt-1.5 min-w-[160px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-50 space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenModuleMenu(null);
+                    setIsAddPaymentOpen(true);
+                  }}
+                  className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  + Add Payment
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenModuleMenu(null);
+                    setIsViewPaymentOpen(true);
+                  }}
+                  className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  View Payments
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Invoice Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenModuleMenu((p) => (p === "invoice" ? null : "invoice"))}
+              aria-expanded={openModuleMenu === "invoice"}
+              className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors flex items-center gap-1 shadow-2xs cursor-pointer"
+            >
+              <span>Invoice</span>
+              <ChevronDown className="size-3 opacity-80" />
+            </button>
+            {openModuleMenu === "invoice" && (
+              <div className="absolute left-0 top-full mt-1.5 min-w-[160px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-50 space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenModuleMenu(null);
+                    setIsAddInvoiceOpen(true);
+                  }}
+                  className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  + Add Invoice
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenModuleMenu(null);
+                    setIsViewInvoiceOpen(true);
+                  }}
+                  className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  View Invoices
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
-            className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors flex items-center gap-1 shadow-2xs"
-          >
-            <span>Payment</span>
-            <ChevronDown className="size-3 opacity-80" />
-          </button>
-
-          <button
-            type="button"
-            className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors flex items-center gap-1 shadow-2xs"
-          >
-            <span>Invoice</span>
-            <ChevronDown className="size-3 opacity-80" />
-          </button>
-
-          <button
-            type="button"
-            className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors flex items-center gap-1 shadow-2xs"
+            disabled
+            title="Agreement module coming soon"
+            className="px-3 py-1.5 rounded-lg bg-[#38bdf8]/60 text-white font-semibold text-xs flex items-center gap-1 shadow-2xs opacity-60 cursor-not-allowed"
           >
             <span>Agreement</span>
             <ChevronDown className="size-3 opacity-80" />
@@ -296,36 +427,66 @@ export function LeadEditTimeline({
 
           <button
             type="button"
-            className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors shadow-2xs"
+            disabled
+            title="Risk profile module coming soon"
+            className="px-3 py-1.5 rounded-lg bg-[#38bdf8]/60 text-white font-semibold text-xs shadow-2xs opacity-60 cursor-not-allowed"
           >
             Risk
           </button>
 
           <button
             type="button"
-            className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors shadow-2xs"
+            disabled
+            title="SMS module coming soon"
+            className="px-3 py-1.5 rounded-lg bg-[#38bdf8]/60 text-white font-semibold text-xs shadow-2xs opacity-60 cursor-not-allowed"
           >
             SMS
           </button>
 
-          <button
-            type="button"
-            className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors shadow-2xs"
-          >
-            Email
-          </button>
+          {formData.email || lead.email ? (
+            <a
+              href={`mailto:${formData.email || lead.email}`}
+              title={`Email ${formData.email || lead.email}`}
+              className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors shadow-2xs"
+            >
+              Email
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              title="No email address on lead"
+              className="px-3 py-1.5 rounded-lg bg-[#38bdf8]/60 text-white font-semibold text-xs shadow-2xs opacity-60 cursor-not-allowed"
+            >
+              Email
+            </button>
+          )}
 
-          <button
-            type="button"
-            className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors shadow-2xs"
-          >
-            Calls
-          </button>
+          {formData.mobile || lead.mobile ? (
+            <a
+              href={`tel:${formData.mobile || lead.mobile}`}
+              title={`Call ${formData.mobile || lead.mobile}`}
+              className="px-3 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white font-semibold text-xs transition-colors shadow-2xs"
+            >
+              Calls
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              title="No mobile number on lead"
+              className="px-3 py-1.5 rounded-lg bg-[#38bdf8]/60 text-white font-semibold text-xs shadow-2xs opacity-60 cursor-not-allowed"
+            >
+              Calls
+            </button>
+          )}
 
           {/* Timeline Tab Active (Royal Blue) */}
           <button
             type="button"
-            className="px-3.5 py-1.5 rounded-lg bg-[#2563eb] text-white font-semibold text-xs shadow-2xs"
+            onClick={() => setIsTimelineOpen(true)}
+            title="View Lead Timeline"
+            className="px-3.5 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-semibold text-xs transition-colors shadow-2xs cursor-pointer"
           >
             Timeline
           </button>
@@ -335,37 +496,50 @@ export function LeadEditTimeline({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            title="Add Remark"
-            className="p-2 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white transition-colors shadow-2xs"
+            title="Add Update / Remark"
+            onClick={() => setIsCallUpdateOpen(true)}
+            className="p-2 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white transition-colors shadow-2xs cursor-pointer"
           >
             <MessageSquare className="size-3.5" />
           </button>
 
           <button
             type="button"
-            title="Share Lead"
-            className="p-2 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white transition-colors shadow-2xs"
+            title="Copy Shareable Lead Link"
+            onClick={async () => {
+              try {
+                const shareUrl = `${window.location.origin}/admin/search?leadId=${encodeURIComponent(lead.id)}`;
+                await navigator.clipboard.writeText(shareUrl);
+                toast.success("Link copied", "Lead URL copied to clipboard.");
+              } catch {
+                toast.error("Copy failed", "Unable to copy lead URL.");
+              }
+            }}
+            className="p-2 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white transition-colors shadow-2xs cursor-pointer"
           >
             <Share2 className="size-3.5" />
           </button>
 
           <button
             type="button"
-            title="Hide Lead"
-            className="p-2 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white transition-colors shadow-2xs"
+            disabled
+            title="Hide lead is not enabled"
+            className="p-2 rounded-lg bg-[#38bdf8]/60 text-white shadow-2xs opacity-60 cursor-not-allowed"
           >
             <EyeOff className="size-3.5" />
           </button>
 
           <button
             type="button"
-            title="Delete Lead"
+            title="Move lead to Deleted"
+            disabled={isPending}
             onClick={() => {
               if (confirm("Move lead to Deleted status?")) {
                 setFormData((p) => ({ ...p, status: "DELETED" }));
+                handleSave("DELETED");
               }
             }}
-            className="p-2 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] text-white transition-colors shadow-2xs"
+            className="p-2 rounded-lg bg-[#38bdf8] hover:bg-[#0ea5e9] disabled:opacity-50 text-white transition-colors shadow-2xs cursor-pointer"
           >
             <Trash2 className="size-3.5" />
           </button>
@@ -374,7 +548,7 @@ export function LeadEditTimeline({
           <button
             type="button"
             onClick={onGoBack}
-            className="px-3.5 py-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold text-xs transition-colors flex items-center gap-1.5 shadow-2xs"
+            className="px-3.5 py-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold text-xs transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
           >
             <ArrowLeft className="size-3.5" />
             <span>Go Back</span>
@@ -386,7 +560,7 @@ export function LeadEditTimeline({
             onClick={onNextLead}
             disabled={!hasNextLead}
             title="Next lead"
-            className="px-3 py-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-40 text-white font-bold text-xs transition-colors flex items-center justify-center shadow-2xs"
+            className="px-3 py-1.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] disabled:opacity-40 text-white font-bold text-xs transition-colors flex items-center justify-center shadow-2xs cursor-pointer"
           >
             &gt;
           </button>
@@ -418,16 +592,17 @@ export function LeadEditTimeline({
             <div className="flex items-center gap-2 mt-1">
               <button
                 type="button"
+                disabled={isPending}
                 onClick={() => {
                   setFormData((p) => ({
                     ...p,
                     status: "FOLLOW_UP",
                   }));
-                  setActiveTab("BASIC");
+                  handleSave("FOLLOW_UP");
                 }}
-                className="px-3 py-1 rounded-full border border-sky-400 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 text-xs font-medium transition-colors"
+                className="px-3 py-1 rounded-full border border-sky-400 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 text-xs font-medium transition-colors disabled:opacity-50 cursor-pointer"
               >
-                + Add to Followup
+                {isPending ? "Saving..." : "+ Add to Followup"}
               </button>
 
               <span className="px-3 py-1 rounded-full border border-sky-400 text-sky-600 dark:text-sky-400 text-xs font-medium uppercase font-semibold">
@@ -1002,6 +1177,58 @@ export function LeadEditTimeline({
       <footer className="text-center py-4 text-xs text-slate-400 dark:text-slate-500">
         © Stock Emphasis v1.2.0. All rights reserved.
       </footer>
+
+      {/* Mounted Lead Workspace Modals */}
+      <AddFreeTrialModal
+        isOpen={isAddTrialOpen}
+        onClose={() => setIsAddTrialOpen(false)}
+        lead={lead}
+      />
+      <ViewTrialModal
+        isOpen={isViewTrialOpen}
+        onClose={() => setIsViewTrialOpen(false)}
+        lead={lead}
+      />
+      <AddPaymentModal
+        isOpen={isAddPaymentOpen}
+        onClose={() => setIsAddPaymentOpen(false)}
+        lead={lead}
+      />
+      <ViewPaymentModal
+        isOpen={isViewPaymentOpen}
+        onClose={() => setIsViewPaymentOpen(false)}
+        lead={lead}
+      />
+      <AddInvoiceModal
+        isOpen={isAddInvoiceOpen}
+        onClose={() => setIsAddInvoiceOpen(false)}
+        lead={lead}
+      />
+      <ViewLeadInvoicesModal
+        isOpen={isViewInvoiceOpen}
+        onClose={() => setIsViewInvoiceOpen(false)}
+        lead={lead}
+      />
+      <AdminLeadTimelineModal
+        isOpen={isTimelineOpen}
+        onClose={() => setIsTimelineOpen(false)}
+        lead={lead}
+      />
+      <LeadCallUpdateModal
+        isOpen={isCallUpdateOpen}
+        onClose={() => setIsCallUpdateOpen(false)}
+        lead={lead}
+        onSuccess={(updated) => {
+          if (updated) {
+            setFormData((p) => ({ ...p, leadResponse: updated.leadResponse || "" }));
+            onLeadUpdated?.({
+              ...lead,
+              leadResponse: updated.leadResponse,
+              updatedAt: new Date().toISOString(),
+            });
+          }
+        }}
+      />
     </div>
   );
 }

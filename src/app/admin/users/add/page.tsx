@@ -20,6 +20,7 @@ export default async function AdminAddEmployeePage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <EmployeeForm
+        key="create"
         mode="create"
         departments={formData.departments}
         profiles={formData.profiles}

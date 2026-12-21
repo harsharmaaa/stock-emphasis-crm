@@ -9,6 +9,11 @@ import { EmailQuickMenu } from "./email-quick-menu";
 import { WelcomeToast } from "@/src/components/shared/welcome-toast";
 import { usePermission } from "@/src/features/permissions/permission-context";
 import {
+  listViewAsUsersAction,
+  startViewAsAction,
+  type ViewAsUserOption,
+} from "@/src/features/auth/view-as-actions";
+import {
   Menu,
   ShieldCheck,
   Search,
@@ -37,6 +42,7 @@ import {
   Network,
   MessageSquare,
   Lightbulb,
+  ArrowLeftRight,
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
 import { EmptyState } from "@/src/components/ui/EmptyState";
@@ -258,6 +264,67 @@ export function AdminShell({
 
   // Sign out loading state
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  // View As (Switch User) modal state
+  const [isViewAsModalOpen, setIsViewAsModalOpen] = useState(false);
+  const [viewAsUsers, setViewAsUsers] = useState<ViewAsUserOption[]>([]);
+  const [isLoadingViewAsUsers, setIsLoadingViewAsUsers] = useState(false);
+  const [viewAsError, setViewAsError] = useState<string | null>(null);
+  const [viewAsSearch, setViewAsSearch] = useState("");
+  const [viewAsRoleFilter, setViewAsRoleFilter] = useState<"ALL" | "MANAGER" | "EMPLOYEE">("ALL");
+  const [switchingUserId, setSwitchingUserId] = useState<string | null>(null);
+
+  const handleOpenViewAsModal = async () => {
+    setIsProfileOpen(false);
+    setIsViewAsModalOpen(true);
+    setViewAsError(null);
+    setViewAsSearch("");
+    setViewAsRoleFilter("ALL");
+    setIsLoadingViewAsUsers(true);
+    try {
+      const res = await listViewAsUsersAction();
+      if (!res.success || !res.users) {
+        setViewAsError(res.error || "Failed to load users.");
+        setViewAsUsers([]);
+      } else {
+        setViewAsUsers(res.users);
+      }
+    } catch {
+      setViewAsError("Unable to load users right now.");
+      setViewAsUsers([]);
+    } finally {
+      setIsLoadingViewAsUsers(false);
+    }
+  };
+
+  const handleSelectViewAsUser = async (userId: string) => {
+    if (switchingUserId) return;
+    setSwitchingUserId(userId);
+    setViewAsError(null);
+    try {
+      const res = await startViewAsAction(userId);
+      if (!res.success || !res.route) {
+        setViewAsError(res.error || "Failed to switch user.");
+        setSwitchingUserId(null);
+        return;
+      }
+      window.location.assign(res.route);
+    } catch {
+      setViewAsError("Failed to switch user.");
+      setSwitchingUserId(null);
+    }
+  };
+
+  const filteredViewAsUsers = viewAsUsers.filter((u) => {
+    if (viewAsRoleFilter !== "ALL" && u.role !== viewAsRoleFilter) return false;
+    const q = viewAsSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      u.name.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      (u.teamLabel?.toLowerCase().includes(q) ?? false)
+    );
+  });
 
   // Safe external theme store
   const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
@@ -930,6 +997,14 @@ export function AdminShell({
 
                   {/* Navigation Links */}
                   <div className="py-2 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={handleOpenViewAsModal}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer text-left"
+                    >
+                      <ArrowLeftRight className="size-4 text-primary" />
+                      <span>Switch User / View As</span>
+                    </button>
                     <Link
                       href="/admin/settings"
                       onClick={() => setIsProfileOpen(false)}
@@ -980,6 +1055,130 @@ export function AdminShell({
           {children}
         </main>
       </div>
+
+      {/* View As / Switch User Modal */}
+      {isViewAsModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          onClick={() => {
+            if (!switchingUserId) setIsViewAsModalOpen(false);
+          }}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <ArrowLeftRight className="size-4 text-primary" />
+                  <span>Switch User / View As (Read-Only)</span>
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Preview a Manager or Employee workspace without modifying data.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsViewAsModalOpen(false)}
+                disabled={Boolean(switchingUserId)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
+                aria-label="Close modal"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3 border-b border-slate-150 dark:border-slate-800">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
+                <Search className="size-4 text-slate-400 shrink-0" />
+                <input
+                  type="text"
+                  value={viewAsSearch}
+                  onChange={(e) => setViewAsSearch(e.target.value)}
+                  placeholder="Search by name, email, or team..."
+                  autoFocus
+                  className="w-full bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {(["ALL", "MANAGER", "EMPLOYEE"] as const).map((role) => (
+                  <button
+                    key={role}
+                    type="button"
+                    onClick={() => setViewAsRoleFilter(role)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      viewAsRoleFilter === role
+                        ? "bg-primary text-white"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                    }`}
+                  >
+                    {role === "ALL" ? "All" : role === "MANAGER" ? "Managers" : "Employees"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="max-h-80 overflow-y-auto p-3 space-y-1.5">
+              {viewAsError && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-xs text-rose-700 dark:text-rose-300">
+                  {viewAsError}
+                </div>
+              )}
+
+              {isLoadingViewAsUsers ? (
+                <div className="py-10 flex flex-col items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <Loader2 className="size-5 animate-spin text-primary" />
+                  <span>Loading active users...</span>
+                </div>
+              ) : filteredViewAsUsers.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                  No matching Manager or Employee accounts found.
+                </div>
+              ) : (
+                filteredViewAsUsers.map((user) => {
+                  const isSwitching = switchingUserId === user.id;
+                  return (
+                    <button
+                      key={user.id}
+                      type="button"
+                      disabled={Boolean(switchingUserId)}
+                      onClick={() => handleSelectViewAsUser(user.id)}
+                      className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 hover:border-primary/40 hover:bg-primary/5 dark:hover:bg-primary/10 transition-colors text-left cursor-pointer disabled:opacity-60"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                            {user.name}
+                          </span>
+                          <Badge
+                            tone={user.role === "MANAGER" ? "warn" : "info"}
+                            className="text-[10px] px-1.5 py-0"
+                          >
+                            {user.role}
+                          </Badge>
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                          {user.email}
+                          {user.teamLabel ? ` · ${user.teamLabel}` : ""}
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-[11px] font-medium text-primary flex items-center gap-1">
+                        {isSwitching ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <span>View As</span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

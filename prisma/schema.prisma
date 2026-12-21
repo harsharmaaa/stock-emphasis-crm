@@ -244,6 +244,10 @@ model Lead {
   @@index([createdById])
   @@index([leadResponse])
   @@index([updatedAt])
+  @@index([allotToId, updatedAt(sort: Desc)])
+  @@index([allotToId, status, updatedAt(sort: Desc)])
+  @@index([teamId, updatedAt(sort: Desc)])
+  @@index([updatedAt(sort: Desc), createdAt(sort: Desc)])
   @@index([leadSource])
 }
 

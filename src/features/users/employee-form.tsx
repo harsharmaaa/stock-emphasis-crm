@@ -138,6 +138,32 @@ export function EmployeeForm({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const resetFormToDefaults = () => {
+    setName("");
+    setMobile("");
+    setFatherName("");
+    setEmail("");
+    setState("");
+    setCity("");
+    setDob("");
+    setAddress("");
+    setIsActive(true);
+    setUsername("");
+    setPassword("");
+    setShowPassword(false);
+    setRole("EMPLOYEE");
+    setDepartmentId("");
+    setEmployeeProfileId("");
+    setJoiningDate("");
+    setPastExperience("Not Started");
+    setCallingExtension("");
+    setDescription("");
+    setManagerId("");
+    setEmployeeTarget("0");
+    setSelectedLeadSources([]);
+    setErrorMsg(null);
+  };
+
   // Filter profiles dynamically based on selected Department
   const filteredProfiles = useMemo(() => {
     if (!departmentId) return [];
@@ -207,6 +233,7 @@ export function EmployeeForm({
     }
 
     setIsSubmitting(true);
+    let keepSubmittingForRedirect = false;
 
     try {
       if (mode === "create") {
@@ -246,9 +273,11 @@ export function EmployeeForm({
           "Employee Created",
           `Employee "${res.user?.name}" was created successfully!`
         );
+        resetFormToDefaults();
         if (onSuccess) {
           onSuccess();
         } else {
+          keepSubmittingForRedirect = true;
           setTimeout(() => router.push("/admin/users"), 700);
         }
       } else {
@@ -301,12 +330,14 @@ export function EmployeeForm({
       setErrorMsg("An unexpected network or server error occurred.");
       toast.error("Error", "An unexpected network or server error occurred.");
     } finally {
-      setIsSubmitting(false);
+      if (!keepSubmittingForRedirect) {
+        setIsSubmitting(false);
+      }
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 max-w-5xl mx-auto pb-16">
+    <form onSubmit={handleSubmit} autoComplete="off" className="space-y-6 max-w-5xl mx-auto pb-16">
       {/* Top Header */}
       <PageHeader
         title={mode === "create" ? "Add Employee" : "Edit Employee"}
@@ -357,6 +388,7 @@ export function EmployeeForm({
               placeholder="e.g. Rahul Sharma"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              autoComplete="off"
               required
             />
           </Field>
@@ -388,6 +420,7 @@ export function EmployeeForm({
               placeholder="employee@stockemphasis.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              autoComplete="off"
               required
             />
           </Field>
@@ -484,6 +517,7 @@ export function EmployeeForm({
               placeholder="e.g. rahul.sharma"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
+              autoComplete="off"
               required
             />
           </Field>
@@ -500,6 +534,7 @@ export function EmployeeForm({
                 placeholder={mode === "create" ? "At least 6 characters" : "Enter new password if resetting"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
                 required={mode === "create"}
                 className="pr-10"
               />

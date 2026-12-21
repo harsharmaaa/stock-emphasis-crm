@@ -7,6 +7,7 @@ import { signOut } from "next-auth/react";
 import { ManagerNav } from "./manager-nav";
 import { EmailQuickMenu } from "./email-quick-menu";
 import { WelcomeToast } from "@/src/components/shared/welcome-toast";
+import { stopViewAsAction } from "@/src/features/auth/view-as-actions";
 import type { PermissionMatrix } from "@/src/features/permissions/types";
 import { usePermission } from "@/src/features/permissions/permission-context";
 import { isLeadStatusTabAllowed } from "@/src/features/permissions/utils";
@@ -31,6 +32,7 @@ import {
   Lightbulb,
   X,
   History,
+  ArrowLeft,
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
 import { EmptyState } from "@/src/components/ui/EmptyState";
@@ -44,6 +46,8 @@ interface ManagerShellProps {
     useRoleFallback: boolean;
     effective: PermissionMatrix;
   } | null;
+  impersonatedByAdminId?: string;
+  impersonatorName?: string;
   children: React.ReactNode;
 }
 
@@ -79,8 +83,22 @@ export function ManagerShell({
   managerEmail,
   managerRole = "MANAGER",
   permissionContext = null,
+  impersonatedByAdminId,
+  impersonatorName,
   children,
 }: ManagerShellProps) {
+  const [isExitingViewAs, setIsExitingViewAs] = useState(false);
+
+  const handleExitViewAs = async () => {
+    if (isExitingViewAs) return;
+    setIsExitingViewAs(true);
+    try {
+      await stopViewAsAction();
+      window.location.assign("/admin");
+    } catch {
+      setIsExitingViewAs(false);
+    }
+  };
   const router = useRouter();
   const pathname = usePathname();
   const { can } = usePermission();
@@ -239,7 +257,7 @@ export function ManagerShell({
   const [headerSearch, setHeaderSearch] = useState("");
   const headerSearchInputRef = useRef<HTMLInputElement>(null);
 
-  const urlQuery = searchParams?.get("q") ?? "";
+  const urlQuery = searchParams?.get("q") ?? searchParams?.get("search") ?? "";
   const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
   if (urlQuery !== prevUrlQuery) {
     setPrevUrlQuery(urlQuery);
@@ -835,6 +853,31 @@ export function ManagerShell({
             </div>
           </div>
         </header>
+
+        {impersonatedByAdminId && (
+          <div className="bg-amber-500/15 dark:bg-amber-500/15 border-b border-amber-500/35 px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-amber-950 dark:text-amber-200 font-medium">
+              <Eye className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>
+                Viewing as <strong className="font-semibold">{managerName}</strong> ({managerRole})
+                {impersonatorName ? ` · Signed in as ${impersonatorName}` : ""} · Read-only mode
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleExitViewAs}
+              disabled={isExitingViewAs}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+            >
+              {isExitingViewAs ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <ArrowLeft className="size-3.5" />
+              )}
+              <span>Return to Admin</span>
+            </button>
+          </div>
+        )}
 
         {/* Page Content Body */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto min-w-0">

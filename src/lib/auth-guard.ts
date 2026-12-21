@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { prisma } from "@/src/lib/prisma";
 import { getUserPermissionContext } from "@/src/features/permissions/server";
+import { readVerifiedViewAsCookie } from "@/src/lib/view-as";
 import type { Role } from "@prisma/client";
 
 export interface AuthenticatedAdminUser {
@@ -11,6 +12,8 @@ export interface AuthenticatedAdminUser {
   name: string;
   email: string;
   role: Role;
+  impersonatedByAdminId?: string;
+  impersonatorName?: string;
 }
 
 type AuthGuardResult<T> =
@@ -96,6 +99,8 @@ export interface AuthenticatedManagerUser {
   name: string;
   email: string;
   role: Role;
+  impersonatedByAdminId?: string;
+  impersonatorName?: string;
 }
 
 /**
@@ -146,6 +151,30 @@ const getCachedManagerSession = cache(async (): Promise<AuthGuardResult<Authenti
     };
   }
 
+  // Only a real verified ADMIN may resolve the signed se_view_as cookie (zero overhead for non-admins)
+  if (dbUser.role === "ADMIN") {
+    const viewAs = await readVerifiedViewAsCookie();
+    if (viewAs) {
+      const targetUser = await prisma.user.findUnique({
+        where: { id: viewAs.targetUserId },
+        select: { id: true, name: true, email: true, role: true, isActive: true, deletedAt: true },
+      });
+      if (targetUser && targetUser.isActive && !targetUser.deletedAt && targetUser.role === "MANAGER") {
+        return {
+          success: true,
+          user: {
+            id: targetUser.id,
+            name: targetUser.name,
+            email: targetUser.email,
+            role: targetUser.role,
+            impersonatedByAdminId: dbUser.id,
+            impersonatorName: name ?? "Administrator",
+          },
+        };
+      }
+    }
+  }
+
   return {
     success: true,
     user: {
@@ -187,6 +216,8 @@ export interface AuthenticatedEmployeeUser {
   role: Role;
   teamId: string | null;
   managerId: string | null;
+  impersonatedByAdminId?: string;
+  impersonatorName?: string;
 }
 
 /**
@@ -227,6 +258,46 @@ const getCachedEmployeeSession = cache(async (): Promise<AuthGuardResult<Authent
       redirectUrl: "/login",
       errorMessage: "Forbidden: Employee workspace access required.",
     };
+  }
+
+  // Only a real verified ADMIN may resolve the signed se_view_as cookie (zero overhead for non-admins)
+  if (dbUser.role === "ADMIN") {
+    const viewAs = await readVerifiedViewAsCookie();
+    if (viewAs) {
+      const targetUser = await prisma.user.findUnique({
+        where: { id: viewAs.targetUserId },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          isActive: true,
+          deletedAt: true,
+          teamId: true,
+          managerId: true,
+        },
+      });
+      if (
+        targetUser &&
+        targetUser.isActive &&
+        !targetUser.deletedAt &&
+        (targetUser.role === "EMPLOYEE" || targetUser.role === "MANAGER")
+      ) {
+        return {
+          success: true,
+          user: {
+            id: targetUser.id,
+            name: targetUser.name,
+            email: targetUser.email,
+            role: targetUser.role,
+            teamId: targetUser.teamId,
+            managerId: targetUser.managerId,
+            impersonatedByAdminId: dbUser.id,
+            impersonatorName: name ?? "Administrator",
+          },
+        };
+      }
+    }
   }
 
   return {
@@ -346,6 +417,8 @@ export interface AuthenticatedEmailUser {
   name: string;
   email: string;
   role: Role;
+  impersonatedByAdminId?: string;
+  impersonatorName?: string;
 }
 
 export type ActiveEmailUserResult =
@@ -531,6 +604,15 @@ export const requireComplianceOrAdminSession = cache(
     return result.user;
   }
 );
+
+export function assertNotImpersonating(sessionUser: {
+  impersonatedByAdminId?: string;
+}): string | null {
+  if (sessionUser.impersonatedByAdminId) {
+    return "Read-only View As mode: changes are disabled.";
+  }
+  return null;
+}
 
 /**
  * Validates safety rules for modifying user status or role:

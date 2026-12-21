@@ -114,16 +114,8 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
       lastApprovedPaymentBeforeToday,
       todayApprovedPaymentFallback,
       totalApprovedPaymentsCount,
-      clientCount,
-      newClientsThisMonth,
+      leadCountStatsRows,
       expiredInvoicesCount,
-      totalCallbacksCount,
-      todayCallbacksCount,
-      pendingCallbacksCount,
-      upcomingCallbacksCount,
-      totalFollowupsCount,
-      newFollowupsCount,
-      updatedFollowupsCount,
       allotedActivityCount,
       transferredActivityCount,
       fetchedLogsAggregate,
@@ -133,14 +125,15 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
       upcomingCallbackLeads,
       latestApprovedPayments,
       latestActivities,
-      // Step 2: 4 Analytical Charts Queries
-      followupLeadsRaw,
+      // Step 2: 4 Analytical Charts Queries (DB-aggregated)
+      followupBucketsRaw,
       fetchLimitRulesRaw,
-      leadFetchLogsRaw,
+      fetchLogBucketsRaw,
       approvedPaymentsMonthlyRaw,
-      callLogsRaw,
-      // Step 3: Tabbed Reports Queries (All Scoped Leads & Approved Sales)
+      callingBucketsRaw,
+      // Step 3: Tabbed Reports Queries (Bounded + Distinct Sources)
       allScopedLeadsRaw,
+      distinctOwnSourcesRaw,
       allApprovedSalesRaw,
     ] = await Promise.all([
       // 1. Approved Payments this month (Achieved)
@@ -202,87 +195,39 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
         },
       }),
 
-      // 6. Total Clients (Status CLIENT)
-      prisma.lead.count({
-        where: {
-          status: "CLIENT",
-          allotToId: employeeId,
-        },
-      }),
-
-      // 7. New Clients This Month
-      prisma.lead.count({
-        where: {
-          status: "CLIENT",
-          allotToId: employeeId,
-          createdAt: { gte: startOfMonth },
-        },
-      }),
+      // 6-15. Consolidated Lead Counts (Clients, Callbacks, Follow-ups) in 1 round-trip
+      prisma.$queryRaw<
+        Array<{
+          clientCount: number;
+          newClientsThisMonth: number;
+          totalCallbacksCount: number;
+          todayCallbacksCount: number;
+          pendingCallbacksCount: number;
+          upcomingCallbacksCount: number;
+          totalFollowupsCount: number;
+          newFollowupsCount: number;
+          updatedFollowupsCount: number;
+        }>
+      >`
+        SELECT
+          COUNT(*) FILTER (WHERE "status" = 'CLIENT')::int AS "clientCount",
+          COUNT(*) FILTER (WHERE "status" = 'CLIENT' AND "createdAt" >= ${startOfMonth})::int AS "newClientsThisMonth",
+          COUNT(*) FILTER (WHERE "callbackDate" IS NOT NULL)::int AS "totalCallbacksCount",
+          COUNT(*) FILTER (WHERE "callbackDate" >= ${startOfDay} AND "callbackDate" <= ${endOfDay})::int AS "todayCallbacksCount",
+          COUNT(*) FILTER (WHERE "callbackDate" < ${startOfDay})::int AS "pendingCallbacksCount",
+          COUNT(*) FILTER (WHERE "callbackDate" > ${endOfDay})::int AS "upcomingCallbacksCount",
+          COUNT(*) FILTER (WHERE "status" IN ('FOLLOW_UP', 'FOLLOWUPS'))::int AS "totalFollowupsCount",
+          COUNT(*) FILTER (WHERE "status" IN ('FOLLOW_UP', 'FOLLOWUPS') AND "createdAt" >= ${startOfDay})::int AS "newFollowupsCount",
+          COUNT(*) FILTER (WHERE "status" IN ('FOLLOW_UP', 'FOLLOWUPS') AND "updatedAt" >= ${startOfDay} AND "createdAt" < ${startOfDay})::int AS "updatedFollowupsCount"
+        FROM "Lead"
+        WHERE "allotToId" = ${employeeId}
+      `,
 
       // 8. Expired Invoices Count (indicative of expired client cohort)
       prisma.invoice.count({
         where: {
           status: { in: ["CANCELLED", "EXPIRED"] },
           lead: { allotToId: employeeId },
-        },
-      }),
-
-      // 9. Total Callbacks
-      prisma.lead.count({
-        where: {
-          callbackDate: { not: null },
-          allotToId: employeeId,
-        },
-      }),
-
-      // 10. Today Callbacks
-      prisma.lead.count({
-        where: {
-          callbackDate: { gte: startOfDay, lte: endOfDay },
-          allotToId: employeeId,
-        },
-      }),
-
-      // 11. Pending / Overdue Callbacks
-      prisma.lead.count({
-        where: {
-          callbackDate: { lt: startOfDay },
-          allotToId: employeeId,
-        },
-      }),
-
-      // 12. Upcoming Callbacks
-      prisma.lead.count({
-        where: {
-          callbackDate: { gt: endOfDay },
-          allotToId: employeeId,
-        },
-      }),
-
-      // 13. Total Follow-ups
-      prisma.lead.count({
-        where: {
-          status: { in: ["FOLLOW_UP", "FOLLOWUPS"] },
-          allotToId: employeeId,
-        },
-      }),
-
-      // 14. New Follow-ups Today
-      prisma.lead.count({
-        where: {
-          status: { in: ["FOLLOW_UP", "FOLLOWUPS"] },
-          allotToId: employeeId,
-          createdAt: { gte: startOfDay },
-        },
-      }),
-
-      // 15. Updated Follow-ups Today
-      prisma.lead.count({
-        where: {
-          status: { in: ["FOLLOW_UP", "FOLLOWUPS"] },
-          allotToId: employeeId,
-          updatedAt: { gte: startOfDay },
-          createdAt: { lt: startOfDay },
         },
       }),
 
@@ -397,24 +342,21 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
         },
       }),
 
-      // 25. Step 2: Followup Leads Raw Data (Strictly own leads)
-      prisma.lead.findMany({
-        where: {
-          allotToId: employeeId,
-          OR: [
-            { status: { in: ["FOLLOW_UP", "FOLLOWUPS"] } },
-            { callbackDate: { not: null } },
-            { leadResponse: { in: ["callback", "Follow Up", "Interested", "Call Back"] } },
-          ],
-        },
-        select: {
-          id: true,
-          callbackDate: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-        orderBy: { updatedAt: "asc" },
-      }),
+      // 25. Step 2: Followup Leads Bucketed by Day (Strictly own leads)
+      prisma.$queryRaw<Array<{ bucket: Date; count: number }>>`
+        SELECT
+          DATE_TRUNC('day', COALESCE("callbackDate", "updatedAt", "createdAt")) AS "bucket",
+          COUNT(*)::int AS "count"
+        FROM "Lead"
+        WHERE "allotToId" = ${employeeId}
+          AND (
+            "status" IN ('FOLLOW_UP', 'FOLLOWUPS')
+            OR "callbackDate" IS NOT NULL
+            OR "leadResponse" IN ('callback', 'Follow Up', 'Interested', 'Call Back')
+          )
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
 
       // 26. Step 2: Fetch Limit Rules (Applicable to employee's profile/assignment or global pool)
       prisma.fetchLimitRule.findMany({
@@ -427,19 +369,16 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
         },
       }),
 
-      // 27. Step 2: Lead Fetch Logs (Strictly own fetches)
-      prisma.leadFetchLog.findMany({
-        where: {
-          userId: employeeId,
-        },
-        select: {
-          id: true,
-          leadSource: true,
-          leadsCount: true,
-          createdAt: true,
-        },
-        orderBy: { createdAt: "desc" },
-      }),
+      // 27. Step 2: Lead Fetch Logs Aggregated by Source (Strictly own fetches)
+      prisma.$queryRaw<Array<{ leadSource: string; today: number; total: number }>>`
+        SELECT
+          "leadSource",
+          COALESCE(SUM("leadsCount") FILTER (WHERE "createdAt" >= ${startOfDay}), 0)::int AS "today",
+          COALESCE(SUM("leadsCount"), 0)::int AS "total"
+        FROM "LeadFetchLog"
+        WHERE "userId" = ${employeeId}
+        GROUP BY "leadSource"
+      `,
 
       // 28. Step 2: Approved Payments Daily across current month (Strictly own payments)
       prisma.payment.findMany({
@@ -456,22 +395,19 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
         orderBy: { paymentDate: "asc" },
       }),
 
-      // 29. Step 2: Call Logs (Strictly own outbound/inbound calls)
-      prisma.callLog.findMany({
-        where: {
-          callerId: employeeId,
-        },
-        select: {
-          id: true,
-          duration: true,
-          talkTime: true,
-          status: true,
-          callDate: true,
-        },
-        orderBy: { callDate: "asc" },
-      }),
+      // 29. Step 2: Call Logs Bucketed by Day (Strictly own outbound/inbound calls)
+      prisma.$queryRaw<Array<{ bucket: Date; hours: number; connectedCalls: number }>>`
+        SELECT
+          DATE_TRUNC('day', "callDate") AS "bucket",
+          (COALESCE(SUM("duration"), 0)::float / 3600.0) AS "hours",
+          COUNT(*) FILTER (WHERE "status" = 'ANSWERED' OR ("talkTime" IS NOT NULL AND "talkTime" > 0))::int AS "connectedCalls"
+        FROM "CallLog"
+        WHERE "callerId" = ${employeeId}
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
 
-      // 30. Step 3: All Scoped Leads for Lead Report & Records (Strictly own leads)
+      // 30. Step 3: Bounded Scoped Leads for Lead Report & Records (Latest 250)
       prisma.lead.findMany({
         where: {
           allotToId: employeeId,
@@ -487,6 +423,13 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
           updatedAt: true,
         },
         orderBy: { updatedAt: "desc" },
+        take: 250,
+      }),
+
+      // 30b. Distinct lead sources across all own leads
+      prisma.lead.groupBy({
+        by: ["leadSource"],
+        where: { allotToId: employeeId },
       }),
 
       // 31. Step 3: All Approved Sales for Monthly Sales Report (Strictly own collections)
@@ -513,6 +456,29 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
         },
       }),
     ]);
+
+    const leadCountsRow = leadCountStatsRows[0] ?? {
+      clientCount: 0,
+      newClientsThisMonth: 0,
+      totalCallbacksCount: 0,
+      todayCallbacksCount: 0,
+      pendingCallbacksCount: 0,
+      upcomingCallbacksCount: 0,
+      totalFollowupsCount: 0,
+      newFollowupsCount: 0,
+      updatedFollowupsCount: 0,
+    };
+    const {
+      clientCount,
+      newClientsThisMonth,
+      totalCallbacksCount,
+      todayCallbacksCount,
+      pendingCallbacksCount,
+      upcomingCallbacksCount,
+      totalFollowupsCount,
+      newFollowupsCount,
+      updatedFollowupsCount,
+    } = leadCountsRow;
 
     // Target Calculations
     const targetAmount = dbUser.employeeTarget || 0;
@@ -639,33 +605,18 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
     };
 
     // Step 2: Transform Data for the 4 Analytical Charts
-    const followupMap = new Map<string, { key: string; label: string; count: number }>();
-    for (const lead of followupLeadsRaw) {
-      const targetDate = lead.callbackDate || lead.updatedAt || lead.createdAt;
-      const { key, label } = formatChartDate(new Date(targetDate));
-      const existing = followupMap.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        followupMap.set(key, { key, label, count: 1 });
-      }
-    }
-    const followupPoints: EmployeeFollowupPoint[] = Array.from(followupMap.values()).sort((a, b) =>
-      a.key.localeCompare(b.key)
-    );
+    const followupPoints: EmployeeFollowupPoint[] = followupBucketsRaw.map((row) => {
+      const { key, label } = formatChartDate(new Date(row.bucket));
+      return { key, label, count: Number(row.count) };
+    });
 
-    const startOfTodayMs = startOfDay.getTime();
     const fetchedMap = new Map<string, { today: number; total: number }>();
     let totalFetchesAcrossTime = 0;
-    for (const log of leadFetchLogsRaw) {
-      const logTime = new Date(log.createdAt).getTime();
-      const existing = fetchedMap.get(log.leadSource) || { today: 0, total: 0 };
-      if (logTime >= startOfTodayMs) {
-        existing.today += log.leadsCount;
-      }
-      existing.total += log.leadsCount;
-      totalFetchesAcrossTime += log.leadsCount;
-      fetchedMap.set(log.leadSource, existing);
+    for (const row of fetchLogBucketsRaw) {
+      const todayVal = Number(row.today) || 0;
+      const totalVal = Number(row.total) || 0;
+      totalFetchesAcrossTime += totalVal;
+      fetchedMap.set(row.leadSource, { today: todayVal, total: totalVal });
     }
 
     const rulesMap = new Map<string, number>();
@@ -690,8 +641,8 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
     for (const r of fetchLimitRulesRaw) {
       if (r.leadSource?.trim()) sourcesSet.add(r.leadSource.trim());
     }
-    for (const l of leadFetchLogsRaw) {
-      if (l.leadSource?.trim()) sourcesSet.add(l.leadSource.trim());
+    for (const row of fetchLogBucketsRaw) {
+      if (row.leadSource?.trim()) sourcesSet.add(row.leadSource.trim());
     }
     const sourcesToShow = Array.from(sourcesSet).slice(0, 10);
 
@@ -720,28 +671,15 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
       (a, b) => a.key.localeCompare(b.key)
     );
 
-    const callingMap = new Map<
-      string,
-      { key: string; label: string; hours: number; connectedCalls: number }
-    >();
-    for (const c of callLogsRaw) {
-      const { key, label } = formatChartDate(new Date(c.callDate));
-      const isConnected = c.status === "ANSWERED" || (c.talkTime !== null && c.talkTime > 0);
-      const existing = callingMap.get(key) || {
+    const callingPoints: EmployeeCallingPoint[] = callingBucketsRaw.map((row) => {
+      const { key, label } = formatChartDate(new Date(row.bucket));
+      return {
         key,
         label,
-        hours: 0,
-        connectedCalls: 0,
+        hours: Number(row.hours) || 0,
+        connectedCalls: Number(row.connectedCalls) || 0,
       };
-      existing.hours += (c.duration || 0) / 3600;
-      if (isConnected) {
-        existing.connectedCalls += 1;
-      }
-      callingMap.set(key, existing);
-    }
-    const callingPoints: EmployeeCallingPoint[] = Array.from(callingMap.values()).sort((a, b) =>
-      a.key.localeCompare(b.key)
-    );
+    });
 
     const charts: EmployeeChartsData = {
       followupPoints,
@@ -755,6 +693,11 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
     // ========================================================
 
     const distinctOwnSourcesSet = new Set<string>();
+    for (const row of distinctOwnSourcesRaw) {
+      if (row.leadSource?.trim()) {
+        distinctOwnSourcesSet.add(row.leadSource.trim());
+      }
+    }
     const leads: EmployeeLeadReportItem[] = allScopedLeadsRaw.map((l) => {
       if (l.leadSource?.trim()) {
         distinctOwnSourcesSet.add(l.leadSource.trim());

@@ -561,12 +561,16 @@ export async function createUserAction(
       return newUser;
     });
 
-    await logActivity({
-      action: "EMPLOYEE_CREATED",
-      details: `Admin ${admin.name} created employee ${created.name} (@${created.username}) with ${selectedSources.length} lead source permission(s)`,
-      actorId: admin.id,
-      targetUserId: created.id,
-    });
+    try {
+      await logActivity({
+        action: "EMPLOYEE_CREATED",
+        details: `Admin ${admin.name} created employee ${created.name} (@${created.username}) with ${selectedSources.length} lead source permission(s)`,
+        actorId: admin.id,
+        targetUserId: created.id,
+      });
+    } catch (logErr) {
+      console.error("[CREATE_USER_LOG_ERROR]", logErr);
+    }
 
     revalidatePath("/admin/users");
     revalidatePath("/admin/leads/allot");

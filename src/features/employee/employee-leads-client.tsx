@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useTransition, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import type {
   EmployeeLeadItem,
   EmployeeStatusCounts,
@@ -209,7 +209,6 @@ export function EmployeeLeadsClient({
   const canClickToCall =
     !enforcePerm ||
     Boolean(effPerm?.leadUpdate.enabled && effPerm?.leadUpdate.clickToCall);
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { success: toastSuccess, error: toastError } = useToast();
 
@@ -227,6 +226,29 @@ export function EmployeeLeadsClient({
   // Pagination state
   const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
+
+  // Sync external navigation prop updates (e.g. navbar global search) without remounting
+  const [prevInitialSearch, setPrevInitialSearch] = useState(initialSearch);
+  const [prevInitialStatus, setPrevInitialStatus] = useState(initialStatus);
+  const [prevInitialLeads, setPrevInitialLeads] = useState(initialLeads);
+  if (
+    initialSearch !== prevInitialSearch ||
+    initialStatus !== prevInitialStatus ||
+    initialLeads !== prevInitialLeads
+  ) {
+    setPrevInitialSearch(initialSearch);
+    setPrevInitialStatus(initialStatus);
+    setPrevInitialLeads(initialLeads);
+    setLeads(initialLeads);
+    setActiveStatus(initialStatus || "ALL");
+    if (initialSearch !== prevInitialSearch) {
+      setSearchQuery(initialSearch);
+    }
+    if (initialStatusCounts) {
+      setStatusCountsState(initialStatusCounts);
+    }
+    setCurrentPage(1);
+  }
 
   // Collapsible Filters Panel State
   const [isFiltersOpen, setIsFiltersOpen] = useState<boolean>(false);
@@ -487,7 +509,8 @@ export function EmployeeLeadsClient({
     targetSearch: string = searchQuery,
     filters: EmployeeLeadFiltersState = appliedFilters,
     stagesOverride: string[] = modalSelectedStages,
-    responsesOverride: string[] = modalSelectedResponses
+    responsesOverride: string[] = modalSelectedResponses,
+    skipStatusCounts: boolean = false
   ) => {
     const requestId = ++latestRequestIdRef.current;
     startTransition(async () => {
@@ -497,6 +520,7 @@ export function EmployeeLeadsClient({
         leadResponseIn: responsesOverride.length > 0 ? responsesOverride : undefined,
         search: targetSearch.trim() || undefined,
         pageSize: 100,
+        skipStatusCounts,
         lastUpdateDateType: filters.lastUpdateDateType || undefined,
         lastUpdateDate: filters.lastUpdateDate || undefined,
         startDate: filters.startDate || undefined,
@@ -528,16 +552,24 @@ export function EmployeeLeadsClient({
       isFirstSearchRenderRef.current = false;
       return;
     }
+    if (searchQuery === initialSearch && leads === initialLeads) {
+      return;
+    }
     const timer = setTimeout(() => {
       const params = new URLSearchParams(searchParams.toString());
+      params.delete("q");
       if (searchQuery.trim()) {
         params.set("search", searchQuery.trim());
       } else {
         params.delete("search");
       }
       const qs = params.toString();
-      router.replace(qs ? `/employee/leads?${qs}` : "/employee/leads", { scroll: false });
-      fetchEmployeeLeads(activeStatus, searchQuery, appliedFilters);
+      window.history.replaceState(
+        null,
+        "",
+        qs ? `/employee/leads?${qs}` : "/employee/leads"
+      );
+      fetchEmployeeLeads(activeStatus, searchQuery, appliedFilters, modalSelectedStages, modalSelectedResponses, true);
     }, 250);
 
     return () => clearTimeout(timer);
@@ -607,10 +639,15 @@ export function EmployeeLeadsClient({
     setSearchQuery("");
     setCurrentPage(1);
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("q");
     params.delete("search");
     const qs = params.toString();
-    router.replace(qs ? `/employee/leads?${qs}` : "/employee/leads", { scroll: false });
-    fetchEmployeeLeads(activeStatus, "", appliedFilters);
+    window.history.replaceState(
+      null,
+      "",
+      qs ? `/employee/leads?${qs}` : "/employee/leads"
+    );
+    fetchEmployeeLeads(activeStatus, "", appliedFilters, modalSelectedStages, modalSelectedResponses, true);
   };
 
   const handleResetFilters = () => {
@@ -622,9 +659,14 @@ export function EmployeeLeadsClient({
     setCurrentPage(1);
 
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("q");
     params.delete("search");
     const qs = params.toString();
-    router.replace(qs ? `/employee/leads?${qs}` : "/employee/leads", { scroll: false });
+    window.history.replaceState(
+      null,
+      "",
+      qs ? `/employee/leads?${qs}` : "/employee/leads"
+    );
 
     fetchEmployeeLeads(activeStatus, "", DEFAULT_FILTERS, [], []);
   };
@@ -645,7 +687,11 @@ export function EmployeeLeadsClient({
     } else {
       params.set("status", newStatus);
     }
-    router.replace(`/employee/leads?${params.toString()}`, { scroll: false });
+    window.history.replaceState(
+      null,
+      "",
+      params.toString() ? `/employee/leads?${params.toString()}` : "/employee/leads"
+    );
 
     startTransition(async () => {
       const res = await getEmployeeLeadsAction({
@@ -696,7 +742,11 @@ export function EmployeeLeadsClient({
       params.set("status", newStatus);
     }
 
-    router.replace(`/employee/leads?${params.toString()}`, { scroll: false });
+    window.history.replaceState(
+      null,
+      "",
+      params.toString() ? `/employee/leads?${params.toString()}` : "/employee/leads"
+    );
 
     startTransition(async () => {
       const res = await getEmployeeLeadsAction({
@@ -1322,7 +1372,7 @@ export function EmployeeLeadsClient({
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 lg:gap-6 items-start min-w-0">
                   {/* COL 1: Metadata & Assignment */}
-                  <div className="lg:col-span-3 space-y-1.5 border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-white/[0.06] pb-3 lg:pb-0 lg:pr-4">
+                  <div className="lg:col-span-2 space-y-1.5 border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-white/[0.06] pb-3 lg:pb-0 lg:pr-4 min-w-0">
                     <div className="font-mono text-xs font-bold text-slate-800 dark:text-slate-200 tracking-wide">
                       #{lead.id.length > 8 ? lead.id.slice(-6).toUpperCase() : lead.id}
                     </div>
@@ -1454,7 +1504,7 @@ export function EmployeeLeadsClient({
                   </div>
 
                   {/* COL 4: Quick Actions & Timestamps */}
-                  <div className="lg:col-span-3 space-y-2.5 flex flex-col justify-between h-full min-w-0">
+                  <div className="lg:col-span-4 space-y-2.5 flex flex-col justify-between h-full min-w-0">
                     {/* Action buttons container (Left to Right: Quick Response, Add Update, Calling, Add Action, Edit, View, Others) */}
                     <div
                       className="flex items-center gap-0.5 sm:gap-1 flex-wrap xl:flex-nowrap max-w-full min-w-0 p-1 rounded-xl bg-slate-100/95 dark:bg-slate-900/75 border border-slate-200/90 dark:border-white/[0.12] shadow-xs"
@@ -1471,7 +1521,7 @@ export function EmployeeLeadsClient({
                           e.stopPropagation();
                           void handleQuickResponseChange(lead, e.target.value);
                         }}
-                        className="h-6 sm:h-7 w-[84px] sm:w-[96px] xl:w-[104px] min-w-0 shrink rounded-lg px-1.5 text-[11px] sm:text-xs font-semibold truncate bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[#3B5BDB] dark:text-[#93C5FD] border border-[#4F6DF5]/35 dark:border-[#60A5FA]/35 hover:border-[#4F6DF5] focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/50 cursor-pointer disabled:opacity-50"
+                        className="h-6 sm:h-7 w-[96px] sm:w-[108px] xl:w-[116px] min-w-0 shrink rounded-lg px-2 text-[11px] sm:text-xs font-semibold truncate bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[#3B5BDB] dark:text-[#93C5FD] border border-[#4F6DF5]/35 dark:border-[#60A5FA]/35 hover:border-[#4F6DF5] focus:outline-none focus:ring-2 focus:ring-[#4F6DF5]/50 cursor-pointer disabled:opacity-50"
                       >
                         <option value="">Response...</option>
                         {lead.leadResponse &&
@@ -1496,15 +1546,33 @@ export function EmployeeLeadsClient({
                         <CheckCircle2 className="size-3.5" />
                       </button>
 
-                      {/* 2. Direct Call Link */}
-                      {!hideMobile && canClickToCall && (
+                      {/* 2. Direct Call Link (always visible in strip; disabled if masked or permission-gated) */}
+                      {!hideMobile && canClickToCall && lead.mobile ? (
                         <a
-                          href={lead.mobile ? `tel:${lead.mobile}` : undefined}
+                          href={`tel:${lead.mobile}`}
                           title={`Call ${lead.name} (${lead.mobile})`}
+                          aria-label={`Call ${lead.name}`}
                           className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-emerald-500/12 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 dark:border-emerald-400/30 hover:text-white hover:bg-emerald-700 hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
                         >
                           <Phone className="size-3.5" />
                         </a>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          aria-disabled="true"
+                          aria-label="Calling disabled"
+                          title={
+                            hideMobile
+                              ? "Calling unavailable (mobile hidden)"
+                              : !canClickToCall
+                                ? "Click-to-call disabled by permission"
+                                : "No mobile number"
+                          }
+                          className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-slate-100/80 dark:bg-white/[0.06] text-slate-400 dark:text-slate-500 border border-slate-200/80 dark:border-white/[0.08] opacity-50 cursor-not-allowed"
+                        >
+                          <Phone className="size-3.5" />
+                        </button>
                       )}
 
                       {/* 3. Add Action Menu Popup (SlidersHorizontal) */}
@@ -1538,7 +1606,7 @@ export function EmployeeLeadsClient({
 
                         {/* Controlled Popup Menu */}
                         {isActionsOpen && (
-                          <div className="absolute left-0 top-full pt-1.5 z-50" role="menu">
+                          <div className="absolute right-0 top-full pt-1.5 z-50" role="menu">
                             <div className="min-w-[170px] w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1">
                               {/* Trial Row */}
                               {canTrial && (
@@ -1708,8 +1776,8 @@ export function EmployeeLeadsClient({
                     </div>
 
                     {/* Last Updated Timestamp */}
-                    <div className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                      <Clock className="size-3 text-slate-400 shrink-0" />
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                      <Clock className="size-3 text-slate-500 dark:text-slate-400 shrink-0" />
                       <span>Last Update: {formatDate(lead.updatedAt)}</span>
                     </div>
 

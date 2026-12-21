@@ -57,6 +57,7 @@ export default async function AdminEditEmployeePage({ params }: EditEmployeePage
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <EmployeeForm
+        key={userRes.user.id}
         mode="edit"
         initialUser={userRes.user}
         departments={formData.departments}

@@ -1818,27 +1818,18 @@ export async function allotLeadsAction(
       };
     }
 
-    // Atomic transaction: Find oldest unassigned leads & allot them
+    // Atomic transaction: Find oldest unassigned leads (skipping locked rows) & allot them
     const result = await prisma.$transaction(async (tx) => {
-      // 1. Fetch oldest eligible leads matching source and optional profile with allotToId: null
-      const leadFilter: {
-        leadSource: string;
-        allotToId: null;
-      } = {
-        leadSource: rawSource,
-        allotToId: null,
-      };
-
-      const eligibleLeads = await tx.lead.findMany({
-        where: leadFilter,
-        orderBy: {
-          createdAt: "asc",
-        },
-        take: requestedCount,
-        select: {
-          id: true,
-        },
-      });
+      // 1. Fetch oldest eligible leads matching source with allotToId: null
+      const eligibleLeads = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id"
+        FROM "Lead"
+        WHERE "leadSource" = ${rawSource}
+          AND "allotToId" IS NULL
+        ORDER BY "createdAt" ASC
+        LIMIT ${requestedCount}
+        FOR UPDATE SKIP LOCKED
+      `;
 
       if (eligibleLeads.length === 0) {
         return { allottedCount: 0, shortageCount: requestedCount };
@@ -2028,24 +2019,8 @@ export async function getAdminLeadCountsSummaryAction(
     const disposedCount =
       (statusCountsMap["DISPOSED"] || 0) + (statusCountsMap["DISPOSE"] || 0);
 
-    const canonicalResponsesOrder = [
-      "Call Back",
-      "NPC",
-      "Do Not Trade",
-      "Not Reachable",
-      "Switch Off",
-      "Not Interested",
-      "Call Disconnected",
-      "Language Issue",
-      "Busy",
-      "FT",
-      "Interested",
-      "Paid",
-    ];
-
     const allKnownResponses = Array.from(
       new Set([
-        ...canonicalResponsesOrder,
         ...activeResponses.map(normalizeCanonicalResponse),
         ...Object.keys(canonicalResponseCounts),
       ])

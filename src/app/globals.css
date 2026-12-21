@@ -90,8 +90,8 @@
   --primary-foreground: #ffffff;
   --secondary: #dbeafe;
   --secondary-foreground: #1e40af;
-  --muted: #6b7a90;
-  --muted-foreground: #6b7a90;
+  --muted: #eef2ff;
+  --muted-foreground: #475569;
   --accent: #22d3ee;
   --accent-foreground: #0e7490;
   --destructive: #ef4444;
@@ -126,8 +126,8 @@
   --primary-foreground: #17213a;
   --secondary: rgba(55, 72, 99, 0.6);
   --secondary-foreground: #e8edf6;
-  --muted: #b1bed1;
-  --muted-foreground: #b1bed1;
+  --muted: rgba(55, 72, 99, 0.48);
+  --muted-foreground: #9fb0c8;
   --accent: rgba(96, 165, 250, 0.2);
   --accent-foreground: #7fd8ee;
   --destructive: #f08a8a;
@@ -162,12 +162,18 @@
   body {
     margin: 0;
     font-family: var(--font);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     background: var(--bg-grad);
     background-attachment: fixed;
     color: var(--text);
     transition: color 0.3s;
     -webkit-font-smoothing: antialiased;
     @apply selection:bg-blue-500/25 selection:text-blue-600 dark:selection:text-blue-300;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+    font-weight: 700;
   }
 
   html {

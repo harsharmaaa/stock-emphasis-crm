@@ -43,7 +43,7 @@ export function Field({
       </div>
 
       {description && (
-        <p id={descriptionId} className="text-xs text-[var(--muted)]">
+        <p id={descriptionId} className="text-xs text-[var(--muted-foreground)]">
           {description}
         </p>
       )}

@@ -639,7 +639,7 @@ export function LeadsListClient({
             <button
               type="button"
               onClick={() => setIsQuickFiltersOpen(false)}
-              className="p-1 text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+              className="p-1 text-[var(--muted-foreground)] hover:text-[var(--text)] transition-colors cursor-pointer"
             >
               <X className="size-3.5" />
             </button>
@@ -648,7 +648,7 @@ export function LeadsListClient({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
             {/* Source */}
             <div>
-              <label className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
+              <label className="block text-[11px] font-semibold text-[var(--muted-foreground)] mb-1">
                 Lead Source
               </label>
               <Select
@@ -667,7 +667,7 @@ export function LeadsListClient({
 
             {/* Call Response */}
             <div>
-              <label className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
+              <label className="block text-[11px] font-semibold text-[var(--muted-foreground)] mb-1">
                 Call Response
               </label>
               <Select
@@ -686,7 +686,7 @@ export function LeadsListClient({
 
             {/* Lead Owner */}
             <div>
-              <label className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
+              <label className="block text-[11px] font-semibold text-[var(--muted-foreground)] mb-1">
                 Lead Owner
               </label>
               <Select
@@ -705,7 +705,7 @@ export function LeadsListClient({
 
             {/* Team */}
             <div>
-              <label className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
+              <label className="block text-[11px] font-semibold text-[var(--muted-foreground)] mb-1">
                 Team
               </label>
               <Select
@@ -724,7 +724,7 @@ export function LeadsListClient({
 
             {/* Lead Assignment */}
             <div>
-              <label className="block text-[11px] font-semibold text-[var(--muted)] mb-1">
+              <label className="block text-[11px] font-semibold text-[var(--muted-foreground)] mb-1">
                 Assignment
               </label>
               <Select
@@ -776,7 +776,7 @@ export function LeadsListClient({
         {/* Search Bar */}
         <form onSubmit={handleSearchSubmit} className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="size-4 text-[var(--muted)] absolute left-3.5 top-2.5 pointer-events-none" />
+            <Search className="size-4 text-[var(--muted-foreground)] absolute left-3.5 top-2.5 pointer-events-none" />
             <Input
               type="text"
               value={searchQuery}
@@ -796,7 +796,7 @@ export function LeadsListClient({
                 onClick={handleClearSearch}
                 aria-label="Clear search"
                 title="Clear search"
-                className="absolute right-2.5 top-2.5 text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+                className="absolute right-2.5 top-2.5 text-[var(--muted-foreground)] hover:text-[var(--text)] cursor-pointer"
               >
                 <X className="size-4" />
               </button>
@@ -826,13 +826,13 @@ export function LeadsListClient({
               <button
                 type="button"
                 onClick={() => setSelectedLeadIds([])}
-                className="text-[11px] font-semibold text-[var(--muted)] hover:text-rose-500 cursor-pointer underline transition-colors"
+                className="text-[11px] font-semibold text-[var(--muted-foreground)] hover:text-rose-500 cursor-pointer underline transition-colors"
               >
                 Clear Selection
               </button>
             </div>
           ) : (
-            <span className="text-[11px] text-[var(--muted)] font-medium hidden sm:inline">
+            <span className="text-[11px] text-[var(--muted-foreground)] font-medium hidden sm:inline">
               Select leads to perform batch operations
             </span>
           )}
@@ -1005,13 +1005,13 @@ export function LeadsListClient({
                           className="size-4 rounded border-[var(--border)] text-[var(--brand)] focus:ring-[var(--brand)]/30 cursor-pointer"
                           aria-label={`Select lead ${lead.name}`}
                         />
-                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--muted)] bg-slate-100/80 dark:bg-white/[0.06] px-2 py-0.5 rounded-md border border-[var(--border)]">
-                          <Hash className="size-3 text-[var(--muted)]" />
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--muted-foreground)] bg-slate-100/80 dark:bg-white/[0.06] px-2 py-0.5 rounded-md border border-[var(--border)]">
+                          <Hash className="size-3 text-[var(--muted-foreground)]" />
                           ID: {lead.id.slice(-8)}
                         </span>
                       </div>
-                      <span className="flex items-center gap-1 text-[11px] text-[var(--muted)]">
-                        <Calendar className="size-3 text-[var(--muted)]" />
+                      <span className="flex items-center gap-1 text-[11px] text-[var(--muted-foreground)]">
+                        <Calendar className="size-3 text-[var(--muted-foreground)]" />
                         <span>
                           Created:{" "}
                           {new Date(lead.createdAt).toLocaleDateString('en-GB', {
@@ -1030,7 +1030,7 @@ export function LeadsListClient({
                     </div>
 
                     <div className="pt-0.5 flex items-center gap-2 text-xs">
-                      <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--muted)] shrink-0">
+                      <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--muted-foreground)] shrink-0">
                         Assigned:
                       </span>
                       {lead.allotTo ? (
@@ -1041,30 +1041,30 @@ export function LeadsListClient({
                           <span className="font-semibold text-[var(--text)] truncate">
                             {lead.allotTo.name}
                           </span>
-                          <span className="text-[10px] font-mono text-[var(--muted)] shrink-0">
+                          <span className="text-[10px] font-mono text-[var(--muted-foreground)] shrink-0">
                             ({lead.allotTo.role})
                           </span>
                         </div>
                       ) : (
-                        <span className="text-[var(--muted)] italic text-[11px]">Unassigned</span>
+                        <span className="text-[var(--muted-foreground)] italic text-[11px]">Unassigned</span>
                       )}
                     </div>
                   </div>
 
                   {/* MIDDLE SECTION (Contact & Location) */}
                   <div className="lg:col-span-4 space-y-2 lg:border-r border-[var(--border)] lg:pr-4">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] flex items-center gap-1">
-                      <User className="size-3 text-[var(--muted)]" /> Contact Details
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-foreground)] flex items-center gap-1">
+                      <User className="size-3 text-[var(--muted-foreground)]" /> Contact Details
                     </div>
 
                     <div className="space-y-1.5 text-xs">
                       <div className="flex items-center gap-2 text-[var(--text)]">
-                        <span className="text-[var(--muted)] text-[11px] w-14 shrink-0">Name:</span>
+                        <span className="text-[var(--muted-foreground)] text-[11px] w-14 shrink-0">Name:</span>
                         <span className="font-semibold">{lead.name}</span>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-[var(--muted)] text-[11px] w-14 shrink-0">Mobile:</span>
+                        <span className="text-[var(--muted-foreground)] text-[11px] w-14 shrink-0">Mobile:</span>
                         <div className="flex items-center gap-1 font-mono font-bold text-[var(--brand)]">
                           <Phone className="size-3 shrink-0" />
                           <span>{lead.mobile}</span>
@@ -1072,17 +1072,17 @@ export function LeadsListClient({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-[var(--muted)] text-[11px] w-14 shrink-0">Email:</span>
+                        <span className="text-[var(--muted-foreground)] text-[11px] w-14 shrink-0">Email:</span>
                         <div className="flex items-center gap-1 text-[var(--text)] truncate">
-                          <Mail className="size-3 text-[var(--muted)] shrink-0" />
+                          <Mail className="size-3 text-[var(--muted-foreground)] shrink-0" />
                           <span className="truncate">{lead.email || "—"}</span>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-[var(--muted)] text-[11px] w-14 shrink-0">State:</span>
+                        <span className="text-[var(--muted-foreground)] text-[11px] w-14 shrink-0">State:</span>
                         <div className="flex items-center gap-1 text-[var(--text)]">
-                          <MapPin className="size-3 text-[var(--muted)] shrink-0" />
+                          <MapPin className="size-3 text-[var(--muted-foreground)] shrink-0" />
                           <span>
                             {[lead.city, lead.state].filter(Boolean).join(", ") || lead.state || "—"}
                           </span>
@@ -1331,7 +1331,7 @@ export function LeadsListClient({
                             className={cn(
                               "size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center border transition-colors shadow-2xs",
                               lead.status === "DISPOSED"
-                                ? "bg-slate-100/80 dark:bg-white/[0.06] text-[var(--muted)] border-[var(--border)] opacity-50 cursor-not-allowed"
+                                ? "bg-slate-100/80 dark:bg-white/[0.06] text-[var(--muted-foreground)] border-[var(--border)] opacity-50 cursor-not-allowed"
                                 : "bg-rose-500/12 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/30 dark:border-rose-400/30 hover:bg-rose-700 hover:text-white hover:border-rose-700 dark:hover:bg-rose-600 dark:hover:text-white dark:hover:border-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:bg-rose-700 focus-visible:text-white cursor-pointer"
                             )}
                           >
@@ -1384,7 +1384,7 @@ export function LeadsListClient({
 
                     <div className="space-y-1.5 text-xs">
                       <div className="flex items-center gap-2">
-                        <span className="text-[var(--muted)] text-[11px] w-20 shrink-0">Response:</span>
+                        <span className="text-[var(--muted-foreground)] text-[11px] w-20 shrink-0">Response:</span>
                         {lead.leadResponse ? (
                           <span
                             className={cn(
@@ -1395,18 +1395,18 @@ export function LeadsListClient({
                             {lead.leadResponse}
                           </span>
                         ) : (
-                          <span className="font-semibold text-[var(--muted)]">—</span>
+                          <span className="font-semibold text-[var(--muted-foreground)]">—</span>
                         )}
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-[var(--muted)] text-[11px] w-20 shrink-0">Comment:</span>
+                        <span className="text-[var(--muted-foreground)] text-[11px] w-20 shrink-0">Comment:</span>
                         <span
                           className={cn(
                             "text-[11px] truncate max-w-[280px]",
                             lead.description
                               ? "text-[var(--text)] font-medium not-italic"
-                              : "text-[var(--muted)] italic"
+                              : "text-[var(--muted-foreground)] italic"
                           )}
                           title={lead.description || undefined}
                         >
@@ -1415,7 +1415,7 @@ export function LeadsListClient({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-[var(--muted)] text-[11px] w-20 shrink-0">Callback:</span>
+                        <span className="text-[var(--muted-foreground)] text-[11px] w-20 shrink-0">Callback:</span>
                         {lead.callbackDate ? (
                           <div className="flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400 font-medium">
                             <Clock className="size-3 shrink-0" />
@@ -1429,14 +1429,14 @@ export function LeadsListClient({
                             </span>
                           </div>
                         ) : (
-                          <span className="text-[var(--muted)] text-[11px]">—</span>
+                          <span className="text-[var(--muted-foreground)] text-[11px]">—</span>
                         )}
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-[var(--muted)] text-[11px] w-20 shrink-0">Source:</span>
+                        <span className="text-[var(--muted-foreground)] text-[11px] w-20 shrink-0">Source:</span>
                         <div className="flex items-center gap-1 text-[var(--text)]">
-                          <Tag className="size-3 text-[var(--muted)] shrink-0" />
+                          <Tag className="size-3 text-[var(--muted-foreground)] shrink-0" />
                           <span>{lead.leadSource || "—"}</span>
                         </div>
                       </div>
@@ -1479,7 +1479,7 @@ export function LeadsListClient({
 
         {/* Server Pagination Footer */}
         {totalPages > 1 && (
-          <Card className="p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted)]">
+          <Card className="p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted-foreground)]">
             <span>
               Page {currentPage} of {totalPages} ({totalCount} total)
             </span>
