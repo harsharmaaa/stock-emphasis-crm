@@ -870,7 +870,7 @@ export function EmployeeLeadsClient({
   };
 
   const formatDate = (dateStr: string | null | undefined) => {
-    if (!dateStr) return "—";
+    if (!dateStr) return "â€”";
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
@@ -1160,7 +1160,7 @@ export function EmployeeLeadsClient({
 
             {/* 5. Paid Range */}
             <div className="relative">
-              <span className="absolute left-3 top-2 text-xs font-semibold text-slate-400">₹</span>
+              <span className="absolute left-3 top-2 text-xs font-semibold text-slate-600 dark:text-slate-400">â‚¹</span>
               <Input
                 type="text"
                 value={filterState.paidRange}
@@ -1201,7 +1201,7 @@ export function EmployeeLeadsClient({
 
               {/* Mobile */}
               <div className="relative">
-                <Phone className="size-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                <Phone className="size-3.5 text-slate-600 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
                 <Input
                   type="text"
                   value={filterState.mobile}
@@ -1282,7 +1282,7 @@ export function EmployeeLeadsClient({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] text-slate-400 hidden sm:inline font-medium">Per page:</span>
+          <span className="text-[11px] text-slate-600 dark:text-slate-400 hidden sm:inline font-medium">Per page:</span>
           <Select
             value={pageSize}
             onChange={(e) => {
@@ -1382,7 +1382,7 @@ export function EmployeeLeadsClient({
                     </div>
 
                     <div className="text-xs flex items-center gap-1.5 text-slate-800 dark:text-slate-200 font-medium pt-0.5">
-                      <User className="size-3.5 text-slate-400 shrink-0" />
+                      <User className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="truncate">
                         {lead.assignedTo?.name || "Self"}
                       </span>
@@ -1396,7 +1396,7 @@ export function EmployeeLeadsClient({
                     </div>
 
                     <div className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1">
-                      <Clock className="size-3 text-slate-400 shrink-0" />
+                      <Clock className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span>Allotted: {formatDate(lead.updatedAt || lead.createdAt)}</span>
                     </div>
                   </div>
@@ -1426,21 +1426,21 @@ export function EmployeeLeadsClient({
                           className="inline-flex items-center gap-1.5 hover:text-slate-900 dark:hover:text-slate-200 truncate"
                           title={lead.email}
                         >
-                          <Mail className="size-3.5 text-slate-400 shrink-0" />
+                          <Mail className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                           <span className="truncate">{lead.email}</span>
                         </a>
                       ) : (
-                        <div className="inline-flex items-center gap-1.5 text-slate-400">
-                          <Mail className="size-3.5 text-slate-400 shrink-0" />
+                        <div className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+                          <Mail className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                           <span>No email provided</span>
                         </div>
                       )}
                     </div>
 
                     <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-                      <MapPin className="size-3.5 text-slate-400 shrink-0" />
+                      <MapPin className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="truncate">
-                        {[lead.city, lead.state].filter(Boolean).join(", ") || lead.state || lead.city || "—"}
+                        {[lead.city, lead.state].filter(Boolean).join(", ") || lead.state || lead.city || "â€”"}
                       </span>
                     </div>
                   </div>
@@ -1459,26 +1459,26 @@ export function EmployeeLeadsClient({
                           {lead.leadResponse}
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500">—</span>
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500">â€”</span>
                       )}
                     </div>
 
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
-                      <FileText className="size-3 text-slate-400 shrink-0" />
+                      <FileText className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="truncate" title={lead.description || "No comment"}>
                         {lead.description ? `Comment: ${lead.description}` : "No comment recorded"}
                       </span>
                     </div>
 
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                      <CalendarClock className="size-3 text-slate-400 shrink-0" />
+                      <CalendarClock className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span>
-                        Callback: {lead.callbackDate ? formatDate(lead.callbackDate) : "—"}
+                        Callback: {lead.callbackDate ? formatDate(lead.callbackDate) : "â€”"}
                       </span>
                     </div>
 
                     <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-                      <Tag className="size-3 text-slate-400 shrink-0" />
+                      <Tag className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium border border-slate-200 dark:border-slate-700">
                         {lead.leadSource || "DIRECT"}
                       </span>
@@ -1497,7 +1497,7 @@ export function EmployeeLeadsClient({
                       )}
                       {lead.investment && (
                         <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-                          Investment: ₹{lead.investment}
+                          Investment: â‚¹{lead.investment}
                         </span>
                       )}
                     </div>

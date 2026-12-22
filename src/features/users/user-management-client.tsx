@@ -363,7 +363,7 @@ export function UserManagementClient({
       <Card className="p-3.5">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[var(--muted)]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[var(--muted-foreground)]" />
             <Input
               type="text"
               placeholder="Search by name, username, email, extension, or mobile..."
@@ -469,7 +469,7 @@ export function UserManagementClient({
                               data-inline-popover-trigger="true"
                               disabled={isSavingProfile}
                               onClick={(e) => toggleInlinePopover(e.currentTarget, u.id, "profile")}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[var(--brand-soft)]/20 border border-[var(--brand)]/30 text-[var(--brand)] font-semibold text-[11px] hover:bg-[var(--brand)]/15 transition-colors cursor-pointer disabled:opacity-60"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 border border-[var(--brand)]/30 text-[var(--brand)] font-semibold text-[11px] hover:bg-[var(--brand)]/15 transition-colors cursor-pointer disabled:opacity-60"
                               title="Click to change profile"
                             >
                               {isSavingProfile ? (
@@ -606,7 +606,7 @@ export function UserManagementClient({
         {/* Pagination Bar */}
         {totalPages > 1 && (
           <div className="flex flex-col sm:flex-row items-center justify-between p-3.5 border-t border-slate-200/80 dark:border-white/[0.08] text-xs gap-3">
-            <span className="text-[var(--muted)]">
+            <span className="text-[var(--muted-foreground)]">
               Page {currentPage} of {totalPages} ({totalCount} total)
             </span>
             <Pagination
@@ -641,7 +641,7 @@ export function UserManagementClient({
           onClose={() => setViewingUser(null)}
           title={
             <div className="flex items-center gap-3">
-              <div className="size-10 rounded-xl bg-[var(--brand-soft)]/20 text-[var(--brand)] flex items-center justify-center font-bold text-sm">
+              <div className="size-10 rounded-xl bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[var(--brand)] flex items-center justify-center font-bold text-sm">
                 {viewingUser.name.slice(0, 2).toUpperCase()}
               </div>
               <div>
@@ -653,7 +653,7 @@ export function UserManagementClient({
                     {viewingUser.isActive ? "Active" : "Deactive"}
                   </Badge>
                 </div>
-                <p className="text-xs text-[var(--muted)]">
+                <p className="text-xs text-[var(--muted-foreground)]">
                   {viewingUser.username ? `@${viewingUser.username}` : viewingUser.email} • {viewingUser.role}
                 </p>
               </div>
@@ -662,7 +662,7 @@ export function UserManagementClient({
           size="lg"
           footer={
             <div className="flex items-center justify-between w-full">
-              <span className="text-[11px] text-[var(--muted)]">
+              <span className="text-[11px] text-[var(--muted-foreground)]">
                 Created on {new Date(viewingUser.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
               </span>
               <div className="flex items-center gap-2">
@@ -769,7 +769,7 @@ export function UserManagementClient({
                   {viewingUser.leadFetchSources.map((source) => (
                     <span
                       key={source}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--brand-soft)]/20 border border-[var(--brand)]/30 text-[var(--brand)] text-[11px] font-medium"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 border border-[var(--brand)]/30 text-[var(--brand)] text-[11px] font-medium"
                     >
                       <ShieldCheck className="size-3 text-[var(--brand)]" />
                       {source}
@@ -826,7 +826,7 @@ export function UserManagementClient({
                     onClick={() => handleSelectInlineProfile(targetUser, null)}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${targetUser.employeeProfileId === null
                       ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
-                      : "text-[var(--muted)] hover:bg-slate-900/5 dark:hover:bg-white/10"
+                      : "text-[var(--muted-foreground)] hover:bg-slate-900/5 dark:hover:bg-white/10"
                       }`}
                   >
                     <span className="italic truncate">Unassigned</span>
@@ -865,7 +865,7 @@ export function UserManagementClient({
                     onClick={() => handleSelectInlineManager(targetUser, null)}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${targetUser.managerId === null
                       ? "bg-[var(--brand)]/15 text-[var(--brand)] font-semibold"
-                      : "text-[var(--muted)] hover:bg-slate-900/5 dark:hover:bg-white/10"
+                      : "text-[var(--muted-foreground)] hover:bg-slate-900/5 dark:hover:bg-white/10"
                       }`}
                   >
                     <span className="italic truncate">Direct Report</span>

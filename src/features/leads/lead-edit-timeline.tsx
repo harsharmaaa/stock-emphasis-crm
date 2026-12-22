@@ -576,7 +576,7 @@ export function LeadEditTimeline({
               Lead Owner: <span className="text-blue-600 dark:text-blue-400">{lead.ownerName || "Admin"}</span>
             </div>
             <div className="text-[11px] text-slate-400 dark:text-slate-400 mt-0.5">
-              Lead Source: <span className="font-medium text-slate-600 dark:text-slate-300">{formData.leadSource || lead.leadSource || "—"}</span>
+              Lead Source: <span className="font-medium text-slate-600 dark:text-slate-300">{formData.leadSource || lead.leadSource || "â€”"}</span>
             </div>
           </div>
 
@@ -631,7 +631,7 @@ export function LeadEditTimeline({
           {/* Location */}
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300">
             <MapPin className="size-3.5 text-slate-500 shrink-0" />
-            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Location:</span>
+            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-600 dark:text-slate-400">Location:</span>
             <span className="font-semibold">
               {[formData.city || lead.city, formData.state || lead.state].filter(Boolean).join(", ") || "India"}
             </span>
@@ -1046,7 +1046,7 @@ export function LeadEditTimeline({
                     <option value="">Unassigned (Admin Default)</option>
                     {allotmentUsers.map((u) => (
                       <option key={u.id} value={u.id}>
-                        {u.name} ({u.role}) {u.teamName ? `• ${u.teamName}` : ""}
+                        {u.name} ({u.role}) {u.teamName ? `â€¢ ${u.teamName}` : ""}
                       </option>
                     ))}
                   </Select>
@@ -1127,14 +1127,14 @@ export function LeadEditTimeline({
 
               <div className="space-y-1.5 text-xs">
                 <div className="text-slate-700 dark:text-slate-300">
-                  <span className="text-slate-400">Response:</span>{" "}
+                  <span className="text-slate-600 dark:text-slate-400">Response:</span>{" "}
                   <span className="font-semibold text-blue-600 dark:text-blue-400">
-                    {formData.leadResponse || lead.leadResponse || "—"}
+                    {formData.leadResponse || lead.leadResponse || "â€”"}
                   </span>
                 </div>
 
                 <div className="text-slate-700 dark:text-slate-300">
-                  <span className="text-slate-400">Callback:</span>{" "}
+                  <span className="text-slate-600 dark:text-slate-400">Callback:</span>{" "}
                   <span className="font-mono text-slate-800 dark:text-slate-200">
                     {formData.callbackDate
                       ? new Date(formData.callbackDate).toLocaleString("en-GB", {
@@ -1149,7 +1149,7 @@ export function LeadEditTimeline({
                 </div>
 
                 <div className="text-slate-700 dark:text-slate-300">
-                  <span className="text-slate-400">Comment:</span>
+                  <span className="text-slate-600 dark:text-slate-400">Comment:</span>
                   <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400 italic bg-white dark:bg-slate-900/60 p-2 rounded-lg border border-slate-200/60 dark:border-white/[0.06] line-clamp-3">
                     {formData.description || lead.description || "No comment logged"}
                   </p>
@@ -1175,7 +1175,7 @@ export function LeadEditTimeline({
 
       {/* 5. Footer (Image 3) */}
       <footer className="text-center py-4 text-xs text-slate-400 dark:text-slate-500">
-        © Stock Emphasis v1.2.0. All rights reserved.
+        Â© Stock Emphasis v1.2.0. All rights reserved.
       </footer>
 
       {/* Mounted Lead Workspace Modals */}

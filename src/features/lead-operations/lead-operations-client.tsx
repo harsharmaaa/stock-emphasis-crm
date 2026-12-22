@@ -248,7 +248,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)] uppercase">
             LEAD OPERATIONS
           </h1>
-          <p className="text-xs text-[var(--muted)] mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Batch reassign, recycle, filter, dispose, delete, or export CRM leads across profiles.
           </p>
         </div>
@@ -271,7 +271,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
           </span>
           <div className="flex items-center gap-2">
             {isCounting ? (
-              <span className="flex items-center gap-1.5 text-xs text-[var(--muted)]">
+              <span className="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
                 <Loader2 className="size-3 animate-spin text-[var(--brand)]" />
                 <span>Checking pool...</span>
               </span>
@@ -409,7 +409,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
               {datePreset === "CUSTOM" && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                   <div>
-                    <span className="text-[11px] text-[var(--muted)] mb-1 block">Start Date:</span>
+                    <span className="text-[11px] text-[var(--muted-foreground)] mb-1 block">Start Date:</span>
                     <input
                       type="date"
                       value={startDate}
@@ -418,7 +418,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
                     />
                   </div>
                   <div>
-                    <span className="text-[11px] text-[var(--muted)] mb-1 block">End Date:</span>
+                    <span className="text-[11px] text-[var(--muted-foreground)] mb-1 block">End Date:</span>
                     <input
                       type="date"
                       value={endDate}
@@ -566,7 +566,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
             Leads To
           </span>
           {operation !== "TRANSFER" && (
-            <span className="text-[11px] text-[var(--muted)] font-normal italic">
+            <span className="text-[11px] text-[var(--muted-foreground)] font-normal italic">
               (Only active for Transfer operation)
             </span>
           )}
@@ -690,7 +690,7 @@ export function LeadOperationsClient({ bootstrapData }: LeadOperationsClientProp
         </button>
 
         {/* Footer info text */}
-        <div className="text-center text-xs text-[var(--muted)] pt-6">
+        <div className="text-center text-xs text-[var(--muted-foreground)] pt-6">
           © Stock Emphasis v4.2.0. All rights reserved.
         </div>
       </div>

@@ -175,7 +175,7 @@ export function AllotLeadsClient({
               <UserCheck className="size-4 text-[var(--brand)]" />
               <span>Lead Allocation Details</span>
             </h2>
-            <span className="text-[11px] font-medium text-[var(--muted)]">
+            <span className="text-[11px] font-medium text-[var(--muted-foreground)]">
               Available in &quot;{leadSource}&quot;
               {profile ? ` (${profile})` : ""}:{" "}
               <span className="font-mono font-bold text-[var(--text)]">
@@ -223,7 +223,7 @@ export function AllotLeadsClient({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px]">
                   <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
-                    <span className="text-[var(--muted)] block font-medium">
+                    <span className="text-[var(--muted-foreground)] block font-medium">
                       Assigned To
                     </span>
                     <span className="text-xs font-bold text-[var(--text)] truncate block">
@@ -231,7 +231,7 @@ export function AllotLeadsClient({
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
-                    <span className="text-[var(--muted)] block font-medium">
+                    <span className="text-[var(--muted-foreground)] block font-medium">
                       Lead Source
                     </span>
                     <span className="text-xs font-bold text-[var(--text)] truncate block">
@@ -239,7 +239,7 @@ export function AllotLeadsClient({
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
-                    <span className="text-[var(--muted)] block font-medium">
+                    <span className="text-[var(--muted-foreground)] block font-medium">
                       Profile
                     </span>
                     <span className="text-xs font-bold text-[var(--text)] truncate block">
@@ -247,7 +247,7 @@ export function AllotLeadsClient({
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
-                    <span className="text-[var(--muted)] block font-medium">
+                    <span className="text-[var(--muted-foreground)] block font-medium">
                       Allotted
                     </span>
                     <span className="text-base font-bold text-[var(--ok)]">
@@ -357,7 +357,7 @@ export function AllotLeadsClient({
                   placeholder="e.g. 50, 100, 500"
                   className="w-full pr-9 font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
-                <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-[var(--muted)]">
+                <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-[var(--muted-foreground)]">
                   <Hash className="size-3.5" />
                 </div>
               </div>
@@ -398,7 +398,7 @@ export function AllotLeadsClient({
 
           <div className="p-4 sm:p-5 space-y-2 divide-y divide-[var(--border)]">
             {isCountsLoading ? (
-              <div className="py-6 flex flex-col items-center justify-center text-[var(--muted)] gap-2">
+              <div className="py-6 flex flex-col items-center justify-center text-[var(--muted-foreground)] gap-2">
                 <div className="animate-spin text-[var(--brand)]">
                   <Icon name="RefreshCw" size={16} />
                 </div>

@@ -374,7 +374,7 @@ export function EmployeeForm({
       {/* ============================================================== */}
       <Card className="p-0 overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] flex items-center gap-2.5">
-          <div className="size-7 rounded-lg bg-[var(--brand-soft)]/20 text-[var(--brand)] flex items-center justify-center">
+          <div className="size-7 rounded-lg bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[var(--brand)] flex items-center justify-center">
             <User className="size-4" />
           </div>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">Basic Details</h2>
@@ -479,7 +479,7 @@ export function EmployeeForm({
       <Card className="p-0 overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="size-7 rounded-lg bg-[var(--brand-soft)]/20 text-[var(--brand)] flex items-center justify-center">
+            <div className="size-7 rounded-lg bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[var(--brand)] flex items-center justify-center">
               <Briefcase className="size-4" />
             </div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">Profile & Credentials</h2>
@@ -541,7 +541,7 @@ export function EmployeeForm({
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 cursor-pointer p-1"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
@@ -681,7 +681,7 @@ export function EmployeeForm({
       <Card className="p-0 overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="size-7 rounded-lg bg-[var(--brand-soft)]/20 text-[var(--brand)] flex items-center justify-center">
+            <div className="size-7 rounded-lg bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[var(--brand)] flex items-center justify-center">
               <ShieldCheck className="size-4" />
             </div>
             <div>
@@ -691,7 +691,7 @@ export function EmployeeForm({
                   {selectedLeadSources.length} of {leadSources.length} Permitted
                 </Badge>
               </div>
-              <p className="text-[11px] text-[var(--muted)]">
+              <p className="text-[11px] text-[var(--muted-foreground)]">
                 Configure authorized lead sources this employee can fetch leads from.
               </p>
             </div>
@@ -715,7 +715,7 @@ export function EmployeeForm({
               <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Please Select Department & Profile
               </p>
-              <p className="text-[11px] text-[var(--muted)] mt-0.5">
+              <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">
                 Select a Department and Profile above to unlock lead source fetch permissions.
               </p>
             </div>
@@ -729,8 +729,8 @@ export function EmployeeForm({
                       key={source}
                       className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs font-medium cursor-pointer transition-all select-none ${
                         isChecked
-                          ? "bg-[var(--brand-soft)]/15 border-[var(--brand)]/40 text-[var(--text)] shadow-2xs"
-                          : "bg-slate-50/40 dark:bg-white/[0.02] border-slate-200/80 dark:border-white/[0.06] text-[var(--muted)] hover:bg-slate-100/60 dark:hover:bg-white/[0.04]"
+                          ? "bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 border-[var(--brand)]/40 text-[var(--text)] shadow-2xs"
+                          : "bg-slate-50/40 dark:bg-white/[0.02] border-slate-200/80 dark:border-white/[0.06] text-[var(--muted-foreground)] hover:bg-slate-100/60 dark:hover:bg-white/[0.04]"
                       }`}
                     >
                       <input

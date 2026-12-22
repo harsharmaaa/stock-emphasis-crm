@@ -140,7 +140,7 @@ function LeadCallUpdateModalContent({
       title={
         <div className="flex items-center gap-2">
           <span>Lead Id : # {lead.id.slice(-7)}</span>
-          <span className="text-xs font-normal text-[var(--muted)]">({lead.name})</span>
+          <span className="text-xs font-normal text-[var(--muted-foreground)]">({lead.name})</span>
         </div>
       }
       footer={
@@ -169,10 +169,10 @@ function LeadCallUpdateModalContent({
     >
       <div className="space-y-4 pt-1">
         <div className="flex items-center justify-between text-xs pb-2 border-b border-[var(--line)]">
-          <span className="font-semibold uppercase tracking-wider text-[11px] text-[var(--muted)]">
+          <span className="font-semibold uppercase tracking-wider text-[11px] text-[var(--muted-foreground)]">
             Call Response
           </span>
-          <span className="text-[var(--muted)] font-medium">
+          <span className="text-[var(--muted-foreground)] font-medium">
             Last Updated : {displayDate}
           </span>
         </div>

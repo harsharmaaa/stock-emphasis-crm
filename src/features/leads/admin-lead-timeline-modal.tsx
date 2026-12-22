@@ -141,7 +141,7 @@ function AdminLeadTimelineModalContent({
             <h2 className="text-base font-bold text-[var(--text)] tracking-tight">
               Activity Timeline
             </h2>
-            <span className="text-xs text-[var(--muted)] font-normal">
+            <span className="text-xs text-[var(--muted-foreground)] font-normal">
               {lead.name} ({lead.mobile})
             </span>
           </div>
@@ -182,7 +182,7 @@ function AdminLeadTimelineModalContent({
 
         {/* Content */}
         {loading ? (
-          <div className="py-12 flex flex-col items-center justify-center gap-2 text-[var(--muted)] text-xs">
+          <div className="py-12 flex flex-col items-center justify-center gap-2 text-[var(--muted-foreground)] text-xs">
             <Loader2 className="size-6 animate-spin text-[var(--brand)]" />
             <span>Fetching lead history...</span>
           </div>
@@ -192,12 +192,12 @@ function AdminLeadTimelineModalContent({
             <span>{error}</span>
           </Card>
         ) : filteredTimelineItems.length === 0 ? (
-          <div className="py-12 text-center text-[var(--muted)] text-xs space-y-1">
-            <Clock className="size-6 mx-auto text-[var(--muted)]/50 mb-2" />
+          <div className="py-12 text-center text-[var(--muted-foreground)] text-xs space-y-1">
+            <Clock className="size-6 mx-auto text-[var(--muted-foreground)]/50 mb-2" />
             <p className="font-semibold text-[var(--text)]">
               {timelineClearedAt ? "No activity logged after reset" : "No activity logged"}
             </p>
-            <p className="text-[11px] text-[var(--muted)]">
+            <p className="text-[11px] text-[var(--muted-foreground)]">
               Future calls, status transitions, and allotments will appear here.
             </p>
           </div>
@@ -241,7 +241,7 @@ function AdminLeadTimelineModalContent({
                           </Badge>
                         )}
                       </div>
-                      <span className="text-[var(--muted)] font-mono text-[10px]">
+                      <span className="text-[var(--muted-foreground)] font-mono text-[10px]">
                         {formatDate(item.timestamp)}
                       </span>
                     </div>
@@ -253,7 +253,7 @@ function AdminLeadTimelineModalContent({
                     )}
 
                     {item.actorName && (
-                      <div className="text-[10px] text-[var(--muted)] pt-0.5">
+                      <div className="text-[10px] text-[var(--muted-foreground)] pt-0.5">
                         Logged by: <span className="font-semibold text-[var(--text)]">{item.actorName}</span>
                       </div>
                     )}

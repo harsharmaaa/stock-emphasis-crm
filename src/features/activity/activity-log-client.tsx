@@ -173,7 +173,7 @@ export function ActivityLogClient({
       {/* Filter Bar */}
       <Card className="p-3.5">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
+          <div className="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
             <Filter className="size-3.5 text-[var(--brand)]" />
             <span className="font-medium">Filter by Action:</span>
           </div>
@@ -228,7 +228,7 @@ export function ActivityLogClient({
                       {/* Timestamp */}
                       <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
                         <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
-                          <Clock className="size-3 text-[var(--muted)]" />
+                          <Clock className="size-3 text-[var(--muted-foreground)]" />
                           <span>
                             {logDate.toLocaleDateString(undefined, {
                               month: "short",
@@ -256,14 +256,14 @@ export function ActivityLogClient({
                       <td className="py-3.5 px-4 sm:px-6 text-slate-800 dark:text-slate-200">
                         <span className="leading-relaxed block">{log.details}</span>
                         {(log.targetUser || log.targetTeam) && (
-                          <div className="flex flex-wrap items-center gap-2 mt-1 font-mono text-[10px] text-[var(--muted)]">
+                          <div className="flex flex-wrap items-center gap-2 mt-1 font-mono text-[10px] text-[var(--muted-foreground)]">
                             {log.targetUser && (
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300">
                                 Target: {log.targetUser.name} ({log.targetUser.role})
                               </span>
                             )}
                             {log.targetTeam && (
-                              <span className="px-1.5 py-0.5 rounded bg-[var(--brand-soft)]/20 border border-[var(--brand)]/30 text-[var(--brand)]">
+                              <span className="px-1.5 py-0.5 rounded bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 border border-[var(--brand)]/30 text-[var(--brand)]">
                                 Team: {log.targetTeam.name}
                               </span>
                             )}
@@ -275,7 +275,7 @@ export function ActivityLogClient({
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         {log.actor ? (
                           <div className="flex items-center gap-2">
-                            <div className="size-6 rounded-lg bg-[var(--brand-soft)]/20 text-[var(--brand)] border border-[var(--brand)]/20 flex items-center justify-center font-bold text-[10px]">
+                            <div className="size-6 rounded-lg bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[var(--brand)] border border-[var(--brand)]/20 flex items-center justify-center font-bold text-[10px]">
                               {log.actor.name.slice(0, 2).toUpperCase()}
                             </div>
                             <div className="min-w-0">
@@ -288,7 +288,7 @@ export function ActivityLogClient({
                             </div>
                           </div>
                         ) : (
-                          <span className="text-[var(--muted)] italic text-[11px]">System</span>
+                          <span className="text-[var(--muted-foreground)] italic text-[11px]">System</span>
                         )}
                       </td>
                     </tr>
@@ -301,7 +301,7 @@ export function ActivityLogClient({
 
         {/* Pagination Controls */}
         {totalPages > 1 && (
-          <div className="p-4 border-t border-slate-200/80 dark:border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted)]">
+          <div className="p-4 border-t border-slate-200/80 dark:border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--muted-foreground)]">
             <div>
               Showing <strong className="text-slate-900 dark:text-white">{logs.length}</strong> of{" "}
               <strong className="text-slate-900 dark:text-white">{totalCount}</strong> recorded events

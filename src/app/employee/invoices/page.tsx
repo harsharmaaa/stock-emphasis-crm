@@ -37,7 +37,7 @@ function EmployeeInvoicesLoadingSkeleton() {
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16 animate-pulse">
       <div className="h-16 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800" />
-      <div className="rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 p-12 flex flex-col items-center justify-center gap-2 text-slate-400 min-h-[320px]">
+      <div className="rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 p-12 flex flex-col items-center justify-center gap-2 text-slate-600 dark:text-slate-400 min-h-[320px]">
         <Loader2 className="size-8 animate-spin text-blue-500" />
         <span className="text-xs font-medium">Loading your client invoices...</span>
       </div>

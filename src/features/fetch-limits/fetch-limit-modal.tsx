@@ -341,7 +341,7 @@ export function FetchLimitModal({
                 Employee Profiles <span className="text-[var(--err)]">*</span>
               </span>
             </label>
-            <span className="text-[11px] text-[var(--muted)]">
+            <span className="text-[11px] text-[var(--muted-foreground)]">
               {selectedProfileIds.length} profile(s) selected
             </span>
           </div>
@@ -365,7 +365,7 @@ export function FetchLimitModal({
                   {isSelected ? (
                     <Icon name="X" size={14} className="stroke-[2.5]" />
                   ) : (
-                    <span className="text-[var(--muted)]">+</span>
+                    <span className="text-[var(--muted-foreground)]">+</span>
                   )}
                 </button>
               );
@@ -379,7 +379,7 @@ export function FetchLimitModal({
             <label className="text-xs font-semibold text-[var(--text)] flex items-center gap-1.5">
               <Icon name="Users" size={14} className="text-[var(--brand)]" />
               <span>Employees &amp; Managers Selection</span>
-              <span className="text-[11px] text-[var(--muted)] font-normal">
+              <span className="text-[11px] text-[var(--muted-foreground)] font-normal">
                 ({selectedEmployeeIds.length} of {eligibleEmployees.length}{" "}
                 selected)
               </span>
@@ -397,7 +397,7 @@ export function FetchLimitModal({
           </div>
 
           {eligibleEmployees.length === 0 ? (
-            <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-[var(--line)] text-center text-xs text-[var(--muted)]">
+            <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-[var(--line)] text-center text-xs text-[var(--muted-foreground)]">
               Please select an Employee Profile above to view eligible staff, or
               active Managers will appear automatically.
             </div>
@@ -434,7 +434,7 @@ export function FetchLimitModal({
                           </Badge>
                         )}
                       </div>
-                      <div className="text-[10px] text-[var(--muted)] truncate">
+                      <div className="text-[10px] text-[var(--muted-foreground)] truncate">
                         {isManager
                           ? "Manager"
                           : emp.employeeProfileName || "No Profile"}
@@ -459,17 +459,17 @@ export function FetchLimitModal({
                 />
                 <span>Current Request Usage</span>
               </span>
-              <span className="text-[var(--muted)] font-normal">
+              <span className="text-[var(--muted-foreground)] font-normal">
                 {initialRule.totalFetchesUsed} / {initialRule.fetchCount}{" "}
                 requests used
               </span>
             </div>
-            <label className="flex items-center gap-2 pt-1 text-[var(--muted)] cursor-pointer">
+            <label className="flex items-center gap-2 pt-1 text-[var(--text)] font-medium cursor-pointer">
               <input
                 type="checkbox"
                 checked={resetUsage}
                 onChange={(e) => setResetUsage(e.target.checked)}
-                className="size-3.5 rounded text-[var(--brand)] focus:ring-[var(--brand)]"
+                className="size-3.5 rounded accent-[var(--brand)] border border-[var(--field-border)] bg-[var(--field-bg)] focus:ring-[var(--brand)] focus-visible:ring-2 focus-visible:ring-[var(--brand)]/40 cursor-pointer"
               />
               <span>
                 Reset request usage counter to 0 upon saving (preserves audit

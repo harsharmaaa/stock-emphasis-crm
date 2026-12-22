@@ -139,7 +139,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
     tabbedReports,
   } = data;
 
-  // Format currency in Indian format (₹)
+  // Format currency in Indian format (â‚¹)
   const formatINR = (val: number) => {
     return new Intl.NumberFormat("en-IN", {
       maximumFractionDigits: 0,
@@ -562,7 +562,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                   </span>
                 </div>
                 <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-baseline gap-1 mt-0.5 truncate">
-                  <span className="text-slate-400 text-lg font-bold">₹</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-lg font-bold">â‚¹</span>
                   <span>{formatINR(target.achievedAmount)}</span>
                 </div>
               </div>
@@ -571,7 +571,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                   Target
                 </span>
                 <div className="text-xl sm:text-2xl font-bold text-slate-700 dark:text-slate-300 tracking-tight flex items-baseline justify-end gap-1 mt-0.5 truncate">
-                  <span className="text-slate-400 text-sm font-semibold">₹</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-sm font-semibold">â‚¹</span>
                   <span>{formatINR(target.targetAmount)}</span>
                 </div>
               </div>
@@ -579,7 +579,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
 
             <TargetProgress
               title="Milestone Completion"
-              caption={`${targetPacing.text} • ₹${formatINR(target.achievedAmount)} of ₹${formatINR(target.targetAmount)} goal`}
+              caption={`${targetPacing.text} â€¢ â‚¹${formatINR(target.achievedAmount)} of â‚¹${formatINR(target.targetAmount)} goal`}
               percent={target.achievementPercent}
               className="mt-2 bg-white/40 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/[0.06]"
             />
@@ -679,7 +679,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="p-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors shrink-0"
+              className="p-1.5 rounded-lg text-xs text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors shrink-0"
               title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
             >
               {isFullscreen ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
@@ -697,7 +697,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                     {remindersTab.announcementBanner}
                   </div>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-1">
+                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-1">
                     <Megaphone className="size-6 text-slate-300 dark:text-slate-600" />
                     <p className="text-xs font-medium">No active organization notice</p>
                   </div>
@@ -709,7 +709,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             {activeTab === "reminders" && (
               <>
                 {remindersTab.leadReminders.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-1">
+                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-1">
                     <Bell className="size-6 text-slate-300 dark:text-slate-600" />
                     <p className="text-xs font-medium">No pending personal reminders</p>
                     <span className="text-[11px] text-slate-500">
@@ -739,7 +739,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                             {reminder.mobile}
                           </span>
                           {reminder.leadSource && (
-                            <span>• {reminder.leadSource}</span>
+                            <span>â€¢ {reminder.leadSource}</span>
                           )}
                         </div>
                       </div>
@@ -752,7 +752,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                             timeZone: "Asia/Kolkata",
                           })}
                         </span>
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
                           {new Date(reminder.callbackDate).toLocaleTimeString("en-IN", {
                             hour: "2-digit",
                             minute: "2-digit",
@@ -771,7 +771,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             {activeTab === "payments" && (
               <>
                 {remindersTab.recentPayments.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-1">
+                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-1">
                     <CreditCard className="size-6 text-slate-300 dark:text-slate-600" />
                     <p className="text-xs font-medium">No approved collections recorded yet</p>
                     <span className="text-[11px] text-slate-500">
@@ -788,15 +788,15 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                         <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                           {p.leadName}
                         </p>
-                        <p className="text-[11px] text-slate-400 font-mono">
-                          {p.modeName || "Standard Mode"} {p.paymentType ? `• ${p.paymentType}` : ""}
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
+                          {p.modeName || "Standard Mode"} {p.paymentType ? `â€¢ ${p.paymentType}` : ""}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-                          +₹{formatINR(p.amount)}
+                          +â‚¹{formatINR(p.amount)}
                         </div>
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
                           {new Date(p.paymentDate).toLocaleDateString("en-IN", {
                             day: "2-digit",
                             month: "2-digit",
@@ -815,7 +815,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             {activeTab === "events" && (
               <>
                 {remindersTab.recentEvents.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-1">
+                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-1">
                     <History className="size-6 text-slate-300 dark:text-slate-600" />
                     <p className="text-xs font-medium">No personal activity events recorded</p>
                   </div>
@@ -835,7 +835,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                           </p>
                         )}
                       </div>
-                      <span className="text-[10px] text-slate-400 font-mono shrink-0">
+                      <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono shrink-0">
                         {new Date(evt.createdAt).toLocaleTimeString("en-IN", {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -867,17 +867,17 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             </div>
 
             <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-              ₹{formatINR(payment.totalApprovedAmount)}
+              â‚¹{formatINR(payment.totalApprovedAmount)}
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium">
               <span className="text-slate-500 dark:text-slate-400 truncate">
                 {payment.lastPaymentDaysAgo !== null
                   ? `${payment.lastPaymentDaysAgo} Days ago`
                   : "No past payment"}:{" "}
-                <span className="font-bold text-slate-700 dark:text-slate-200">₹{formatINR(payment.lastPaymentAmount)}</span>
+                <span className="font-bold text-slate-700 dark:text-slate-200">â‚¹{formatINR(payment.lastPaymentAmount)}</span>
               </span>
               <span className="text-emerald-600 dark:text-emerald-400 truncate">
-                Today: <span className="font-bold">₹{formatINR(payment.todayApprovedAmount)}</span>
+                Today: <span className="font-bold">â‚¹{formatINR(payment.todayApprovedAmount)}</span>
               </span>
             </div>
           </div>
@@ -1287,7 +1287,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
 
                   {/* Bars Row */}
                   {charts.followupPoints.length === 0 ? (
-                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-400">
+                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-600 dark:text-slate-400">
                       <p className="text-xs font-semibold">No follow-up activity logged yet.</p>
                       <span className="text-xs text-slate-500 mt-1">
                         Scheduled callbacks and lead updates will automatically appear here.
@@ -1517,7 +1517,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
 
                   {/* Bars Row */}
                   {charts.paymentPoints.length === 0 ? (
-                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-400">
+                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-600 dark:text-slate-400">
                       <p className="text-xs font-semibold">No approved payments recorded this month.</p>
                       <span className="text-xs text-slate-500 mt-1">
                         Daily approved collections will automatically appear here.
@@ -1538,7 +1538,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                           >
                             {isHovered && (
                               <div className="absolute -top-11 z-30 px-3 py-1.5 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-white border border-white/10 text-xs font-bold shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none backdrop-blur-md">
-                                {pt.label}: ₹{formatINR(pt.amount)}
+                                {pt.label}: â‚¹{formatINR(pt.amount)}
                               </div>
                             )}
 
@@ -1577,13 +1577,13 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
           {/* Bottom Summary Bar matching empDashOVerview3.png */}
           <div className="pt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2.5 min-w-0">
             <div className="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-[#4F6DF5]/10 border border-[#4F6DF5]/20 text-[#4F6DF5] dark:text-[#60A5FA] text-xs font-semibold text-center truncate">
-              Target: ₹{formatINR(target.targetAmount)}
+              Target: â‚¹{formatINR(target.targetAmount)}
             </div>
             <Badge tone={target.achievementPercent >= 100 ? "ok" : "info"} className="w-full sm:w-auto text-center justify-center">
               {target.achievementPercent}% Achieved
             </Badge>
             <div className="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-semibold text-center truncate">
-              Collected: ₹{formatINR(target.achievedAmount)}
+              Collected: â‚¹{formatINR(target.achievedAmount)}
             </div>
           </div>
         </Card>
@@ -1631,7 +1631,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
 
                   {/* Calling Data Bars */}
                   {charts.callingPoints.length === 0 ? (
-                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-400">
+                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-600 dark:text-slate-400">
                       <p className="text-xs font-semibold">No call logs recorded yet.</p>
                       <span className="text-xs text-slate-500 mt-1">
                         Outbound/inbound call durations and connected records will plot here.
@@ -1849,7 +1849,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200/60 dark:border-white/[0.06] text-[11px] text-slate-400">
+                <div className="pt-2 border-t border-slate-200/60 dark:border-white/[0.06] text-[11px] text-slate-600 dark:text-slate-400">
                   Showing {filteredReportLeads.length} of {tabbedReports.leads.length} assigned leads
                 </div>
               </div>
@@ -1860,7 +1860,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     Total Leads : <span className="text-[#4F6DF5] dark:text-[#60A5FA] font-black">{filteredReportLeads.length}</span>
                   </h3>
-                  <span className="text-xs text-slate-400 font-mono">
+                  <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
                     My Lead Disposition Breakdown
                   </span>
                 </div>
@@ -1959,7 +1959,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             <div className="flex flex-wrap items-center gap-3">
               {/* Date Range Picker */}
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-xs">
-                <Calendar className="size-3.5 text-slate-400 shrink-0" />
+                <Calendar className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                 <input
                   type="date"
                   value={reportStartDate}
@@ -1968,7 +1968,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                   title="From Date"
                   aria-label="Lead Record Date From"
                 />
-                <span className="text-slate-400">-</span>
+                <span className="text-slate-600 dark:text-slate-400">-</span>
                 <input
                   type="date"
                   value={reportEndDate}
@@ -2023,7 +2023,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                 <tbody className="divide-y divide-slate-150 dark:divide-white/[0.05]">
                   {filteredReportLeads.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-10 text-center text-slate-400">
+                      <td colSpan={6} className="py-10 text-center text-slate-600 dark:text-slate-400">
                         No lead records found for current filter.
                       </td>
                     </tr>
@@ -2066,7 +2066,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
               <span>
                 {employeeName} ({departmentName || teamName || "BA"})
               </span>
-              <ChevronDown className="size-4 text-slate-400" />
+              <ChevronDown className="size-4 text-slate-600 dark:text-slate-400" />
             </div>
 
             {/* Horizontal Multi-Column Row Layout */}
@@ -2093,7 +2093,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                         <div className="font-bold text-slate-900 dark:text-white text-xs">
                           {employeeName} {departmentName || "BA"}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[11px] text-slate-600 dark:text-slate-400">
                           {teamName || "Harpreet Singh"}
                         </div>
                       </div>
@@ -2225,7 +2225,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                 <button
                   type="button"
                   onClick={() => setShowSalesMenu((prev) => !prev)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+                  className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
                   title="Menu"
                   aria-label="Download Menu"
                 >
@@ -2310,7 +2310,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                         >
                           {isHovered && (
                             <div className="absolute -top-12 z-30 px-3 py-1.5 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-white border border-white/10 text-xs font-bold shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none backdrop-blur-md">
-                              {bar.label}: ₹{formatINR(bar.amount)}
+                              {bar.label}: â‚¹{formatINR(bar.amount)}
                             </div>
                           )}
 
@@ -2353,7 +2353,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                     Approved Sales Receipts ({tabbedReports.sales.length})
                   </h4>
                   <Badge tone="ok">
-                    ₹{formatINR(target.achievedAmount)} Total
+                    â‚¹{formatINR(target.achievedAmount)} Total
                   </Badge>
                 </div>
                 <div className="overflow-x-auto">
@@ -2376,7 +2376,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                           <td className="py-2.5 text-slate-600 dark:text-slate-300">{s.modeName || "Standard"}</td>
                           <td className="py-2.5 font-mono text-slate-500 dark:text-slate-400">{s.invoiceNumber || s.serialNo || "-"}</td>
                           <td className="py-2.5 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                            +₹{formatINR(s.amount)}
+                            +â‚¹{formatINR(s.amount)}
                           </td>
                           <td className="py-2.5 font-mono text-xs text-slate-400 dark:text-slate-500 text-right">
                             {new Date(s.paymentDate).toLocaleDateString("en-IN", {
@@ -2422,7 +2422,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
               />
             ))
           ) : (
-            <div className="col-span-full py-12 text-center text-slate-400 bg-white/40 dark:bg-white/[0.02] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] glass">
+            <div className="col-span-full py-12 text-center text-slate-600 dark:text-slate-400 bg-white/40 dark:bg-white/[0.02] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] glass">
               <Award className="size-8 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
               <p className="text-xs font-semibold">No active profile graphs configured.</p>
               <p className="text-[11px] text-slate-500 mt-0.5">Leaderboard cohorts will display automatically when targets are active.</p>

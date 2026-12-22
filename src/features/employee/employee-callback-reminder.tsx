@@ -381,7 +381,7 @@ export function EmployeeCallbackBell() {
                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                   All caught up!
                 </p>
-                <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 max-w-xs mx-auto">
                   No upcoming callbacks scheduled for today. New scheduled follow-ups will alert you here on time.
                 </p>
               </div>
@@ -402,11 +402,11 @@ export function EmployeeCallbackBell() {
                           </span>
                         </div>
                         <div className="text-[11px] flex items-center gap-1.5 mt-0.5">
-                          <Clock className="size-3 text-slate-400 shrink-0" />
+                          <Clock className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                           <span className={timeInfo.color}>{timeInfo.label}</span>
                           {item.leadResponse && (
-                            <span className="text-[10px] text-slate-400 truncate max-w-[120px]">
-                              • {item.leadResponse}
+                            <span className="text-[10px] text-slate-600 dark:text-slate-400 truncate max-w-[120px]">
+                              â€¢ {item.leadResponse}
                             </span>
                           )}
                         </div>
@@ -473,7 +473,7 @@ export function EmployeeCallbackBell() {
                               await dismiss(item.id, false);
                             });
                           }}
-                          className="px-2 py-1 rounded-lg text-[10px] font-medium text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
+                          className="px-2 py-1 rounded-lg text-[10px] font-medium text-slate-600 dark:text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
                           title="Dismiss reminder"
                         >
                           Dismiss
@@ -562,7 +562,7 @@ function EmployeeCallbackToastContainer({
             onDismiss(activeToast.id, false);
             setActiveToast(null);
           }}
-          className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+          className="p-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
           aria-label="Dismiss callback alert"
         >
           <X className="size-4" />
@@ -572,7 +572,7 @@ function EmployeeCallbackToastContainer({
       <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
         <span className="font-mono font-medium">{activeToast.mobile}</span>
         {activeToast.leadResponse && (
-          <span className="text-[10px] text-slate-400 truncate max-w-[140px]">
+          <span className="text-[10px] text-slate-600 dark:text-slate-400 truncate max-w-[140px]">
             {activeToast.leadResponse}
           </span>
         )}
@@ -627,7 +627,7 @@ function EmployeeCallbackToastContainer({
               onDismiss(activeToast.id, false);
               setActiveToast(null);
             }}
-            className="px-2 py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+            className="px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
           >
             Dismiss
           </button>
@@ -672,7 +672,7 @@ export function EmployeeDashboardCallbackBanner() {
         <button
           type="button"
           onClick={() => setIsDismissed(true)}
-          className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer text-xs flex items-center gap-1 font-medium"
+          className="p-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer text-xs flex items-center gap-1 font-medium"
           title="Dismiss banner"
         >
           <X className="size-4" />
@@ -705,7 +705,7 @@ export function EmployeeDashboardCallbackBanner() {
                       : "text-[#4F6DF5] dark:text-[#60A5FA]"
                   }`}
                 >
-                  {isOverdue ? "Overdue" : "Today"} • {timeStr}
+                  {isOverdue ? "Overdue" : "Today"} â€¢ {timeStr}
                 </span>
               </div>
 

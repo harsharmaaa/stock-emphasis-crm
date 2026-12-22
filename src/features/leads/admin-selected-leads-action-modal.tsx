@@ -265,10 +265,10 @@ export function AdminSelectedLeadsActionModal({
                   "flex flex-col items-center justify-center p-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer text-center gap-1.5",
                   active
                     ? "bg-[var(--brand)]/15 border-[var(--brand)] text-[var(--brand)] shadow-xs"
-                    : "bg-slate-100/80 dark:bg-white/[0.06] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] hover:bg-slate-200/70 dark:hover:bg-white/[0.1]"
+                    : "bg-slate-100/80 dark:bg-white/[0.06] border-[var(--line)] text-[var(--muted-foreground)] hover:text-[var(--text)] hover:bg-slate-200/70 dark:hover:bg-white/[0.1]"
                 )}
               >
-                <Icon className={cn("size-4", active ? "text-[var(--brand)]" : "text-[var(--muted)]")} />
+                <Icon className={cn("size-4", active ? "text-[var(--brand)]" : "text-[var(--muted-foreground)]")} />
                 <span className="text-[11px] leading-tight">{item.label}</span>
               </button>
             );
@@ -337,7 +337,7 @@ export function AdminSelectedLeadsActionModal({
                 <span className="font-medium text-xs">Clear Previous Timeline & Call History</span>
               </label>
 
-              <p className="text-[11px] text-[var(--muted)]">
+              <p className="text-[11px] text-[var(--muted-foreground)]">
                 Selected leads will be assigned with status reset to <span className="text-cyan-500 font-bold">UNREAD</span> so they appear immediately in the assignee&apos;s queue.
               </p>
             </div>
@@ -370,7 +370,7 @@ export function AdminSelectedLeadsActionModal({
                 <span className="font-medium text-xs">Clear Previous Timeline & Call History</span>
               </label>
 
-              <p className="text-[11px] text-[var(--muted)]">
+              <p className="text-[11px] text-[var(--muted-foreground)]">
                 Selected leads will be unassigned (<span className="text-cyan-500 font-mono">allotToId: null</span>) and reset to <span className="text-cyan-500 font-bold">UNREAD</span> in the unalloted pool for the chosen source.
               </p>
             </div>
@@ -381,7 +381,7 @@ export function AdminSelectedLeadsActionModal({
               <p className="text-[var(--text)]">
                 Move {selectedLeadIds.length} lead(s) to <span className="text-rose-500 font-bold">DISPOSED</span> status.
               </p>
-              <p className="text-[11px] text-[var(--muted)]">
+              <p className="text-[11px] text-[var(--muted-foreground)]">
                 Disposed leads will no longer show in active queues and can be reviewed in the Disposed tab.
               </p>
             </div>
@@ -392,7 +392,7 @@ export function AdminSelectedLeadsActionModal({
               <p className="text-[var(--text)]">
                 Export all {selectedLeadIds.length} selected lead(s) to a CSV spreadsheet.
               </p>
-              <p className="text-[11px] text-[var(--muted)]">
+              <p className="text-[11px] text-[var(--muted-foreground)]">
                 Includes ID, contact info, lead source, response, owner assignment, and created dates.
               </p>
             </div>
@@ -403,7 +403,7 @@ export function AdminSelectedLeadsActionModal({
               <p className="text-[var(--text)]">
                 Move {selectedLeadIds.length} lead(s) to the <span className="text-rose-500 font-bold">Deleted Bin</span>.
               </p>
-              <p className="text-[11px] text-[var(--muted)]">
+              <p className="text-[11px] text-[var(--muted-foreground)]">
                 Soft-deletes the records. They can be reviewed or permanently deleted later.
               </p>
             </div>

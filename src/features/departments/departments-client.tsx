@@ -252,7 +252,7 @@ export function DepartmentsClient({ initialDepartments }: DepartmentsClientProps
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         <Card className="p-4">
-          <div className="text-[11px] font-semibold text-[var(--muted)]">Total Departments</div>
+          <div className="text-[11px] font-semibold text-[var(--muted-foreground)]">Total Departments</div>
           <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
             {stats.total}
           </div>
@@ -264,7 +264,7 @@ export function DepartmentsClient({ initialDepartments }: DepartmentsClientProps
           </div>
         </Card>
         <Card className="p-4">
-          <div className="text-[11px] font-semibold text-[var(--muted)]">Inactive Units</div>
+          <div className="text-[11px] font-semibold text-[var(--muted-foreground)]">Inactive Units</div>
           <div className="text-2xl font-bold tracking-tight text-slate-500 dark:text-slate-400 mt-1">
             {stats.inactive}
           </div>
@@ -281,7 +281,7 @@ export function DepartmentsClient({ initialDepartments }: DepartmentsClientProps
       <Card className="p-3.5">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[var(--muted)]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[var(--muted-foreground)]" />
             <Input
               type="text"
               placeholder="Search departments..."
@@ -354,7 +354,7 @@ export function DepartmentsClient({ initialDepartments }: DepartmentsClientProps
                     </td>
                     <td className="py-3.5 px-4">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 font-medium text-[11px]">
-                        <FolderTree className="size-3 text-[var(--muted)]" />
+                        <FolderTree className="size-3 text-[var(--muted-foreground)]" />
                         {dept.profilesCount} {dept.profilesCount === 1 ? "profile" : "profiles"}
                       </span>
                     </td>

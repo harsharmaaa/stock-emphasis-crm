@@ -189,7 +189,7 @@ function EmployeeSearchInput() {
     >
       <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100/70 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 focus-within:border-[#4F6DF5] focus-within:ring-1 focus-within:ring-[#4F6DF5] w-full min-w-0 sm:w-36 md:w-40 lg:w-48 xl:w-56 sm:focus-within:w-48 md:focus-within:w-56 lg:focus-within:w-64 text-xs transition-all duration-200 shadow-xs">
         <button type="submit" className="focus:outline-none cursor-pointer shrink-0" aria-label="Submit search">
-          <Search className="size-3.5 text-slate-400 hover:text-[#4F6DF5] transition-colors shrink-0" />
+          <Search className="size-3.5 text-slate-600 dark:text-slate-400 hover:text-[#4F6DF5] transition-colors shrink-0" />
         </button>
         <input
           ref={headerSearchInputRef}
@@ -207,8 +207,8 @@ function EmployeeSearchInput() {
           placeholder="Search leads..."
           className="w-full min-w-0 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
         />
-        <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
-          ⌘K
+        <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-600 dark:text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
+          âŒ˜K
         </kbd>
       </div>
 
@@ -236,7 +236,7 @@ function EmployeeSearchInput() {
                       {lead.name}
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono">
-                      {lead.mobile} · #{lead.id.slice(-8)}
+                      {lead.mobile} Â· #{lead.id.slice(-8)}
                     </div>
                   </div>
                   <Badge tone="info" className="text-[10px] px-1.5 py-0 shrink-0">
@@ -248,7 +248,7 @@ function EmployeeSearchInput() {
           )}
           <div className="pt-1.5 mt-1.5 border-t border-slate-150 dark:border-slate-800 px-2 py-1 text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
             <span>Press Enter for full results</span>
-            <span className="font-mono">↵</span>
+            <span className="font-mono">â†µ</span>
           </div>
         </div>
       )}
@@ -658,7 +658,7 @@ export function EmployeeShell({
                     }`}
                     aria-haspopup="true"
                     aria-expanded={isLeadsMenuOpen}
-                    title="Leads — Click for Leads Desk, ArrowDown or click arrow for options"
+                    title="Leads â€” Click for Leads Desk, ArrowDown or click arrow for options"
                   >
                     <Smile className="size-3.5 shrink-0 text-[#4F6DF5] dark:text-[#60A5FA]" />
                     <span className="hidden md:inline">Leads</span>
@@ -733,7 +733,7 @@ export function EmployeeShell({
                             <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                               Add Lead
                             </span>
-                            <span className="text-[10px] text-slate-400 block truncate">
+                            <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                               Register new prospective lead
                             </span>
                           </div>
@@ -756,7 +756,7 @@ export function EmployeeShell({
                             <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                               Unread Leads
                             </span>
-                            <span className="text-[10px] text-slate-400 block truncate">
+                            <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                               Fresh unallocated inquiries
                             </span>
                           </div>
@@ -779,7 +779,7 @@ export function EmployeeShell({
                             <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                               Read Leads
                             </span>
-                            <span className="text-[10px] text-slate-400 block truncate">
+                            <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                               Reviewed prospect records
                             </span>
                           </div>
@@ -805,7 +805,7 @@ export function EmployeeShell({
                             <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                               Followups
                             </span>
-                            <span className="text-[10px] text-slate-400 block truncate">
+                            <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                               Scheduled client callbacks
                             </span>
                           </div>
@@ -828,7 +828,7 @@ export function EmployeeShell({
                             <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                               Trial
                             </span>
-                            <span className="text-[10px] text-slate-400 block truncate">
+                            <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                               Active free trial services
                             </span>
                           </div>
@@ -851,7 +851,7 @@ export function EmployeeShell({
                             <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                               Clients
                             </span>
-                            <span className="text-[10px] text-slate-400 block truncate">
+                            <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                               Converted paid customers
                             </span>
                           </div>
@@ -954,7 +954,7 @@ export function EmployeeShell({
                       <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
                         {employeeEmail}
                       </p>
-                      <div className="pt-1 flex items-center gap-1.5 text-[10px] text-slate-400">
+                      <div className="pt-1 flex items-center gap-1.5 text-[10px] text-slate-600 dark:text-slate-400">
                         <span className="size-1.5 rounded-full bg-emerald-500" />
                         <span>Staff Operations</span>
                       </div>
@@ -967,7 +967,7 @@ export function EmployeeShell({
                         onClick={() => setIsProfileOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                       >
-                        <Boxes className="size-4 text-slate-400" />
+                        <Boxes className="size-4 text-slate-600 dark:text-slate-400" />
                         <span>Staff Dashboard</span>
                       </Link>
                       <Link
@@ -975,7 +975,7 @@ export function EmployeeShell({
                         onClick={() => setIsProfileOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                       >
-                        <Layers className="size-4 text-slate-400" />
+                        <Layers className="size-4 text-slate-600 dark:text-slate-400" />
                         <span>My Assigned Leads</span>
                       </Link>
                     </div>
@@ -1018,7 +1018,7 @@ export function EmployeeShell({
                 <Eye className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
                 <span>
                   Viewing as <strong className="font-semibold">{employeeName}</strong> ({employeeRole})
-                  {impersonatorName ? ` · Signed in as ${impersonatorName}` : ""} · Read-only mode
+                  {impersonatorName ? ` Â· Signed in as ${impersonatorName}` : ""} Â· Read-only mode
                 </span>
               </div>
               <button

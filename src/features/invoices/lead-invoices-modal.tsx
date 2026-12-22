@@ -90,7 +90,7 @@ export function ViewLeadInvoicesModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               aria-label="Close modal"
             >
               <X className="size-5" />
@@ -100,7 +100,7 @@ export function ViewLeadInvoicesModal({
           {/* Content Area */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
             {isLoading ? (
-              <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-400">
+              <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-600 dark:text-slate-400">
                 <Loader2 className="size-7 animate-spin text-cyan-500" />
                 <span className="text-xs font-medium">Loading invoices...</span>
               </div>

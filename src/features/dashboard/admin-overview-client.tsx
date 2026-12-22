@@ -669,7 +669,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                   Achieved
                 </span>
                 <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-baseline gap-1 mt-0.5 truncate">
-                  <span className="text-slate-400 text-lg font-bold">₹</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-lg font-bold">â‚¹</span>
                   <span>{formatINR(target.achievedAmount)}</span>
                 </div>
               </div>
@@ -678,7 +678,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                   Target
                 </span>
                 <div className="text-xl sm:text-2xl font-bold text-slate-700 dark:text-slate-300 tracking-tight flex items-baseline justify-end gap-1 mt-0.5 truncate">
-                  <span className="text-slate-400 text-sm font-semibold">₹</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-sm font-semibold">â‚¹</span>
                   <span>{formatINR(target.targetAmount)}</span>
                 </div>
               </div>
@@ -767,7 +767,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               </div>
             </div>
             <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-              ₹{formatINR(payment.totalApprovedAmount)}
+              â‚¹{formatINR(payment.totalApprovedAmount)}
             </div>
             <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 mt-1 block truncate">
               Total Collection
@@ -776,8 +776,8 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
           <div className="pt-3.5 mt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs flex-wrap">
             <span className="text-slate-500 dark:text-slate-400 font-mono truncate">
-              Last: ₹{formatINR(payment.lastPaymentAmount)}
-              <span className="text-slate-400 ml-1">
+              Last: â‚¹{formatINR(payment.lastPaymentAmount)}
+              <span className="text-slate-600 dark:text-slate-400 ml-1">
                 ({payment.lastPaymentDaysAgo !== null ? `${payment.lastPaymentDaysAgo}d ago` : "prior"})
               </span>
             </span>
@@ -1027,7 +1027,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 onClick={() => setActiveTab("all")}
                 className={`p-1.5 rounded-lg text-xs transition-colors shrink-0 ${activeTab === "all"
                   ? "bg-slate-300 dark:bg-slate-700 text-slate-900 dark:text-white"
-                  : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                   }`}
                 title={`View All (${allTabsCount})`}
               >
@@ -1041,7 +1041,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               {(activeTab === "reminders" || activeTab === "all") && (
                 <>
                   {remindersTab.leadReminders.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-2">
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-2">
                       <Bell className="size-8 text-slate-300 dark:text-slate-600" />
                       <p className="text-xs font-medium">No pending lead reminders.</p>
                       <span className="text-xs text-slate-500">
@@ -1071,7 +1071,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                               {reminder.mobile}
                             </span>
                             {reminder.assignedToName && (
-                              <span>• {reminder.assignedToName}</span>
+                              <span>â€¢ {reminder.assignedToName}</span>
                             )}
                           </div>
                         </div>
@@ -1084,7 +1084,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                               timeZone: "Asia/Kolkata",
                             })}
                           </span>
-                          <span className="text-xs text-slate-400 font-mono">
+                          <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
                             {new Date(reminder.callbackDate).toLocaleTimeString("en-IN", {
                               hour: "2-digit",
                               minute: "2-digit",
@@ -1103,7 +1103,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               {activeTab === "payments" && (
                 <>
                   {remindersTab.recentPayments.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-2">
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-2">
                       <CreditCard className="size-8 text-slate-300 dark:text-slate-600" />
                       <p className="text-xs font-medium">No recent payments recorded.</p>
                       <span className="text-xs text-slate-500">
@@ -1120,15 +1120,15 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                           <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                             {p.leadName}
                           </p>
-                          <p className="text-xs text-slate-400 font-mono">
-                            {p.modeName || "Standard Mode"} {p.ownerName ? `• ${p.ownerName}` : ""}
+                          <p className="text-xs text-slate-600 dark:text-slate-400 font-mono">
+                            {p.modeName || "Standard Mode"} {p.ownerName ? `â€¢ ${p.ownerName}` : ""}
                           </p>
                         </div>
                         <div className="text-right shrink-0">
                           <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-                            +₹{formatINR(p.amount)}
+                            +â‚¹{formatINR(p.amount)}
                           </div>
-                          <span className="text-xs text-slate-400 font-mono">
+                          <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
                             {new Date(p.paymentDate).toLocaleDateString("en-IN", {
                               day: "2-digit",
                               month: "2-digit",
@@ -1147,7 +1147,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               {activeTab === "events" && (
                 <>
                   {remindersTab.recentEvents.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-2">
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-2">
                       <History className="size-8 text-slate-300 dark:text-slate-600" />
                       <p className="text-xs font-medium">No activity logged today.</p>
                     </div>
@@ -1167,7 +1167,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                             </p>
                           )}
                         </div>
-                        <span className="text-xs text-slate-400 font-mono shrink-0">
+                        <span className="text-xs text-slate-600 dark:text-slate-400 font-mono shrink-0">
                           {new Date(evt.createdAt).toLocaleTimeString("en-IN", {
                             hour: "2-digit",
                             minute: "2-digit",
@@ -1194,7 +1194,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                   Lead Status Directory
                 </h3>
               </div>
-              <span className="text-xs font-semibold text-slate-400">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                 Quick Nav
               </span>
             </div>
@@ -1215,7 +1215,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                   <span className="text-base font-black text-slate-900 dark:text-white group-hover:text-[#4F6DF5] transition-colors">
                     {leadStatusStrip.unreadCount}
                   </span>
-                  <ArrowRight className="size-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRight className="size-3.5 text-slate-600 dark:text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </Link>
 
@@ -1234,7 +1234,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                   <span className="text-base font-black text-slate-900 dark:text-white group-hover:text-[#4F6DF5] transition-colors">
                     {leadStatusStrip.readCount}
                   </span>
-                  <ArrowRight className="size-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRight className="size-3.5 text-slate-600 dark:text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </Link>
 
@@ -1343,7 +1343,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
                 <button
                   type="button"
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors"
+                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors"
                   title="Menu"
                 >
                   <Menu className="size-4" />
@@ -1356,7 +1356,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               {/* Plot Area with Y-Axis Column and Bars */}
               <div className="relative flex-1 min-w-0 flex">
                 {/* Y-Axis Column */}
-                <div className="w-8 sm:w-10 flex flex-col justify-between text-right pr-2 text-xs text-slate-400 font-mono select-none shrink-0">
+                <div className="w-8 sm:w-10 flex flex-col justify-between text-right pr-2 text-xs text-slate-600 dark:text-slate-400 font-mono select-none shrink-0">
                   <span>{maxFollowupVal}</span>
                   <span>{Math.round(maxFollowupVal * 0.75)}</span>
                   <span>{Math.round(maxFollowupVal * 0.5)}</span>
@@ -1377,7 +1377,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
                   {/* Bars Row */}
                   {filteredFollowupPoints.length === 0 ? (
-                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-400">
+                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-600 dark:text-slate-400">
                       <p className="text-xs font-semibold">No follow-up activity for selected filter.</p>
                       <span className="text-xs text-slate-500 mt-1">
                         Switch Employee or Team to view registered follow-ups.
@@ -1486,7 +1486,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
                 <button
                   type="button"
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors"
+                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors"
                   title="Menu"
                 >
                   <Menu className="size-4" />
@@ -1499,7 +1499,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               {/* Plot Area with Y-Axis Column and Bars */}
               <div className="relative flex-1 min-w-0 flex">
                 {/* Y-Axis Column */}
-                <div className="w-8 sm:w-10 flex flex-col justify-between text-right pr-2 text-xs text-slate-400 font-mono select-none shrink-0">
+                <div className="w-8 sm:w-10 flex flex-col justify-between text-right pr-2 text-xs text-slate-600 dark:text-slate-400 font-mono select-none shrink-0">
                   <span>{maxFetchVal}</span>
                   <span>{Math.round(maxFetchVal * 0.75)}</span>
                   <span>{Math.round(maxFetchVal * 0.5)}</span>
@@ -1655,7 +1655,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
                 <button
                   type="button"
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors"
+                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors"
                   title="Menu"
                 >
                   <Menu className="size-4" />
@@ -1668,12 +1668,12 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               {/* Plot Area with Y-Axis Column and Bars */}
               <div className="relative flex-1 min-w-0 flex">
                 {/* Y-Axis Column */}
-                <div className="w-14 sm:w-16 flex flex-col justify-between text-right pr-2 text-xs text-slate-400 font-mono select-none shrink-0">
-                  <span>₹{formatINR(maxPaymentVal)}</span>
-                  <span>₹{formatINR(Math.round(maxPaymentVal * 0.75))}</span>
-                  <span>₹{formatINR(Math.round(maxPaymentVal * 0.5))}</span>
-                  <span>₹{formatINR(Math.round(maxPaymentVal * 0.25))}</span>
-                  <span>₹0</span>
+                <div className="w-14 sm:w-16 flex flex-col justify-between text-right pr-2 text-xs text-slate-600 dark:text-slate-400 font-mono select-none shrink-0">
+                  <span>â‚¹{formatINR(maxPaymentVal)}</span>
+                  <span>â‚¹{formatINR(Math.round(maxPaymentVal * 0.75))}</span>
+                  <span>â‚¹{formatINR(Math.round(maxPaymentVal * 0.5))}</span>
+                  <span>â‚¹{formatINR(Math.round(maxPaymentVal * 0.25))}</span>
+                  <span>â‚¹0</span>
                 </div>
 
                 {/* Plot Area with Grid Lines */}
@@ -1689,7 +1689,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
                   {/* Bars Row */}
                   {filteredPaymentPoints.length === 0 ? (
-                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-400">
+                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-600 dark:text-slate-400">
                       <p className="text-xs font-semibold">No payment collections for selected filter.</p>
                       <span className="text-xs text-slate-500 mt-1">
                         Approved payment transactions will plot automatically.
@@ -1711,7 +1711,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                             {/* Hover Tooltip */}
                             {isHovered && (
                               <div className="absolute -top-10 z-30 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none">
-                                {pt.label}: ₹{formatINR(pt.amount)}
+                                {pt.label}: â‚¹{formatINR(pt.amount)}
                               </div>
                             )}
 
@@ -1791,7 +1791,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
                 <button
                   type="button"
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors"
+                  className="p-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors"
                   title="Menu"
                 >
                   <Menu className="size-4" />
@@ -1804,7 +1804,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               {/* Plot Area with Dual Y-Axes */}
               <div className="relative flex-1 min-w-0 flex">
                 {/* Left Y-Axis: Calling Hours */}
-                <div className="w-8 sm:w-10 flex flex-col justify-between text-right pr-2 text-xs text-slate-400 font-mono select-none shrink-0">
+                <div className="w-8 sm:w-10 flex flex-col justify-between text-right pr-2 text-xs text-slate-600 dark:text-slate-400 font-mono select-none shrink-0">
                   <span>{maxCallingHours}h</span>
                   <span>{Math.round(maxCallingHours * 0.75)}h</span>
                   <span>{Math.round(maxCallingHours * 0.5)}h</span>
@@ -1825,7 +1825,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
                   {/* Calling Data Bars */}
                   {filteredCallingPoints.length === 0 ? (
-                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-400">
+                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center p-4 text-slate-600 dark:text-slate-400">
                       <p className="text-xs font-semibold">No call logs recorded yet.</p>
                       <span className="text-xs text-slate-500 mt-1">
                         Telecaller activities will plot here automatically.
@@ -1911,7 +1911,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
             {/* Bottom Legend */}
             <div className="pt-2 flex items-center justify-between text-xs min-w-0">
-              <span className="text-slate-400 truncate">Calling Hours</span>
+              <span className="text-slate-600 dark:text-slate-400 truncate">Calling Hours</span>
               <div className="flex items-center gap-4 text-slate-500 dark:text-slate-400 shrink-0">
                 <div className="flex items-center gap-1.5">
                   <span className="size-2 rounded-xs bg-slate-400 dark:bg-slate-500" />
@@ -2103,7 +2103,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     Total Leads: <span className="text-[#4F6DF5] dark:text-[#60A5FA]">{filteredReportLeads.length}</span>
                   </h3>
-                  <span className="text-xs text-slate-400 font-mono">
+                  <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
                     Live Disposition Breakdown
                   </span>
                 </div>
@@ -2155,7 +2155,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 </div>
 
                 {/* Scale Axis Line across bottom matching screenshot */}
-                <div className="pt-2 flex items-center justify-between text-xs text-slate-400 font-mono border-t border-slate-150 dark:border-white/[0.05] pl-24 sm:pl-36 pr-10">
+                <div className="pt-2 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 font-mono border-t border-slate-150 dark:border-white/[0.05] pl-24 sm:pl-36 pr-10">
                   <span>0</span>
                   <span>{Math.round(maxHorizontalCount * 0.25)}</span>
                   <span>{Math.round(maxHorizontalCount * 0.5)}</span>
@@ -2202,7 +2202,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
             <div className="flex flex-wrap items-center gap-3">
               {/* Date Range Picker */}
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-xs">
-                <Calendar className="size-3.5 text-slate-400 shrink-0" />
+                <Calendar className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                 <input
                   type="date"
                   value={reportStartDate}
@@ -2211,7 +2211,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                   title="From Date"
                   aria-label="Lead Record Date From"
                 />
-                <span className="text-slate-400">-</span>
+                <span className="text-slate-600 dark:text-slate-400">-</span>
                 <input
                   type="date"
                   value={reportEndDate}
@@ -2303,7 +2303,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 <tbody className="divide-y divide-slate-150 dark:divide-white/[0.05]">
                   {filteredReportLeads.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-10 text-center text-slate-400">
+                      <td colSpan={7} className="py-10 text-center text-slate-600 dark:text-slate-400">
                         No lead records found for current filter.
                       </td>
                     </tr>
@@ -2345,9 +2345,9 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
             {/* Top Selector / Header Bar */}
             <div className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
               <span>
-                Organization Performance Matrix • {leadReport.performance.length} Active Staff
+                Organization Performance Matrix â€¢ {leadReport.performance.length} Active Staff
               </span>
-              <ChevronDown className="size-4 text-slate-400" />
+              <ChevronDown className="size-4 text-slate-600 dark:text-slate-400" />
             </div>
 
             {/* Horizontal Multi-Column Row Layout */}
@@ -2369,7 +2369,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 <tbody className="divide-y divide-slate-150 dark:divide-white/[0.05]">
                   {leadReport.performance.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-8 text-center text-slate-400">
+                      <td colSpan={9} className="py-8 text-center text-slate-600 dark:text-slate-400">
                         No operators found in organization.
                       </td>
                     </tr>
@@ -2388,7 +2388,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                               <div className="font-bold text-slate-900 dark:text-white text-xs">
                                 {p.name}
                               </div>
-                              <div className="text-[11px] text-slate-400">
+                              <div className="text-[11px] text-slate-600 dark:text-slate-400">
                                 {p.teamName || "General Unit"}
                               </div>
                             </div>
@@ -2504,7 +2504,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06]">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Leads</span>
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Total Leads</span>
                 <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">
                   {leadReport.balance.totalLeads}
                 </div>
@@ -2554,7 +2554,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 <button
                   type="button"
                   onClick={() => setShowSalesMenu((prev) => !prev)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+                  className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
                   title="Menu"
                   aria-label="Download Menu"
                 >
@@ -2639,7 +2639,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                         >
                           {isHovered && (
                             <div className="absolute -top-12 z-30 px-3 py-1.5 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-white border border-white/10 text-xs font-bold shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none backdrop-blur-md">
-                              {bar.label}: ₹{formatINR(bar.amount)}
+                              {bar.label}: â‚¹{formatINR(bar.amount)}
                             </div>
                           )}
 
@@ -2678,7 +2678,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               <div className="p-4 rounded-xl bg-[#4F6DF5]/10 border border-[#4F6DF5]/20">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[#4F6DF5] dark:text-[#60A5FA]">Target</span>
                 <div className="text-2xl font-black text-[#4F6DF5] dark:text-[#60A5FA] mt-1">
-                  ₹{formatINR(target.targetAmount)}
+                  â‚¹{formatINR(target.targetAmount)}
                 </div>
               </div>
 
@@ -2687,12 +2687,12 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                   Approved Collection
                 </span>
                 <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-                  ₹{formatINR(target.achievedAmount)}
+                  â‚¹{formatINR(target.achievedAmount)}
                 </div>
               </div>
 
               <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06]">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Transactions</span>
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Total Transactions</span>
                 <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">
                   {payment.totalApprovedCount}
                 </div>
@@ -2715,7 +2715,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
             />
           ))
         ) : (
-          <div className="col-span-full py-12 text-center text-slate-400 bg-white/50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/80 dark:border-white/[0.08]">
+          <div className="col-span-full py-12 text-center text-slate-600 dark:text-slate-400 bg-white/50 dark:bg-slate-900/40 rounded-2xl border border-slate-200/80 dark:border-white/[0.08]">
             No active profile graphs configured.
           </div>
         )}

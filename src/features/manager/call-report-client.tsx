@@ -200,7 +200,7 @@ export function CallReportClient({
 
   const renderSortIndicator = (column: SortColumn) => {
     if (sortBy !== column) {
-      return <ArrowUpDown className="w-3 h-3 text-slate-400 group-hover:text-slate-600 transition-colors ml-1" />;
+      return <ArrowUpDown className="w-3 h-3 text-slate-600 dark:text-slate-400 group-hover:text-slate-600 transition-colors ml-1" />;
     }
     return sortOrder === "asc" ? (
       <ArrowUp className="w-3 h-3 text-blue-600 dark:text-blue-400 ml-1" />
@@ -236,7 +236,7 @@ export function CallReportClient({
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 items-center">
           {/* 1. From Date */}
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-600 dark:text-slate-400">
               <Calendar className="w-3.5 h-3.5" />
             </div>
             <input
@@ -253,7 +253,7 @@ export function CallReportClient({
 
           {/* 2. To Date */}
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-600 dark:text-slate-400">
               <Calendar className="w-3.5 h-3.5" />
             </div>
             <input
@@ -337,7 +337,7 @@ export function CallReportClient({
                 Reset Filters
               </button>
             ) : (
-              <div className="w-full py-2 text-xs text-center text-slate-400">
+              <div className="w-full py-2 text-xs text-center text-slate-600 dark:text-slate-400">
                 All filters active
               </div>
             )}
@@ -351,7 +351,7 @@ export function CallReportClient({
         <div className="p-4 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Search */}
           <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-600 dark:text-slate-400" />
             <input
               type="text"
               placeholder="Search records..."
@@ -469,7 +469,7 @@ export function CallReportClient({
               {records.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center">
-                    <div className="flex flex-col items-center justify-center gap-2 text-slate-400">
+                    <div className="flex flex-col items-center justify-center gap-2 text-slate-600 dark:text-slate-400">
                       <PhoneCall className="w-8 h-8 opacity-40" />
                       <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                         No call records found
@@ -493,13 +493,13 @@ export function CallReportClient({
 
                     {/* Ext */}
                     <td className="py-3 px-3 whitespace-nowrap">
-                      {r.ext !== "—" ? (
+                      {r.ext !== "â€”" ? (
                         <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
-                          <Hash className="w-3 h-3 text-slate-400" />
+                          <Hash className="w-3 h-3 text-slate-600 dark:text-slate-400" />
                           {r.ext}
                         </span>
                       ) : (
-                        <span className="text-slate-400 font-mono text-xs">—</span>
+                        <span className="text-slate-600 dark:text-slate-400 font-mono text-xs">â€”</span>
                       )}
                     </td>
 

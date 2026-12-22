@@ -367,7 +367,7 @@ export function AddPaymentModal({
 
       toast.success(
         "Payment Submitted",
-        `Payment of ₹${totalPaid.toLocaleString("en-IN")} submitted for review.`
+        `Payment of â‚¹${totalPaid.toLocaleString("en-IN")} submitted for review.`
       );
       onClose();
       if (onSuccess) onSuccess();
@@ -412,7 +412,7 @@ export function AddPaymentModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="size-5" />
@@ -437,7 +437,7 @@ export function AddPaymentModal({
         )}
 
         {isLoadingOptions ? (
-          <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-400">
+          <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-600 dark:text-slate-400">
             <Loader2 className="size-8 animate-spin text-emerald-500" />
             <span className="text-xs font-medium">Loading products and payment modes...</span>
           </div>
@@ -630,7 +630,7 @@ export function AddPaymentModal({
                               className="text-[10px] text-blue-600 dark:text-blue-400 font-medium block mt-0.5 truncate max-w-[140px]"
                               title={renewalHint}
                             >
-                              ℹ️ {renewalHint}
+                              â„¹ï¸ {renewalHint}
                             </span>
                           )}
                         </td>
@@ -670,14 +670,14 @@ export function AddPaymentModal({
                 <div className="flex justify-between text-slate-600 dark:text-slate-400">
                   <span>Amount Received (Base)</span>
                   <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                    ₹{baseAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    â‚¹{baseAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
                 {serviceChargeAmount > 0 && (
                   <div className="flex justify-between text-slate-600 dark:text-slate-400">
                     <span>Service Charge ({selectedMode?.charges}%)</span>
                     <span className="font-mono font-medium text-slate-700 dark:text-slate-300">
-                      ₹{serviceChargeAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                      â‚¹{serviceChargeAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                 )}
@@ -686,13 +686,13 @@ export function AddPaymentModal({
                     <div className="flex justify-between text-slate-600 dark:text-slate-400">
                       <span>CGST (9%)</span>
                       <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                        ₹{cgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        â‚¹{cgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="flex justify-between text-slate-600 dark:text-slate-400">
                       <span>SGST (9%)</span>
                       <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                        ₹{sgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        â‚¹{sgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                       </span>
                     </div>
                   </>
@@ -700,14 +700,14 @@ export function AddPaymentModal({
                   <div className="flex justify-between text-slate-600 dark:text-slate-400">
                     <span>IGST (18%)</span>
                     <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                      ₹{gstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                      â‚¹{gstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                 )}
                 <div className="pt-2 border-t border-slate-200 dark:border-white/[0.1] flex justify-between font-bold text-sm">
                   <span className="text-slate-900 dark:text-white">Total Paid</span>
                   <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                    ₹{totalPaid.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    â‚¹{totalPaid.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
@@ -830,7 +830,7 @@ export function ViewPaymentModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="size-5" />
@@ -847,7 +847,7 @@ export function ViewPaymentModal({
           )}
 
           {isLoading ? (
-            <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-400">
+            <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-600 dark:text-slate-400">
               <Loader2 className="size-7 animate-spin text-cyan-500" />
               <span className="text-xs font-medium">Loading payment records...</span>
             </div>
@@ -906,11 +906,11 @@ export function ViewPaymentModal({
                               {p.invoiceNumber}
                             </span>
                           ) : (
-                            <span className="text-slate-400 font-mono text-[11px]">—</span>
+                            <span className="text-slate-600 dark:text-slate-400 font-mono text-[11px]">â€”</span>
                           )}
                         </td>
                         <td className="py-3 px-3 max-w-[200px] truncate text-[11px] text-slate-600 dark:text-slate-400" title={p.description || ""}>
-                          {p.description || "—"}
+                          {p.description || "â€”"}
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap text-[11px] text-slate-600 dark:text-slate-400 font-medium">
                           {p.date}

@@ -649,7 +649,7 @@ function EmployeeLeadDrawerContent({
         <div className="px-6 py-3 bg-slate-50/70 dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between flex-wrap gap-3">
           <div className="space-y-1">
             <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <span className="text-slate-400 font-normal">@</span>
+              <span className="text-slate-600 dark:text-slate-400 font-normal">@</span>
               <span className="font-medium text-slate-600 dark:text-slate-300">Lead Owner:</span>
               <span className="font-bold text-slate-900 dark:text-white">
                 {lead?.assignedTo?.name || "Unassigned"}
@@ -667,7 +667,7 @@ function EmployeeLeadDrawerContent({
             <div className="text-xs font-mono text-[#4F6DF5] dark:text-[#60A5FA] font-bold">
               Lead Id: #{lead ? (lead.id.length > 8 ? lead.id.slice(-8).toUpperCase() : lead.id) : "..."}
             </div>
-            <div className="text-[11px] text-slate-400 font-medium">
+            <div className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">
               Last Updated: {formatLastUpdated(lead?.updatedAt || lead?.createdAt)}
             </div>
             <div className="flex items-center gap-2 pt-0.5">
@@ -728,7 +728,7 @@ function EmployeeLeadDrawerContent({
         {/* MAIN BODY: LEFT TABS & RIGHT PANELS */}
         <div className="flex-1 overflow-y-auto p-6 flex flex-col md:flex-row gap-6">
           {loading ? (
-            <div className="py-24 w-full flex flex-col items-center justify-center gap-2 text-slate-400 text-xs">
+            <div className="py-24 w-full flex flex-col items-center justify-center gap-2 text-slate-600 dark:text-slate-400 text-xs">
               <Loader2 className="size-8 animate-spin text-[#4F6DF5]" />
               <span>Loading lead details...</span>
             </div>
@@ -799,7 +799,7 @@ function EmployeeLeadDrawerContent({
                     {/* Investment */}
                     <Field label="Investment">
                       <div className="relative">
-                        <span className="absolute left-3 top-2.5 text-xs font-semibold text-slate-400">₹</span>
+                        <span className="absolute left-3 top-2.5 text-xs font-semibold text-slate-600 dark:text-slate-400">â‚¹</span>
                         <Input
                           type="text"
                           value={investment}
@@ -1032,7 +1032,7 @@ function EmployeeLeadDrawerContent({
             </Button>
           </div>
 
-          <div className="text-[11px] text-slate-400 font-medium">
+          <div className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">
             &copy; Stock Emphasis v4.2.0. All rights reserved.
           </div>
         </div>

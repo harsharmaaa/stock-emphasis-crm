@@ -299,7 +299,7 @@ export function AddInvoiceModal({
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="size-5" />
@@ -316,7 +316,7 @@ export function AddInvoiceModal({
           )}
 
           {isLoadingOptions ? (
-            <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
+            <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-600 dark:text-slate-400">
               <Loader2 className="size-6 animate-spin text-cyan-500" />
               <span className="text-xs font-medium">Loading products...</span>
             </div>
@@ -364,7 +364,7 @@ export function AddInvoiceModal({
                 {/* Total Paid Amount */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Total Paid Amount (₹) <span className="text-rose-500">*</span>
+                    Total Paid Amount (â‚¹) <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -467,8 +467,8 @@ export function AddInvoiceModal({
                 <div className="space-y-1.5 sm:col-span-2">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Internal Comment / Remarks{" "}
-                    <span className="text-[11px] font-normal text-slate-400">
-                      (Admin only — not shown on printed invoice)
+                    <span className="text-[11px] font-normal text-slate-600 dark:text-slate-400">
+                      (Admin only â€” not shown on printed invoice)
                     </span>
                   </label>
                   <textarea
@@ -488,7 +488,7 @@ export function AddInvoiceModal({
                     Base Amount
                   </span>
                   <span className="font-mono font-bold text-slate-900 dark:text-white">
-                    ₹{baseAmount.toLocaleString("en-IN")}
+                    â‚¹{baseAmount.toLocaleString("en-IN")}
                   </span>
                 </div>
                 {isMPLead ? (
@@ -498,7 +498,7 @@ export function AddInvoiceModal({
                         CGST (9%)
                       </span>
                       <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                        ₹{cgstAmount.toLocaleString("en-IN")}
+                        â‚¹{cgstAmount.toLocaleString("en-IN")}
                       </span>
                     </div>
                     <div>
@@ -506,7 +506,7 @@ export function AddInvoiceModal({
                         SGST (9%)
                       </span>
                       <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                        ₹{sgstAmount.toLocaleString("en-IN")}
+                        â‚¹{sgstAmount.toLocaleString("en-IN")}
                       </span>
                     </div>
                   </>
@@ -516,7 +516,7 @@ export function AddInvoiceModal({
                       IGST (18%)
                     </span>
                     <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                      ₹{gstAmount.toLocaleString("en-IN")}
+                      â‚¹{gstAmount.toLocaleString("en-IN")}
                     </span>
                   </div>
                 )}
@@ -525,7 +525,7 @@ export function AddInvoiceModal({
                     Total Paid
                   </span>
                   <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    ₹{parsedTotal.toLocaleString("en-IN")}
+                    â‚¹{parsedTotal.toLocaleString("en-IN")}
                   </span>
                 </div>
               </div>

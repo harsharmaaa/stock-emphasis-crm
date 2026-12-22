@@ -192,19 +192,19 @@ function AdminFetchModalContent({
 
         {/* Loading Spinner */}
         {loading ? (
-          <div className="py-16 flex flex-col items-center justify-center text-[var(--muted)] gap-3">
+          <div className="py-16 flex flex-col items-center justify-center text-[var(--muted-foreground)] gap-3">
             <Loader2 className="size-8 animate-spin text-[var(--brand)]" />
             <span className="text-xs font-medium">Loading active lead sources...</span>
           </div>
         ) : sources.length === 0 ? (
-          <div className="py-12 text-center text-xs text-[var(--muted)]">
+          <div className="py-12 text-center text-xs text-[var(--muted-foreground)]">
             No active lead sources found in the database.
           </div>
         ) : (
           /* 4-Column Source Table */
           <div className="overflow-y-auto max-h-[50vh] border border-[var(--border)] rounded-xl">
             <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-[var(--panel-solid)] border-b border-[var(--border)] text-[var(--muted)] font-semibold z-10">
+              <thead className="sticky top-0 bg-[var(--panel-solid)] border-b border-[var(--border)] text-[var(--muted-foreground)] font-semibold z-10">
                 <tr>
                   <th className="py-3 px-3 text-left">Lead Source</th>
                   <th className="py-3 px-3 text-center">Available</th>

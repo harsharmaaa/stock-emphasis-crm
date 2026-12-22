@@ -496,7 +496,7 @@ export function AdminShell({
             <form onSubmit={handleHeaderSearchSubmit} className="relative flex-1 min-w-0 max-w-[140px] sm:flex-initial sm:max-w-none">
               <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100/70 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 focus-within:border-[#4F6DF5] focus-within:ring-1 focus-within:ring-[#4F6DF5] w-full min-w-0 sm:w-36 md:w-40 lg:w-48 xl:w-56 sm:focus-within:w-48 md:focus-within:w-56 lg:focus-within:w-64 text-xs transition-all duration-200 shadow-xs">
                 <button type="submit" className="focus:outline-none cursor-pointer shrink-0" aria-label="Submit search">
-                  <Search className="size-3.5 text-slate-400 hover:text-[#4F6DF5] transition-colors shrink-0" />
+                  <Search className="size-3.5 text-slate-600 dark:text-slate-400 hover:text-[#4F6DF5] transition-colors shrink-0" />
                 </button>
                 <input
                   ref={headerSearchInputRef}
@@ -506,8 +506,8 @@ export function AdminShell({
                   placeholder="Search leads..."
                   className="w-full min-w-0 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
                 />
-                <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
-                  ⌘K
+                <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-600 dark:text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
+                  âŒ˜K
                 </kbd>
               </div>
             </form>
@@ -532,7 +532,7 @@ export function AdminShell({
                 }`}
                 aria-expanded={isLeadsMenuOpen}
                 aria-haspopup="true"
-                title="Leads — Click for All Leads, Hover for options"
+                title="Leads â€” Click for All Leads, Hover for options"
               >
                 <Smile className="size-3.5 shrink-0 text-[#4F6DF5] dark:text-[#60A5FA]" />
                 <span className="hidden md:inline">Leads</span>
@@ -683,7 +683,7 @@ export function AdminShell({
               >
                 <SlidersHorizontal className="size-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
                 <span className="hidden md:inline">Settings</span>
-                <ChevronDown className={`size-3 text-slate-400 transition-transform ${isSettingsMenuOpen ? "rotate-180" : ""}`} />
+                <ChevronDown className={`size-3 text-slate-600 dark:text-slate-400 transition-transform ${isSettingsMenuOpen ? "rotate-180" : ""}`} />
               </button>
 
               {isSettingsMenuOpen && (
@@ -840,7 +840,7 @@ export function AdminShell({
               disabled
               aria-disabled="true"
               className="hidden md:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed shrink-0"
-              title="Advisory Tips — Upcoming"
+              title="Advisory Tips â€” Upcoming"
               aria-label="Advisory Tips (Upcoming)"
             >
               <Lightbulb className="size-3.5 shrink-0" />
@@ -910,7 +910,7 @@ export function AdminShell({
                     </div>
                     <button
                       onClick={() => setIsNotificationsOpen(false)}
-                      className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
+                      className="text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
                       aria-label="Close notifications popover"
                     >
                       <X className="size-4" />
@@ -931,9 +931,9 @@ export function AdminShell({
                       onClick={() => setIsNotificationsOpen(false)}
                       className="text-[11px] font-medium text-[#4F6DF5] dark:text-[#60A5FA] hover:underline"
                     >
-                      View Activity Log →
+                      View Activity Log â†’
                     </Link>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-slate-600 dark:text-slate-400">
                       Live Telemetry
                     </span>
                   </div>
@@ -969,7 +969,7 @@ export function AdminShell({
                     {adminRole}
                   </span>
                 </div>
-                <ChevronDown className="size-3.5 text-slate-400 shrink-0" />
+                <ChevronDown className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
               </button>
 
               {/* Profile Dropdown Menu */}
@@ -989,7 +989,7 @@ export function AdminShell({
                     <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
                       {adminEmail}
                     </p>
-                    <div className="pt-1 flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <div className="pt-1 flex items-center gap-1.5 text-[10px] text-slate-600 dark:text-slate-400">
                       <span className="size-1.5 rounded-full bg-emerald-500" />
                       <span>Full Governance Privileges</span>
                     </div>
@@ -1010,7 +1010,7 @@ export function AdminShell({
                       onClick={() => setIsProfileOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
-                      <Settings className="size-4 text-slate-400" />
+                      <Settings className="size-4 text-slate-600 dark:text-slate-400" />
                       <span>System Settings</span>
                     </Link>
                     <Link
@@ -1018,7 +1018,7 @@ export function AdminShell({
                       onClick={() => setIsProfileOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
-                      <History className="size-4 text-slate-400" />
+                      <History className="size-4 text-slate-600 dark:text-slate-400" />
                       <span>Audit Activity Log</span>
                     </Link>
                   </div>
@@ -1082,7 +1082,7 @@ export function AdminShell({
                 type="button"
                 onClick={() => setIsViewAsModalOpen(false)}
                 disabled={Boolean(switchingUserId)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
+                className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
                 aria-label="Close modal"
               >
                 <X className="size-4" />
@@ -1091,7 +1091,7 @@ export function AdminShell({
 
             <div className="p-4 space-y-3 border-b border-slate-150 dark:border-slate-800">
               <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
-                <Search className="size-4 text-slate-400 shrink-0" />
+                <Search className="size-4 text-slate-600 dark:text-slate-400 shrink-0" />
                 <input
                   type="text"
                   value={viewAsSearch}
@@ -1161,7 +1161,7 @@ export function AdminShell({
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                           {user.email}
-                          {user.teamLabel ? ` · ${user.teamLabel}` : ""}
+                          {user.teamLabel ? ` Â· ${user.teamLabel}` : ""}
                         </div>
                       </div>
                       <span className="shrink-0 text-[11px] font-medium text-primary flex items-center gap-1">

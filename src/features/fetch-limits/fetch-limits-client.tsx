@@ -252,7 +252,7 @@ export function FetchLimitsClient({
         <div className="flex flex-col sm:flex-row items-center gap-3">
           {/* Search */}
           <div className="relative flex-1 w-full">
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none">
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none">
               <Icon name="Search" size={16} />
             </div>
             <Input
@@ -266,7 +266,7 @@ export function FetchLimitsClient({
 
           {/* Source Filter */}
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="text-[var(--muted)] shrink-0">
+            <div className="text-[var(--muted-foreground)] shrink-0">
               <Filter className="size-4" />
             </div>
             <Select
@@ -290,7 +290,7 @@ export function FetchLimitsClient({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[var(--line)] bg-slate-50/80 dark:bg-white/[0.03] text-[var(--muted)] font-semibold uppercase tracking-wider text-[10px]">
+              <tr className="border-b border-[var(--line)] bg-slate-50/80 dark:bg-white/[0.03] text-[var(--muted-foreground)] font-semibold uppercase tracking-wider text-[10px]">
                 <th className="py-3.5 pl-6 pr-3 w-12 text-center">#</th>
                 <th className="py-3.5 px-4 min-w-[280px]">Employee / Profiles</th>
                 <th className="py-3.5 px-4 text-center">Available Limit</th>
@@ -327,7 +327,7 @@ export function FetchLimitsClient({
                       className="hover:bg-slate-50/90 dark:hover:bg-white/[0.04] transition-colors"
                     >
                       {/* # Row Index */}
-                      <td className="py-4 pl-6 pr-3 text-center text-[var(--muted)] font-mono">
+                      <td className="py-4 pl-6 pr-3 text-center text-[var(--muted-foreground)] font-mono">
                         {idx + 1}
                       </td>
 
@@ -360,7 +360,7 @@ export function FetchLimitsClient({
                                       >
                                         {u.name}
                                         {u.username && (
-                                          <span className="text-[10px] text-[var(--muted)] ml-1">
+                                          <span className="text-[10px] text-[var(--muted-foreground)] ml-1">
                                             (@{u.username})
                                           </span>
                                         )}
@@ -377,7 +377,7 @@ export function FetchLimitsClient({
                             (u) => !rule.profiles.some((p) => p.id === u.employeeProfileId)
                           ).length > 0 && (
                             <div className="space-y-0.5 pt-1">
-                              <span className="text-[10px] text-[var(--muted)] uppercase font-semibold">
+                              <span className="text-[10px] text-[var(--muted-foreground)] uppercase font-semibold">
                                 Other Staff:
                               </span>
                               <div className="pl-3.5 border-l-2 border-[var(--border)]">
@@ -404,7 +404,7 @@ export function FetchLimitsClient({
                         <Badge tone="warn" className="font-bold">
                           ≤ {rule.availableLimit}
                         </Badge>
-                        <div className="text-[10px] text-[var(--muted)] mt-1">
+                        <div className="text-[10px] text-[var(--muted-foreground)] mt-1">
                           leads threshold
                         </div>
                       </td>
@@ -414,7 +414,7 @@ export function FetchLimitsClient({
                         <Badge tone="ok" className="font-bold">
                           {rule.fetchLimit}
                         </Badge>
-                        <div className="text-[10px] text-[var(--muted)] mt-1">
+                        <div className="text-[10px] text-[var(--muted-foreground)] mt-1">
                           per request
                         </div>
                       </td>
@@ -424,7 +424,7 @@ export function FetchLimitsClient({
                         <Badge tone="info" className="font-bold">
                           {rule.fetchCount}
                         </Badge>
-                        <div className="text-[10px] text-[var(--muted)] mt-1">
+                        <div className="text-[10px] text-[var(--muted-foreground)] mt-1">
                           {rule.totalFetchesUsed} request(s) used
                         </div>
                       </td>
@@ -441,7 +441,7 @@ export function FetchLimitsClient({
                         <div className="font-semibold text-[var(--text)]">
                           {rule.createdByName}
                         </div>
-                        <div className="text-[10px] text-[var(--muted)]">
+                        <div className="text-[10px] text-[var(--muted-foreground)]">
                           {new Date(rule.createdAt).toISOString().split("T")[0]}
                         </div>
                       </td>

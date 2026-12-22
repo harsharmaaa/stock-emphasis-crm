@@ -293,7 +293,7 @@ export function TrialHistoryClient({
               Profile
             </label>
             <div className="flex items-center rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/20">
-              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-400 shrink-0">
+              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 shrink-0">
                 <Layers className="size-3.5" />
               </div>
               <Select
@@ -320,7 +320,7 @@ export function TrialHistoryClient({
               Employee
             </label>
             <div className="flex items-center rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/20">
-              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-400 shrink-0">
+              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 shrink-0">
                 <User className="size-3.5" />
               </div>
               <Select
@@ -347,7 +347,7 @@ export function TrialHistoryClient({
               Lead Source
             </label>
             <div className="flex items-center rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/20">
-              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-400 shrink-0">
+              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 shrink-0">
                 <Tag className="size-3.5" />
               </div>
               <Select
@@ -374,7 +374,7 @@ export function TrialHistoryClient({
               From Date
             </label>
             <div className="flex items-center rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/20">
-              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-400 shrink-0">
+              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 shrink-0">
                 <Calendar className="size-3.5" />
               </div>
               <input
@@ -395,7 +395,7 @@ export function TrialHistoryClient({
               To Date
             </label>
             <div className="flex items-center rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/20">
-              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-400 shrink-0">
+              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 shrink-0">
                 <Calendar className="size-3.5" />
               </div>
               <input
@@ -416,7 +416,7 @@ export function TrialHistoryClient({
               Team
             </label>
             <div className="flex items-center rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/60 dark:bg-white/[0.02] overflow-hidden focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/20">
-              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-400 shrink-0">
+              <div className="flex items-center justify-center w-9 h-9 border-r border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 shrink-0">
                 <Users className="size-3.5" />
               </div>
               <Select
@@ -443,7 +443,7 @@ export function TrialHistoryClient({
       <Card className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3">
         {/* Search records... */}
         <div className="relative flex-1 max-w-md">
-          <Search className="size-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+          <Search className="size-4 text-slate-600 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
           <input
             type="text"
             value={search}
@@ -461,7 +461,7 @@ export function TrialHistoryClient({
                 setSearch("");
                 executeFetch({ search: "", page: 1 });
               }}
-              className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              className="absolute right-2.5 top-2.5 text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
             >
               <X className="size-3.5" />
             </button>
@@ -698,7 +698,7 @@ export function TrialHistoryClient({
               ) : (
                 <tr>
                   <td colSpan={9} className="py-16 text-center">
-                    <div className="flex flex-col items-center justify-center text-slate-400 gap-2">
+                    <div className="flex flex-col items-center justify-center text-slate-600 dark:text-slate-400 gap-2">
                       <div className="size-12 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-1">
                         <ScrollText className="size-6" />
                       </div>

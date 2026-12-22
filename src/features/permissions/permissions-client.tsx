@@ -408,7 +408,7 @@ function SearchableSelector({
 
   return (
     <div ref={containerRef} className="relative w-full max-w-md">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)] mb-1.5">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)] mb-1.5">
         {label}
       </div>
       <button
@@ -422,18 +422,18 @@ function SearchableSelector({
             <>
               <span className="font-semibold truncate">{selected.label}</span>
               {selected.sublabel && (
-                <span className="text-[11px] text-[var(--muted)] truncate">
+                <span className="text-[11px] text-[var(--muted-foreground)] truncate">
                   ({selected.sublabel})
                 </span>
               )}
             </>
           ) : (
-            <span className="text-[var(--muted)]">{placeholder}</span>
+            <span className="text-[var(--muted-foreground)]">{placeholder}</span>
           )}
         </div>
         <ChevronDown
           className={cn(
-            "size-4 text-[var(--muted)] shrink-0 transition-transform",
+            "size-4 text-[var(--muted-foreground)] shrink-0 transition-transform",
             open && "rotate-180"
           )}
         />
@@ -442,7 +442,7 @@ function SearchableSelector({
       {open && (
         <div className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-2 space-y-2">
           <div className="relative">
-            <Search className="size-3.5 text-[var(--muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="size-3.5 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               type="text"
               value={query}
@@ -454,7 +454,7 @@ function SearchableSelector({
           </div>
           <div className="max-h-64 overflow-y-auto space-y-0.5 pr-0.5">
             {filtered.length === 0 ? (
-              <div className="py-4 text-center text-xs text-[var(--muted)]">
+              <div className="py-4 text-center text-xs text-[var(--muted-foreground)]">
                 No matching records found.
               </div>
             ) : (
@@ -479,7 +479,7 @@ function SearchableSelector({
                     <div className="min-w-0">
                       <div className="truncate">{opt.label}</div>
                       {opt.sublabel && (
-                        <div className="text-[11px] text-[var(--muted)] truncate">
+                        <div className="text-[11px] text-[var(--muted-foreground)] truncate">
                           {opt.sublabel}
                         </div>
                       )}
@@ -585,12 +585,12 @@ function PermissionMatrixEditor({
                 {matrix.leads.enabled ? "Enabled" : "Disabled"}
               </Badge>
             </div>
-            <p className="text-xs text-[var(--muted)] mt-0.5">
+            <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
               Lead visibility scope, access hierarchy, and workspace sections.
             </p>
           </div>
           <div className="flex items-center gap-2.5">
-            <span className="text-xs font-medium text-[var(--muted)]">
+            <span className="text-xs font-medium text-[var(--muted-foreground)]">
               Module Access
             </span>
             <ToggleSwitch
@@ -611,7 +611,7 @@ function PermissionMatrixEditor({
           {/* Scope Mode & Access Level */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
                 Lead Scope Mode
               </div>
               <div className="inline-flex rounded-xl bg-slate-100/80 dark:bg-white/[0.04] p-1 border border-slate-200/80 dark:border-white/[0.08]">
@@ -636,7 +636,7 @@ function PermissionMatrixEditor({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
                 Access Level Hierarchy
               </div>
               <div className="inline-flex rounded-xl bg-slate-100/80 dark:bg-white/[0.04] p-1 border border-slate-200/80 dark:border-white/[0.08]">
@@ -663,7 +663,7 @@ function PermissionMatrixEditor({
 
           {/* Sections */}
           <div className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
               Lead Sections & Controls
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
@@ -705,7 +705,7 @@ function PermissionMatrixEditor({
                       {isEnabled ? "Enabled" : "Disabled"}
                     </Badge>
                   </div>
-                  <p className="text-xs text-[var(--muted)] mt-0.5 truncate">
+                  <p className="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">
                     {spec.description}
                   </p>
                 </div>
@@ -915,7 +915,7 @@ export function PermissionsClient({
             <div className="text-sm font-bold text-slate-900 dark:text-white">
               Global Master Permission Matrix
             </div>
-            <p className="text-xs text-[var(--muted)] mt-0.5">
+            <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
               Master acts as the organization-wide ceiling. Effective permissions are computed as{" "}
               <span className="font-semibold text-slate-700 dark:text-slate-200">
                 Master &amp;&amp; Profile
@@ -1002,7 +1002,7 @@ export function PermissionsClient({
           />
         </Card>
       ) : isLoadingProfile ? (
-        <Card className="p-10 text-center text-xs text-[var(--muted)]">
+        <Card className="p-10 text-center text-xs text-[var(--muted-foreground)]">
           Loading profile permissions...
         </Card>
       ) : profileMatrix ? (
@@ -1071,7 +1071,7 @@ export function PermissionsClient({
           />
         </Card>
       ) : isLoadingEmployee ? (
-        <Card className="p-10 text-center text-xs text-[var(--muted)]">
+        <Card className="p-10 text-center text-xs text-[var(--muted-foreground)]">
           Resolving effective permissions...
         </Card>
       ) : employeeResult ? (

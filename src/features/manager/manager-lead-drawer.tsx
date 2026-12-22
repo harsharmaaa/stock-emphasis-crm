@@ -324,7 +324,7 @@ function ManagerLeadDrawerContent({
                 </div>
                 {lead && (
                   <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                    {lead.mobile} {lead.city ? `• ${lead.city}` : ""}
+                    {lead.mobile} {lead.city ? `â€¢ ${lead.city}` : ""}
                   </p>
                 )}
               </div>
@@ -459,7 +459,7 @@ function ManagerLeadDrawerContent({
               <button
                 type="button"
                 onClick={handleCloseDrawer}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 aria-label="Close drawer"
               >
                 <X className="size-5" />
@@ -470,7 +470,7 @@ function ManagerLeadDrawerContent({
           {/* Body Content */}
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {loading && (
-              <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-3">
+              <div className="py-20 flex flex-col items-center justify-center text-slate-600 dark:text-slate-400 gap-3">
                 <Loader2 className="size-8 animate-spin text-blue-500" />
                 <span className="text-xs font-medium">Fetching team lead details...</span>
               </div>
@@ -534,32 +534,32 @@ function ManagerLeadDrawerContent({
                       <Building2 className="size-4 text-blue-500" />
                       <span>Assignment & Scope</span>
                     </span>
-                    <span className="text-[10px] font-semibold text-slate-400 bg-slate-200/70 dark:bg-white/[0.08] px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400 bg-slate-200/70 dark:bg-white/[0.08] px-2 py-0.5 rounded-full">
                       Admin-Managed
                     </span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div>
-                      <span className="text-slate-400 text-[11px] block">Assigned Staff</span>
+                      <span className="text-slate-600 dark:text-slate-400 text-[11px] block">Assigned Staff</span>
                       <span className="font-semibold text-slate-800 dark:text-slate-200 truncate block mt-0.5">
                         {lead.assignedTo?.name || "Unassigned"}
                       </span>
                       {lead.assignedTo?.email && (
-                        <span className="text-[10px] text-slate-400 font-mono block truncate">
+                        <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono block truncate">
                           {lead.assignedTo.email}
                         </span>
                       )}
                     </div>
                     <div>
-                      <span className="text-slate-400 text-[11px] block">Assigned Team</span>
+                      <span className="text-slate-600 dark:text-slate-400 text-[11px] block">Assigned Team</span>
                       <span className="font-semibold text-slate-800 dark:text-slate-200 truncate block mt-0.5">
                         {lead.team?.name || "No Team Assigned"}
                       </span>
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-200/60 dark:border-white/[0.06] flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <div className="pt-2 border-t border-slate-200/60 dark:border-white/[0.06] flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400">
                     <ShieldAlert className="size-3.5 text-blue-500 shrink-0" />
                     <span>Lead allotment and team transfers are governed exclusively by CRM Administrators.</span>
                   </div>
@@ -713,7 +713,7 @@ function ManagerLeadDrawerContent({
                   >
                     <span>Personal & KYC Information</span>
                     <ChevronDown
-                      className={`size-4 text-slate-400 transition-transform duration-200 ${
+                      className={`size-4 text-slate-600 dark:text-slate-400 transition-transform duration-200 ${
                         isDetailsExpanded ? "rotate-180" : ""
                       }`}
                     />

@@ -318,7 +318,7 @@ export function UploadLeadsClient({
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
                   <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
-                    <span className="text-[var(--muted)] block font-medium">
+                    <span className="text-[var(--muted-foreground)] block font-medium">
                       Imported
                     </span>
                     <span className="text-base font-bold text-[var(--ok)]">
@@ -326,7 +326,7 @@ export function UploadLeadsClient({
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
-                    <span className="text-[var(--muted)] block font-medium">
+                    <span className="text-[var(--muted-foreground)] block font-medium">
                       Skipped (Duplicate)
                     </span>
                     <span className="text-base font-bold text-[var(--warn)]">
@@ -334,7 +334,7 @@ export function UploadLeadsClient({
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[var(--glass-strong)] border border-[var(--line)]">
-                    <span className="text-[var(--muted)] block font-medium">
+                    <span className="text-[var(--muted-foreground)] block font-medium">
                       Invalid Rows
                     </span>
                     <span className="text-base font-bold text-[var(--err)]">
@@ -356,7 +356,7 @@ export function UploadLeadsClient({
                         Skipped Duplicates ({result.skippedDuplicates.length}):
                       </span>
                     </span>
-                    <div className="max-h-24 overflow-y-auto text-[10px] font-mono text-[var(--muted)] bg-[var(--glass-strong)] p-2 rounded-lg border border-[var(--line)] space-y-0.5">
+                    <div className="max-h-24 overflow-y-auto text-[10px] font-mono text-[var(--muted-foreground)] bg-[var(--glass-strong)] p-2 rounded-lg border border-[var(--line)] space-y-0.5">
                       {result.skippedDuplicates.map((dup, idx) => (
                         <div key={idx}>• Skipped (Duplicate): {dup}</div>
                       ))}
@@ -377,7 +377,7 @@ export function UploadLeadsClient({
                         Invalid Rows ({result.invalidRows.length}):
                       </span>
                     </span>
-                    <div className="max-h-24 overflow-y-auto text-[10px] font-mono text-[var(--muted)] bg-[var(--glass-strong)] p-2 rounded-lg border border-[var(--line)] space-y-0.5">
+                    <div className="max-h-24 overflow-y-auto text-[10px] font-mono text-[var(--muted-foreground)] bg-[var(--glass-strong)] p-2 rounded-lg border border-[var(--line)] space-y-0.5">
                       {result.invalidRows.map((r, idx) => (
                         <div key={idx}>
                           • Row {r.rowNumber}: {r.reason}
@@ -435,7 +435,7 @@ export function UploadLeadsClient({
                 type="file"
                 accept=".csv,text/csv"
                 onChange={handleFileChange}
-                className="block w-full text-xs text-[var(--muted)] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[var(--brand-tint)] file:text-[var(--brand)] hover:file:opacity-90 file:cursor-pointer cursor-pointer border border-[var(--field-border)] rounded-xl bg-[var(--field-bg)] p-1 transition-colors"
+                className="block w-full text-xs text-[var(--muted-foreground)] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[var(--brand-tint)] file:text-[var(--brand)] hover:file:opacity-90 file:cursor-pointer cursor-pointer border border-[var(--field-border)] rounded-xl bg-[var(--field-bg)] p-1 transition-colors"
               />
             </Field>
 
@@ -512,7 +512,7 @@ export function UploadLeadsClient({
               </Badge>
             </div>
             {/* Header Column Labels */}
-            <div className="flex items-center justify-between text-[11px] font-bold text-[var(--muted)] px-1 pt-1 border-t border-[var(--line)]">
+            <div className="flex items-center justify-between text-[11px] font-bold text-[var(--muted-foreground)] px-1 pt-1 border-t border-[var(--line)]">
               <span>Source</span>
               <div className="flex items-center gap-4 text-right">
                 <span className="w-14">Total</span>
@@ -541,7 +541,7 @@ export function UploadLeadsClient({
                       className={`w-16 font-mono font-bold text-xs px-1.5 py-0.5 rounded ${
                         unassignedCount > 0
                           ? "bg-[var(--ok-tint)] text-[var(--ok)]"
-                          : "text-[var(--muted)]"
+                          : "text-[var(--muted-foreground)]"
                       }`}
                     >
                       {unassignedCount.toLocaleString()}

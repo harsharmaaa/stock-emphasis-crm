@@ -32,6 +32,7 @@ import {
   Trash2,
   Search,
   ShieldAlert,
+  X,
 } from "lucide-react";
 
 interface TeamsManagementClientProps {
@@ -219,11 +220,32 @@ export function TeamsManagementClient({
     }
   };
 
-  const filteredTeams = teams.filter(
-    (t) =>
-      t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (t.description && t.description.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredTeams = normalizedSearch
+    ? teams.filter(
+        (t) =>
+          t.name.toLowerCase().includes(normalizedSearch) ||
+          (t.description && t.description.toLowerCase().includes(normalizedSearch)) ||
+          (t.leader &&
+            (t.leader.name.toLowerCase().includes(normalizedSearch) ||
+              t.leader.email.toLowerCase().includes(normalizedSearch))) ||
+          t.members.some(
+            (m) =>
+              m.name.toLowerCase().includes(normalizedSearch) ||
+              (m.manager && m.manager.name.toLowerCase().includes(normalizedSearch))
+          )
+      )
+    : teams;
+
+  const filteredEmployees = normalizedSearch
+    ? employees.filter(
+        (emp) =>
+          emp.name.toLowerCase().includes(normalizedSearch) ||
+          emp.email.toLowerCase().includes(normalizedSearch) ||
+          (emp.team && emp.team.name.toLowerCase().includes(normalizedSearch)) ||
+          (emp.manager && emp.manager.name.toLowerCase().includes(normalizedSearch))
+      )
+    : employees;
 
   const unassignedEmployees = employees.filter((e) => !e.teamId);
 
@@ -296,17 +318,28 @@ export function TeamsManagementClient({
       <Card className="p-3.5">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative w-full max-w-sm">
-            <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+            <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none" />
             <Input
               type="text"
-              placeholder="Search teams by name or description..."
+              placeholder="Search teams by name, description, lead, or member..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 text-xs"
+              className="pl-9 pr-8 text-xs"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                title="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
           </div>
 
-          <div className="text-xs text-[var(--muted)] flex items-center gap-2">
+          <div className="text-xs text-[var(--muted-foreground)] flex items-center gap-2">
             <span>Active Managers:</span>
             <Badge tone="info">{managers.length}</Badge>
           </div>
@@ -316,17 +349,28 @@ export function TeamsManagementClient({
       {/* Teams Grid Cards */}
       {filteredTeams.length === 0 ? (
         <Card className="p-8">
-          <EmptyState
-            icon="Users"
-            title="No Teams Found"
-            description="Create your first department squad or team using the button above."
-            actionLabel="Create Team"
-            actionIcon="Plus"
-            onAction={() => {
-              setCreateError(null);
-              setIsCreateModalOpen(true);
-            }}
-          />
+          {normalizedSearch ? (
+            <EmptyState
+              icon="Search"
+              title="No Matching Teams"
+              description={`No teams, leads, or members matched "${searchQuery.trim()}".`}
+              actionLabel="Clear Search"
+              actionIcon="X"
+              onAction={() => setSearchQuery("")}
+            />
+          ) : (
+            <EmptyState
+              icon="Users"
+              title="No Teams Found"
+              description="Create your first department squad or team using the button above."
+              actionLabel="Create Team"
+              actionIcon="Plus"
+              onAction={() => {
+                setCreateError(null);
+                setIsCreateModalOpen(true);
+              }}
+            />
+          )}
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -338,14 +382,14 @@ export function TeamsManagementClient({
               <div>
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-[var(--brand-soft)]/20 text-[var(--brand)] border border-[var(--brand)]/20">
+                    <div className="p-2 rounded-xl bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[var(--brand)] border border-[var(--brand)]/20">
                       <Layers className="size-4.5" />
                     </div>
                     <div>
                       <h2 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-[var(--brand)] transition-colors">
                         {team.name}
                       </h2>
-                      <span className="text-[11px] text-[var(--muted)] font-mono">
+                      <span className="text-[11px] text-[var(--muted-foreground)] font-mono">
                         {team.membersCount} {team.membersCount === 1 ? "Member" : "Members"}
                       </span>
                     </div>
@@ -355,7 +399,7 @@ export function TeamsManagementClient({
                     <button
                       type="button"
                       onClick={() => openEditModal(team)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                      className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                       title="Edit Team"
                     >
                       <Edit2 className="size-3.5" />
@@ -363,7 +407,7 @@ export function TeamsManagementClient({
                     <button
                       type="button"
                       onClick={() => setDeletingTeam(team)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
                       title="Delete Team"
                     >
                       <Trash2 className="size-3.5" />
@@ -379,25 +423,25 @@ export function TeamsManagementClient({
 
                 {/* Team Lead Pill */}
                 <div className="p-3 rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] mb-4">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] block mb-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-foreground)] block mb-1">
                     Team Lead
                   </span>
                   {team.leader ? (
                     <div className="flex items-center gap-2">
-                      <div className="flex items-center justify-center size-6 rounded-lg bg-[var(--brand-soft)]/20 text-[var(--brand)] border border-[var(--brand)]/20 text-[10px] font-bold">
+                      <div className="flex items-center justify-center size-6 rounded-lg bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 text-[var(--brand)] border border-[var(--brand)]/20 text-[10px] font-bold">
                         {team.leader.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
                         <span className="font-semibold text-xs text-slate-900 dark:text-white block truncate">
                           {team.leader.name}
                         </span>
-                        <span className="text-[10px] text-[var(--muted)] block truncate">
+                        <span className="text-[10px] text-[var(--muted-foreground)] block truncate">
                           {team.leader.email}
                         </span>
                       </div>
                     </div>
                   ) : (
-                    <span className="text-xs text-[var(--muted)] italic">
+                    <span className="text-xs text-[var(--muted-foreground)] italic">
                       No designated supervisor assigned
                     </span>
                   )}
@@ -406,14 +450,14 @@ export function TeamsManagementClient({
                 {/* Member Roster List Preview */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] flex items-center gap-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-foreground)] flex items-center gap-1">
                       <Users className="size-3" />
                       <span>Roster ({team.members.length})</span>
                     </span>
                   </div>
 
                   {team.members.length === 0 ? (
-                    <p className="text-[11px] text-[var(--muted)] italic py-2">
+                    <p className="text-[11px] text-[var(--muted-foreground)] italic py-2">
                       No members allocated to this squad yet.
                     </p>
                   ) : (
@@ -427,7 +471,7 @@ export function TeamsManagementClient({
                             <span className="font-medium text-slate-800 dark:text-slate-200 block truncate">
                               {m.name}
                             </span>
-                            <span className="text-[10px] text-[var(--muted)] block truncate">
+                            <span className="text-[10px] text-[var(--muted-foreground)] block truncate">
                               Manager: {m.manager ? m.manager.name : "None"}
                             </span>
                           </div>
@@ -441,7 +485,7 @@ export function TeamsManagementClient({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-200/60 dark:border-white/[0.06] mt-4 flex items-center justify-between text-[11px] text-[var(--muted)]">
+              <div className="pt-4 border-t border-slate-200/60 dark:border-white/[0.06] mt-4 flex items-center justify-between text-[11px] text-[var(--muted-foreground)]">
                 <span>Created {new Date(team.createdAt).toLocaleDateString()}</span>
                 <span className="font-mono">ID: {team.id.slice(-6)}</span>
               </div>
@@ -458,7 +502,7 @@ export function TeamsManagementClient({
               <Briefcase className="size-4.5 text-[var(--brand)]" />
               <span>Employee Squad Allocation</span>
             </h2>
-            <p className="text-xs text-[var(--muted)] mt-0.5">
+            <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
               Assign CRM operational staff to departmental squads and reporting supervisors.
             </p>
           </div>
@@ -479,25 +523,25 @@ export function TeamsManagementClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.04]">
-              {employees.length === 0 ? (
+              {filteredEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-[var(--muted)]">
-                    No employee accounts found.
+                  <td colSpan={5} className="py-8 text-center text-[var(--muted-foreground)]">
+                    {normalizedSearch ? "No matching employee accounts found." : "No employee accounts found."}
                   </td>
                 </tr>
               ) : (
-                employees.map((emp) => (
+                filteredEmployees.map((emp) => (
                   <tr
                     key={emp.id}
                     className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors"
                   >
                     <td className="py-3 px-4">
                       <div className="font-semibold text-slate-900 dark:text-white">{emp.name}</div>
-                      <div className="text-[11px] text-[var(--muted)] truncate max-w-xs">{emp.email}</div>
+                      <div className="text-[11px] text-[var(--muted-foreground)] truncate max-w-xs">{emp.email}</div>
                     </td>
                     <td className="py-3 px-4">
                       {emp.team ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--brand-soft)]/15 border border-[var(--brand)]/20 text-[var(--brand)] font-medium text-[11px]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#4F6DF5]/10 dark:bg-[#4F6DF5]/20 border border-[var(--brand)]/20 text-[var(--brand)] font-medium text-[11px]">
                           <Layers className="size-3" />
                           <span>{emp.team.name}</span>
                         </span>
@@ -511,7 +555,7 @@ export function TeamsManagementClient({
                           {emp.manager.name}
                         </div>
                       ) : (
-                        <span className="text-[var(--muted)] italic">No reporting manager</span>
+                        <span className="text-[var(--muted-foreground)] italic">No reporting manager</span>
                       )}
                     </td>
                     <td className="py-3 px-4">

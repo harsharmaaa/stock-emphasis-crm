@@ -108,8 +108,8 @@ export function EmployeeProfilesClient({
         statusFilter === "ALL"
           ? true
           : statusFilter === "ACTIVE"
-          ? p.isActive
-          : !p.isActive;
+            ? p.isActive
+            : !p.isActive;
 
       return matchesSearch && matchesDept && matchesStatus;
     });
@@ -302,7 +302,7 @@ export function EmployeeProfilesClient({
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         <Card className="p-4">
-          <div className="text-[11px] font-semibold text-[var(--muted)]">Total Profiles</div>
+          <div className="text-[11px] font-semibold text-[var(--muted-foreground)]">Total Profiles</div>
           <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
             {stats.total}
           </div>
@@ -314,7 +314,7 @@ export function EmployeeProfilesClient({
           </div>
         </Card>
         <Card className="p-4">
-          <div className="text-[11px] font-semibold text-[var(--muted)]">Hidden Profiles</div>
+          <div className="text-[11px] font-semibold text-[var(--muted-foreground)]">Hidden Profiles</div>
           <div className="text-2xl font-bold tracking-tight text-slate-500 dark:text-slate-400 mt-1">
             {stats.hidden}
           </div>
@@ -333,7 +333,7 @@ export function EmployeeProfilesClient({
           <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-3">
             {/* Search Input */}
             <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[var(--muted)]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[var(--muted-foreground)]" />
               <Input
                 type="text"
                 placeholder="Search profiles or departments..."
@@ -365,11 +365,10 @@ export function EmployeeProfilesClient({
                 key={filter}
                 type="button"
                 onClick={() => setStatusFilter(filter)}
-                className={`px-3 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${
-                  statusFilter === filter
-                    ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
+                className={`px-3 py-1 text-[11px] font-semibold rounded-lg transition-all cursor-pointer ${statusFilter === filter
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  }`}
               >
                 {filter === "ALL" ? "All" : filter === "ACTIVE" ? "Active" : "Hidden"}
               </button>
@@ -414,13 +413,13 @@ export function EmployeeProfilesClient({
                     key={p.id}
                     className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors"
                   >
-                    <td className="py-3.5 px-4 text-slate-400 font-mono">{idx + 1}</td>
+                    <td className="py-3.5 px-4 text-slate-600 dark:text-slate-400 font-mono">{idx + 1}</td>
                     <td className="py-3.5 px-4 font-semibold text-slate-900 dark:text-white">
                       {p.name}
                     </td>
                     <td className="py-3.5 px-4">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 font-medium text-[11px]">
-                        <Building2 className="size-3 text-[var(--muted)]" />
+                        <Building2 className="size-3 text-[var(--muted-foreground)]" />
                         {p.departmentName}
                       </span>
                     </td>
@@ -462,7 +461,7 @@ export function EmployeeProfilesClient({
                           type="button"
                           onClick={() => setDeletingProfile(p)}
                           disabled={actionLoadingId === p.id}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                           title="Delete profile"
                         >
                           <Trash2 className="size-3.5" />
@@ -680,32 +679,32 @@ export function EmployeeProfilesClient({
           <div className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50/60 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06]">
               <div>
-                <span className="text-[10px] text-[var(--muted)] block">Department</span>
+                <span className="text-[10px] text-[var(--muted-foreground)] block">Department</span>
                 <span className="font-semibold">{viewingProfile.departmentName}</span>
               </div>
               <div>
-                <span className="text-[10px] text-[var(--muted)] block">Status</span>
+                <span className="text-[10px] text-[var(--muted-foreground)] block">Status</span>
                 <Badge tone={viewingProfile.isActive ? "ok" : "warn"} dot>
                   {viewingProfile.isActive ? "Active" : "Hidden"}
                 </Badge>
               </div>
               <div>
-                <span className="text-[10px] text-[var(--muted)] block">Client Limit</span>
+                <span className="text-[10px] text-[var(--muted-foreground)] block">Client Limit</span>
                 <span className="font-mono font-semibold">{viewingProfile.clientLimit}</span>
               </div>
               <div>
-                <span className="text-[10px] text-[var(--muted)] block">Invoice Limit</span>
+                <span className="text-[10px] text-[var(--muted-foreground)] block">Invoice Limit</span>
                 <span className="font-mono font-semibold">{viewingProfile.invoiceLimit}</span>
               </div>
               <div>
-                <span className="text-[10px] text-[var(--muted)] block">Sales Limit</span>
+                <span className="text-[10px] text-[var(--muted-foreground)] block">Sales Limit</span>
                 <span className="font-mono font-semibold">{viewingProfile.salesLimit}</span>
               </div>
             </div>
 
             {viewingProfile.description && (
               <div>
-                <span className="text-[10px] text-[var(--muted)] block mb-1">Description</span>
+                <span className="text-[10px] text-[var(--muted-foreground)] block mb-1">Description</span>
                 <p className="p-3 rounded-xl bg-slate-50/60 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06]">
                   {viewingProfile.description}
                 </p>

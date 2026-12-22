@@ -783,7 +783,7 @@ export function ManagerLeadsClient({
 
   // Helper date formatter: DD-Mon-YYYY
   const formatDate = (dateStr: string | null | undefined) => {
-    if (!dateStr) return "—";
+    if (!dateStr) return "â€”";
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
@@ -1075,7 +1075,7 @@ export function ManagerLeadsClient({
 
                     {/* Assigned Employee */}
                     <div className="text-xs flex items-center gap-1.5 text-slate-800 dark:text-slate-200 font-medium pt-0.5">
-                      <User className="size-3.5 text-slate-400 shrink-0" />
+                      <User className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="truncate">
                         {lead.assignedTo?.name || "Unassigned"}
                       </span>
@@ -1091,7 +1091,7 @@ export function ManagerLeadsClient({
 
                     {/* Allotted / Fetched Date */}
                     <div className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1">
-                      <Clock className="size-3 text-slate-400 shrink-0" />
+                      <Clock className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span>Allotted: {formatDate(lead.updatedAt || lead.createdAt)}</span>
                     </div>
                   </div>
@@ -1124,12 +1124,12 @@ export function ManagerLeadsClient({
                           className="inline-flex items-center gap-1.5 hover:text-slate-900 dark:hover:text-slate-200 truncate"
                           title={lead.email}
                         >
-                          <Mail className="size-3.5 text-slate-400 shrink-0" />
+                          <Mail className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                           <span className="truncate">{lead.email}</span>
                         </a>
                       ) : (
-                        <div className="inline-flex items-center gap-1.5 text-slate-400">
-                          <Mail className="size-3.5 text-slate-400 shrink-0" />
+                        <div className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+                          <Mail className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                           <span>No email provided</span>
                         </div>
                       )}
@@ -1137,9 +1137,9 @@ export function ManagerLeadsClient({
 
                     {/* City / State */}
                     <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-                      <MapPin className="size-3.5 text-slate-400 shrink-0" />
+                      <MapPin className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="truncate">
-                        {[lead.city, lead.state].filter(Boolean).join(", ") || lead.state || lead.city || "—"}
+                        {[lead.city, lead.state].filter(Boolean).join(", ") || lead.state || lead.city || "â€”"}
                       </span>
                     </div>
                   </div>
@@ -1159,13 +1159,13 @@ export function ManagerLeadsClient({
                           {lead.leadResponse}
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500">—</span>
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500">â€”</span>
                       )}
                     </div>
 
                     {/* Comment/Note snippet */}
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
-                      <FileText className="size-3 text-slate-400 shrink-0" />
+                      <FileText className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="truncate" title={lead.description || "No comment"}>
                         {lead.description ? `Comment: ${lead.description}` : "No comment recorded"}
                       </span>
@@ -1173,15 +1173,15 @@ export function ManagerLeadsClient({
 
                     {/* Callback Date */}
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                      <CalendarClock className="size-3 text-slate-400 shrink-0" />
+                      <CalendarClock className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span>
-                        Callback: {lead.callbackDate ? formatDate(lead.callbackDate) : "—"}
+                        Callback: {lead.callbackDate ? formatDate(lead.callbackDate) : "â€”"}
                       </span>
                     </div>
 
                     {/* Lead Source Tag */}
                     <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-                      <Tag className="size-3 text-slate-400 shrink-0" />
+                      <Tag className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium border border-slate-250 dark:border-slate-700">
                         {lead.leadSource || "DIRECT"}
                       </span>
@@ -1201,7 +1201,7 @@ export function ManagerLeadsClient({
                       )}
                       {lead.investment && (
                         <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-                          Paid: ₹{lead.investment}
+                          Paid: â‚¹{lead.investment}
                         </span>
                       )}
                     </div>
@@ -1461,7 +1461,7 @@ export function ManagerLeadsClient({
 
                     {/* Last Updated Timestamp */}
                     <div className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                      <Clock className="size-3 text-slate-400 shrink-0" />
+                      <Clock className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span>Last Update: {formatDate(lead.updatedAt)}</span>
                     </div>
 
@@ -1554,7 +1554,7 @@ export function ManagerLeadsClient({
               <button
                 type="button"
                 onClick={() => setDetailsModalLead(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <X className="size-5" />
               </button>
@@ -1570,26 +1570,26 @@ export function ManagerLeadsClient({
                 </h4>
                 <div className="space-y-1 text-slate-700 dark:text-slate-300">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Mobile:</span>
+                    <span className="text-slate-600 dark:text-slate-400">Mobile:</span>
                     <span className="font-mono font-semibold">{detailsModalLead.mobile}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Alternate:</span>
-                    <span className="font-mono">{detailsModalLead.alternateMobile || "—"}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Alternate:</span>
+                    <span className="font-mono">{detailsModalLead.alternateMobile || "â€”"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Email:</span>
-                    <span>{detailsModalLead.email || "—"}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Email:</span>
+                    <span>{detailsModalLead.email || "â€”"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Location:</span>
+                    <span className="text-slate-600 dark:text-slate-400">Location:</span>
                     <span>
-                      {[detailsModalLead.city, detailsModalLead.state].filter(Boolean).join(", ") || "—"}
+                      {[detailsModalLead.city, detailsModalLead.state].filter(Boolean).join(", ") || "â€”"}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">District:</span>
-                    <span>{detailsModalLead.district || "—"}</span>
+                    <span className="text-slate-600 dark:text-slate-400">District:</span>
+                    <span>{detailsModalLead.district || "â€”"}</span>
                   </div>
                 </div>
               </div>
@@ -1602,24 +1602,24 @@ export function ManagerLeadsClient({
                 </h4>
                 <div className="space-y-1 text-slate-700 dark:text-slate-300">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Father&apos;s Name:</span>
-                    <span>{detailsModalLead.fatherName || "—"}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Father&apos;s Name:</span>
+                    <span>{detailsModalLead.fatherName || "â€”"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">DOB:</span>
+                    <span className="text-slate-600 dark:text-slate-400">DOB:</span>
                     <span>{formatDate(detailsModalLead.dob)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">PAN:</span>
-                    <span className="font-mono">{detailsModalLead.pan || "—"}</span>
+                    <span className="text-slate-600 dark:text-slate-400">PAN:</span>
+                    <span className="font-mono">{detailsModalLead.pan || "â€”"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Aadhaar:</span>
-                    <span className="font-mono">{detailsModalLead.aadhar || "—"}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Aadhaar:</span>
+                    <span className="font-mono">{detailsModalLead.aadhar || "â€”"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Occupation:</span>
-                    <span>{detailsModalLead.occupation || "—"}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Occupation:</span>
+                    <span>{detailsModalLead.occupation || "â€”"}</span>
                   </div>
                 </div>
               </div>
@@ -1632,22 +1632,22 @@ export function ManagerLeadsClient({
                 </h4>
                 <div className="space-y-1 text-slate-700 dark:text-slate-300">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Segment:</span>
-                    <span className="font-semibold">{detailsModalLead.segment || "—"}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Segment:</span>
+                    <span className="font-semibold">{detailsModalLead.segment || "â€”"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Investment Capital:</span>
+                    <span className="text-slate-600 dark:text-slate-400">Investment Capital:</span>
                     <span className="font-mono font-semibold">
-                      {detailsModalLead.investment ? `₹${detailsModalLead.investment}` : "—"}
+                      {detailsModalLead.investment ? `â‚¹${detailsModalLead.investment}` : "â€”"}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Profile Type:</span>
-                    <span>{detailsModalLead.profile || "—"}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Profile Type:</span>
+                    <span>{detailsModalLead.profile || "â€”"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Trading Experience:</span>
-                    <span>{detailsModalLead.experience || "—"}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Trading Experience:</span>
+                    <span>{detailsModalLead.experience || "â€”"}</span>
                   </div>
                 </div>
               </div>
@@ -1660,23 +1660,23 @@ export function ManagerLeadsClient({
                 </h4>
                 <div className="space-y-1 text-slate-700 dark:text-slate-300">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Status:</span>
+                    <span className="text-slate-600 dark:text-slate-400">Status:</span>
                     <span className="font-bold text-blue-600 dark:text-blue-400">{detailsModalLead.status}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Lead Response:</span>
-                    <span>{detailsModalLead.leadResponse || "—"}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Lead Response:</span>
+                    <span>{detailsModalLead.leadResponse || "â€”"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Lead Source:</span>
+                    <span className="text-slate-600 dark:text-slate-400">Lead Source:</span>
                     <span>{detailsModalLead.leadSource || "DIRECT"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Assigned To:</span>
+                    <span className="text-slate-600 dark:text-slate-400">Assigned To:</span>
                     <span className="font-semibold">{detailsModalLead.assignedTo?.name || "Unassigned"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Team:</span>
+                    <span className="text-slate-600 dark:text-slate-400">Team:</span>
                     <span>{detailsModalLead.team?.name || "Unassigned"}</span>
                   </div>
                 </div>
@@ -1727,7 +1727,7 @@ export function ManagerLeadsClient({
               <button
                 type="button"
                 onClick={() => setTimelineModalLead(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <X className="size-4.5" />
               </button>
@@ -1738,7 +1738,7 @@ export function ManagerLeadsClient({
               {/* Step 1: Created */}
               <div className="relative pl-6 pb-2 border-l-2 border-blue-500">
                 <div className="size-3 rounded-full bg-blue-500 absolute -left-[7px] top-0 ring-4 ring-blue-500/20" />
-                <span className="text-[10px] text-slate-400 font-mono">
+                <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
                   {formatDate(timelineModalLead.createdAt)}
                 </span>
                 <h5 className="font-bold text-slate-900 dark:text-white">Lead Registered</h5>
@@ -1750,7 +1750,7 @@ export function ManagerLeadsClient({
               {/* Step 2: Allotment */}
               <div className="relative pl-6 pb-2 border-l-2 border-cyan-500">
                 <div className="size-3 rounded-full bg-cyan-500 absolute -left-[7px] top-0 ring-4 ring-cyan-500/20" />
-                <span className="text-[10px] text-slate-400 font-mono">
+                <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
                   {formatDate(timelineModalLead.updatedAt || timelineModalLead.createdAt)}
                 </span>
                 <h5 className="font-bold text-slate-900 dark:text-white">Team Allotment</h5>
@@ -1762,7 +1762,7 @@ export function ManagerLeadsClient({
               {/* Step 3: Latest Disposition */}
               <div className="relative pl-6">
                 <div className="size-3 rounded-full bg-emerald-500 absolute -left-[7px] top-0 ring-4 ring-emerald-500/20" />
-                <span className="text-[10px] text-slate-400 font-mono">
+                <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
                   {formatDate(timelineModalLead.updatedAt)}
                 </span>
                 <h5 className="font-bold text-slate-900 dark:text-white">

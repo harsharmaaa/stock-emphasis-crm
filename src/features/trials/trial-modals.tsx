@@ -201,7 +201,7 @@ export function AddFreeTrialModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="size-5" />
@@ -217,7 +217,7 @@ export function AddFreeTrialModal({
             </label>
 
             {isLoadingProducts ? (
-              <div className="py-8 flex flex-col items-center justify-center gap-2 text-slate-400">
+              <div className="py-8 flex flex-col items-center justify-center gap-2 text-slate-600 dark:text-slate-400">
                 <Loader2 className="size-6 animate-spin text-cyan-500" />
                 <span className="text-xs">Loading available service packages...</span>
               </div>
@@ -462,7 +462,7 @@ export function ViewTrialModal({ isOpen, onClose, lead }: ViewTrialModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="size-5" />
@@ -472,7 +472,7 @@ export function ViewTrialModal({ isOpen, onClose, lead }: ViewTrialModalProps) {
         {/* Content Table matching employeAddactionViewTrial.jpg */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {isLoading ? (
-            <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
+            <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-600 dark:text-slate-400">
               <Loader2 className="size-6 animate-spin text-cyan-500" />
               <span className="text-xs">Loading previous free trials...</span>
             </div>

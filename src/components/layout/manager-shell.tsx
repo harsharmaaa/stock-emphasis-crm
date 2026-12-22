@@ -436,7 +436,7 @@ export function ManagerShell({
             <form onSubmit={handleHeaderSearchSubmit} className="relative flex-1 min-w-0 max-w-[140px] sm:flex-initial sm:max-w-none">
               <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100/70 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 focus-within:border-[#4F6DF5] focus-within:ring-1 focus-within:ring-[#4F6DF5] w-full min-w-0 sm:w-36 md:w-40 lg:w-48 xl:w-56 sm:focus-within:w-48 md:focus-within:w-56 lg:focus-within:w-64 text-xs transition-all duration-200 shadow-xs">
                 <button type="submit" className="focus:outline-none cursor-pointer shrink-0" aria-label="Submit search">
-                  <Search className="size-3.5 text-slate-400 hover:text-[#4F6DF5] transition-colors shrink-0" />
+                  <Search className="size-3.5 text-slate-600 dark:text-slate-400 hover:text-[#4F6DF5] transition-colors shrink-0" />
                 </button>
                 <input
                   ref={headerSearchInputRef}
@@ -446,8 +446,8 @@ export function ManagerShell({
                   placeholder="Search leads..."
                   className="w-full min-w-0 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
                 />
-                <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
-                  ⌘K
+                <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-600 dark:text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
+                  âŒ˜K
                 </kbd>
               </div>
             </form>
@@ -473,7 +473,7 @@ export function ManagerShell({
                 }`}
                 aria-expanded={isLeadsMenuOpen}
                 aria-haspopup="true"
-                title="Leads — Click for Team Leads, Hover for options"
+                title="Leads â€” Click for Team Leads, Hover for options"
               >
                 <Smile className="size-3.5 shrink-0 text-[#4F6DF5] dark:text-[#60A5FA]" />
                 <span className="hidden md:inline">Leads</span>
@@ -508,7 +508,7 @@ export function ManagerShell({
                           <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                             Add Lead
                           </span>
-                          <span className="text-[10px] text-slate-400 block truncate">
+                          <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                             Register new prospective lead
                           </span>
                         </div>
@@ -529,7 +529,7 @@ export function ManagerShell({
                           <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                             Unread Leads
                           </span>
-                          <span className="text-[10px] text-slate-400 block truncate">
+                          <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                             Fresh unallocated inquiries
                           </span>
                         </div>
@@ -550,7 +550,7 @@ export function ManagerShell({
                           <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                             Read Leads
                           </span>
-                          <span className="text-[10px] text-slate-400 block truncate">
+                          <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                             Reviewed team prospect records
                           </span>
                         </div>
@@ -574,7 +574,7 @@ export function ManagerShell({
                           <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                             Followups
                           </span>
-                          <span className="text-[10px] text-slate-400 block truncate">
+                          <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                             Scheduled client callbacks
                           </span>
                         </div>
@@ -595,7 +595,7 @@ export function ManagerShell({
                           <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                             Trial
                           </span>
-                          <span className="text-[10px] text-slate-400 block truncate">
+                          <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                             Active 2-day trial services
                           </span>
                         </div>
@@ -616,7 +616,7 @@ export function ManagerShell({
                           <span className="text-xs font-semibold block text-slate-900 dark:text-white group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] transition-colors">
                             Clients
                           </span>
-                          <span className="text-[10px] text-slate-400 block truncate">
+                          <span className="text-[10px] text-slate-600 dark:text-slate-400 block truncate">
                             Converted paid customers
                           </span>
                         </div>
@@ -660,7 +660,7 @@ export function ManagerShell({
               disabled
               aria-disabled="true"
               className="hidden md:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed shrink-0"
-              title="Advisory Tips — Upcoming"
+              title="Advisory Tips â€” Upcoming"
               aria-label="Advisory Tips (Upcoming)"
             >
               <Lightbulb className="size-3.5 shrink-0" />
@@ -722,7 +722,7 @@ export function ManagerShell({
                     </div>
                     <button
                       onClick={() => setIsNotificationsOpen(false)}
-                      className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
+                      className="text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
                       aria-label="Close notifications popover"
                     >
                       <X className="size-4" />
@@ -743,9 +743,9 @@ export function ManagerShell({
                       onClick={() => setIsNotificationsOpen(false)}
                       className="text-[11px] font-medium text-[#4F6DF5] dark:text-[#60A5FA] hover:underline"
                     >
-                      View Activity Log →
+                      View Activity Log â†’
                     </Link>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-slate-600 dark:text-slate-400">
                       Live Telemetry
                     </span>
                   </div>
@@ -781,7 +781,7 @@ export function ManagerShell({
                     {managerRole}
                   </span>
                 </div>
-                <ChevronDown className="size-3.5 text-slate-400 shrink-0" />
+                <ChevronDown className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
               </button>
 
               {/* Profile Dropdown Menu */}
@@ -801,7 +801,7 @@ export function ManagerShell({
                     <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
                       {managerEmail}
                     </p>
-                    <div className="pt-1 flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <div className="pt-1 flex items-center gap-1.5 text-[10px] text-slate-600 dark:text-slate-400">
                       <span className="size-1.5 rounded-full bg-emerald-500" />
                       <span>Operational Supervision</span>
                     </div>
@@ -814,7 +814,7 @@ export function ManagerShell({
                       onClick={() => setIsProfileOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
-                      <Briefcase className="size-4 text-slate-400" />
+                      <Briefcase className="size-4 text-slate-600 dark:text-slate-400" />
                       <span>Manager Dashboard</span>
                     </Link>
                     <Link
@@ -822,7 +822,7 @@ export function ManagerShell({
                       onClick={() => setIsProfileOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
-                      <History className="size-4 text-slate-400" />
+                      <History className="size-4 text-slate-600 dark:text-slate-400" />
                       <span>Operations Activity</span>
                     </Link>
                   </div>
@@ -860,7 +860,7 @@ export function ManagerShell({
               <Eye className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <span>
                 Viewing as <strong className="font-semibold">{managerName}</strong> ({managerRole})
-                {impersonatorName ? ` · Signed in as ${impersonatorName}` : ""} · Read-only mode
+                {impersonatorName ? ` Â· Signed in as ${impersonatorName}` : ""} Â· Read-only mode
               </span>
             </div>
             <button
