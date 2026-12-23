@@ -783,7 +783,7 @@ export function ManagerLeadsClient({
 
   // Helper date formatter: DD-Mon-YYYY
   const formatDate = (dateStr: string | null | undefined) => {
-    if (!dateStr) return "â€”";
+    if (!dateStr) return "—";
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
@@ -1139,7 +1139,7 @@ export function ManagerLeadsClient({
                     <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
                       <MapPin className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="truncate">
-                        {[lead.city, lead.state].filter(Boolean).join(", ") || lead.state || lead.city || "â€”"}
+                        {[lead.city, lead.state].filter(Boolean).join(", ") || lead.state || lead.city || "—"}
                       </span>
                     </div>
                   </div>
@@ -1159,7 +1159,7 @@ export function ManagerLeadsClient({
                           {lead.leadResponse}
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500">â€”</span>
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500">—</span>
                       )}
                     </div>
 
@@ -1175,7 +1175,7 @@ export function ManagerLeadsClient({
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                       <CalendarClock className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span>
-                        Callback: {lead.callbackDate ? formatDate(lead.callbackDate) : "â€”"}
+                        Callback: {lead.callbackDate ? formatDate(lead.callbackDate) : "—"}
                       </span>
                     </div>
 
@@ -1201,7 +1201,7 @@ export function ManagerLeadsClient({
                       )}
                       {lead.investment && (
                         <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-                          Paid: â‚¹{lead.investment}
+                          Paid: ₹{lead.investment}
                         </span>
                       )}
                     </div>
@@ -1575,21 +1575,21 @@ export function ManagerLeadsClient({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Alternate:</span>
-                    <span className="font-mono">{detailsModalLead.alternateMobile || "â€”"}</span>
+                    <span className="font-mono">{detailsModalLead.alternateMobile || "—"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Email:</span>
-                    <span>{detailsModalLead.email || "â€”"}</span>
+                    <span>{detailsModalLead.email || "—"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Location:</span>
                     <span>
-                      {[detailsModalLead.city, detailsModalLead.state].filter(Boolean).join(", ") || "â€”"}
+                      {[detailsModalLead.city, detailsModalLead.state].filter(Boolean).join(", ") || "—"}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">District:</span>
-                    <span>{detailsModalLead.district || "â€”"}</span>
+                    <span>{detailsModalLead.district || "—"}</span>
                   </div>
                 </div>
               </div>
@@ -1603,7 +1603,7 @@ export function ManagerLeadsClient({
                 <div className="space-y-1 text-slate-700 dark:text-slate-300">
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Father&apos;s Name:</span>
-                    <span>{detailsModalLead.fatherName || "â€”"}</span>
+                    <span>{detailsModalLead.fatherName || "—"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">DOB:</span>
@@ -1611,15 +1611,15 @@ export function ManagerLeadsClient({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">PAN:</span>
-                    <span className="font-mono">{detailsModalLead.pan || "â€”"}</span>
+                    <span className="font-mono">{detailsModalLead.pan || "—"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Aadhaar:</span>
-                    <span className="font-mono">{detailsModalLead.aadhar || "â€”"}</span>
+                    <span className="font-mono">{detailsModalLead.aadhar || "—"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Occupation:</span>
-                    <span>{detailsModalLead.occupation || "â€”"}</span>
+                    <span>{detailsModalLead.occupation || "—"}</span>
                   </div>
                 </div>
               </div>
@@ -1633,21 +1633,21 @@ export function ManagerLeadsClient({
                 <div className="space-y-1 text-slate-700 dark:text-slate-300">
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Segment:</span>
-                    <span className="font-semibold">{detailsModalLead.segment || "â€”"}</span>
+                    <span className="font-semibold">{detailsModalLead.segment || "—"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Investment Capital:</span>
                     <span className="font-mono font-semibold">
-                      {detailsModalLead.investment ? `â‚¹${detailsModalLead.investment}` : "â€”"}
+                      {detailsModalLead.investment ? `₹${detailsModalLead.investment}` : "—"}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Profile Type:</span>
-                    <span>{detailsModalLead.profile || "â€”"}</span>
+                    <span>{detailsModalLead.profile || "—"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Trading Experience:</span>
-                    <span>{detailsModalLead.experience || "â€”"}</span>
+                    <span>{detailsModalLead.experience || "—"}</span>
                   </div>
                 </div>
               </div>
@@ -1665,7 +1665,7 @@ export function ManagerLeadsClient({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Lead Response:</span>
-                    <span>{detailsModalLead.leadResponse || "â€”"}</span>
+                    <span>{detailsModalLead.leadResponse || "—"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600 dark:text-slate-400">Lead Source:</span>

@@ -312,7 +312,7 @@ export function PaymentHistoryClient({
         }
       />
 
-      {/* Top Filter Card â€” 2 Rows Layout */}
+      {/* Top Filter Card — 2 Rows Layout */}
       <Card className="p-4 transition-all">
         {/* Row 1 */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-3">
@@ -703,7 +703,7 @@ export function PaymentHistoryClient({
 
                     {/* Payment Amount */}
                     <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
-                      â‚¹{p.amount.toLocaleString("en-IN")}
+                      ₹{p.amount.toLocaleString("en-IN")}
                     </td>
 
                     {/* Mode */}
@@ -765,7 +765,7 @@ export function PaymentHistoryClient({
               </span>
               <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
                 <CreditCard className="w-3.5 h-3.5" />
-                <span>Total = â‚¹{totalAmount.toLocaleString("en-IN")}</span>
+                <span>Total = ₹{totalAmount.toLocaleString("en-IN")}</span>
               </span>
             </div>
           </div>

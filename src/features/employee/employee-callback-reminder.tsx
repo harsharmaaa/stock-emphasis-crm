@@ -406,7 +406,7 @@ export function EmployeeCallbackBell() {
                           <span className={timeInfo.color}>{timeInfo.label}</span>
                           {item.leadResponse && (
                             <span className="text-[10px] text-slate-600 dark:text-slate-400 truncate max-w-[120px]">
-                              â€¢ {item.leadResponse}
+                              • {item.leadResponse}
                             </span>
                           )}
                         </div>
@@ -705,7 +705,7 @@ export function EmployeeDashboardCallbackBanner() {
                       : "text-[#4F6DF5] dark:text-[#60A5FA]"
                   }`}
                 >
-                  {isOverdue ? "Overdue" : "Today"} â€¢ {timeStr}
+                  {isOverdue ? "Overdue" : "Today"} • {timeStr}
                 </span>
               </div>
 

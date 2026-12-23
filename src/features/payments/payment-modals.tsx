@@ -367,7 +367,7 @@ export function AddPaymentModal({
 
       toast.success(
         "Payment Submitted",
-        `Payment of â‚¹${totalPaid.toLocaleString("en-IN")} submitted for review.`
+        `Payment of ₹${totalPaid.toLocaleString("en-IN")} submitted for review.`
       );
       onClose();
       if (onSuccess) onSuccess();
@@ -630,7 +630,7 @@ export function AddPaymentModal({
                               className="text-[10px] text-blue-600 dark:text-blue-400 font-medium block mt-0.5 truncate max-w-[140px]"
                               title={renewalHint}
                             >
-                              â„¹ï¸ {renewalHint}
+                              ℹ️ {renewalHint}
                             </span>
                           )}
                         </td>
@@ -670,14 +670,14 @@ export function AddPaymentModal({
                 <div className="flex justify-between text-slate-600 dark:text-slate-400">
                   <span>Amount Received (Base)</span>
                   <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                    â‚¹{baseAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    ₹{baseAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
                 {serviceChargeAmount > 0 && (
                   <div className="flex justify-between text-slate-600 dark:text-slate-400">
                     <span>Service Charge ({selectedMode?.charges}%)</span>
                     <span className="font-mono font-medium text-slate-700 dark:text-slate-300">
-                      â‚¹{serviceChargeAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                      ₹{serviceChargeAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                 )}
@@ -686,13 +686,13 @@ export function AddPaymentModal({
                     <div className="flex justify-between text-slate-600 dark:text-slate-400">
                       <span>CGST (9%)</span>
                       <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                        â‚¹{cgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        ₹{cgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="flex justify-between text-slate-600 dark:text-slate-400">
                       <span>SGST (9%)</span>
                       <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                        â‚¹{sgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        ₹{sgstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                       </span>
                     </div>
                   </>
@@ -700,14 +700,14 @@ export function AddPaymentModal({
                   <div className="flex justify-between text-slate-600 dark:text-slate-400">
                     <span>IGST (18%)</span>
                     <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                      â‚¹{gstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                      ₹{gstAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                 )}
                 <div className="pt-2 border-t border-slate-200 dark:border-white/[0.1] flex justify-between font-bold text-sm">
                   <span className="text-slate-900 dark:text-white">Total Paid</span>
                   <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                    â‚¹{totalPaid.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    ₹{totalPaid.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
@@ -906,11 +906,11 @@ export function ViewPaymentModal({
                               {p.invoiceNumber}
                             </span>
                           ) : (
-                            <span className="text-slate-600 dark:text-slate-400 font-mono text-[11px]">â€”</span>
+                            <span className="text-slate-600 dark:text-slate-400 font-mono text-[11px]">—</span>
                           )}
                         </td>
                         <td className="py-3 px-3 max-w-[200px] truncate text-[11px] text-slate-600 dark:text-slate-400" title={p.description || ""}>
-                          {p.description || "â€”"}
+                          {p.description || "—"}
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap text-[11px] text-slate-600 dark:text-slate-400 font-medium">
                           {p.date}

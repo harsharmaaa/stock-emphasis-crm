@@ -208,7 +208,7 @@ function EmployeeSearchInput() {
           className="w-full min-w-0 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
         />
         <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-600 dark:text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
-          âŒ˜K
+          ⌘K
         </kbd>
       </div>
 
@@ -236,7 +236,7 @@ function EmployeeSearchInput() {
                       {lead.name}
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono">
-                      {lead.mobile} Â· #{lead.id.slice(-8)}
+                      {lead.mobile} · #{lead.id.slice(-8)}
                     </div>
                   </div>
                   <Badge tone="info" className="text-[10px] px-1.5 py-0 shrink-0">
@@ -248,7 +248,7 @@ function EmployeeSearchInput() {
           )}
           <div className="pt-1.5 mt-1.5 border-t border-slate-150 dark:border-slate-800 px-2 py-1 text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
             <span>Press Enter for full results</span>
-            <span className="font-mono">â†µ</span>
+            <span className="font-mono">↵</span>
           </div>
         </div>
       )}
@@ -658,7 +658,7 @@ export function EmployeeShell({
                     }`}
                     aria-haspopup="true"
                     aria-expanded={isLeadsMenuOpen}
-                    title="Leads â€” Click for Leads Desk, ArrowDown or click arrow for options"
+                    title="Leads — Click for Leads Desk, ArrowDown or click arrow for options"
                   >
                     <Smile className="size-3.5 shrink-0 text-[#4F6DF5] dark:text-[#60A5FA]" />
                     <span className="hidden md:inline">Leads</span>
@@ -1018,7 +1018,7 @@ export function EmployeeShell({
                 <Eye className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
                 <span>
                   Viewing as <strong className="font-semibold">{employeeName}</strong> ({employeeRole})
-                  {impersonatorName ? ` Â· Signed in as ${impersonatorName}` : ""} Â· Read-only mode
+                  {impersonatorName ? ` · Signed in as ${impersonatorName}` : ""} · Read-only mode
                 </span>
               </div>
               <button

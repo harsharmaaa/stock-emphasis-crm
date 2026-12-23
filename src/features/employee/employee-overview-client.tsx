@@ -139,7 +139,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
     tabbedReports,
   } = data;
 
-  // Format currency in Indian format (â‚¹)
+  // Format currency in Indian format (₹)
   const formatINR = (val: number) => {
     return new Intl.NumberFormat("en-IN", {
       maximumFractionDigits: 0,
@@ -562,7 +562,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                   </span>
                 </div>
                 <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-baseline gap-1 mt-0.5 truncate">
-                  <span className="text-slate-600 dark:text-slate-400 text-lg font-bold">â‚¹</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-lg font-bold">₹</span>
                   <span>{formatINR(target.achievedAmount)}</span>
                 </div>
               </div>
@@ -571,7 +571,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                   Target
                 </span>
                 <div className="text-xl sm:text-2xl font-bold text-slate-700 dark:text-slate-300 tracking-tight flex items-baseline justify-end gap-1 mt-0.5 truncate">
-                  <span className="text-slate-600 dark:text-slate-400 text-sm font-semibold">â‚¹</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-sm font-semibold">₹</span>
                   <span>{formatINR(target.targetAmount)}</span>
                 </div>
               </div>
@@ -579,7 +579,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
 
             <TargetProgress
               title="Milestone Completion"
-              caption={`${targetPacing.text} â€¢ â‚¹${formatINR(target.achievedAmount)} of â‚¹${formatINR(target.targetAmount)} goal`}
+              caption={`${targetPacing.text} • ₹${formatINR(target.achievedAmount)} of ₹${formatINR(target.targetAmount)} goal`}
               percent={target.achievementPercent}
               className="mt-2 bg-white/40 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/[0.06]"
             />
@@ -739,7 +739,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                             {reminder.mobile}
                           </span>
                           {reminder.leadSource && (
-                            <span>â€¢ {reminder.leadSource}</span>
+                            <span>• {reminder.leadSource}</span>
                           )}
                         </div>
                       </div>
@@ -789,12 +789,12 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                           {p.leadName}
                         </p>
                         <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
-                          {p.modeName || "Standard Mode"} {p.paymentType ? `â€¢ ${p.paymentType}` : ""}
+                          {p.modeName || "Standard Mode"} {p.paymentType ? `• ${p.paymentType}` : ""}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-                          +â‚¹{formatINR(p.amount)}
+                          +₹{formatINR(p.amount)}
                         </div>
                         <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
                           {new Date(p.paymentDate).toLocaleDateString("en-IN", {
@@ -867,17 +867,17 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             </div>
 
             <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-              â‚¹{formatINR(payment.totalApprovedAmount)}
+              ₹{formatINR(payment.totalApprovedAmount)}
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium">
               <span className="text-slate-500 dark:text-slate-400 truncate">
                 {payment.lastPaymentDaysAgo !== null
                   ? `${payment.lastPaymentDaysAgo} Days ago`
                   : "No past payment"}:{" "}
-                <span className="font-bold text-slate-700 dark:text-slate-200">â‚¹{formatINR(payment.lastPaymentAmount)}</span>
+                <span className="font-bold text-slate-700 dark:text-slate-200">₹{formatINR(payment.lastPaymentAmount)}</span>
               </span>
               <span className="text-emerald-600 dark:text-emerald-400 truncate">
-                Today: <span className="font-bold">â‚¹{formatINR(payment.todayApprovedAmount)}</span>
+                Today: <span className="font-bold">₹{formatINR(payment.todayApprovedAmount)}</span>
               </span>
             </div>
           </div>
@@ -1538,7 +1538,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                           >
                             {isHovered && (
                               <div className="absolute -top-11 z-30 px-3 py-1.5 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-white border border-white/10 text-xs font-bold shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none backdrop-blur-md">
-                                {pt.label}: â‚¹{formatINR(pt.amount)}
+                                {pt.label}: ₹{formatINR(pt.amount)}
                               </div>
                             )}
 
@@ -1577,13 +1577,13 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
           {/* Bottom Summary Bar matching empDashOVerview3.png */}
           <div className="pt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2.5 min-w-0">
             <div className="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-[#4F6DF5]/10 border border-[#4F6DF5]/20 text-[#4F6DF5] dark:text-[#60A5FA] text-xs font-semibold text-center truncate">
-              Target: â‚¹{formatINR(target.targetAmount)}
+              Target: ₹{formatINR(target.targetAmount)}
             </div>
             <Badge tone={target.achievementPercent >= 100 ? "ok" : "info"} className="w-full sm:w-auto text-center justify-center">
               {target.achievementPercent}% Achieved
             </Badge>
             <div className="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-semibold text-center truncate">
-              Collected: â‚¹{formatINR(target.achievedAmount)}
+              Collected: ₹{formatINR(target.achievedAmount)}
             </div>
           </div>
         </Card>
@@ -2310,7 +2310,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                         >
                           {isHovered && (
                             <div className="absolute -top-12 z-30 px-3 py-1.5 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-white border border-white/10 text-xs font-bold shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none backdrop-blur-md">
-                              {bar.label}: â‚¹{formatINR(bar.amount)}
+                              {bar.label}: ₹{formatINR(bar.amount)}
                             </div>
                           )}
 
@@ -2353,7 +2353,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                     Approved Sales Receipts ({tabbedReports.sales.length})
                   </h4>
                   <Badge tone="ok">
-                    â‚¹{formatINR(target.achievedAmount)} Total
+                    ₹{formatINR(target.achievedAmount)} Total
                   </Badge>
                 </div>
                 <div className="overflow-x-auto">
@@ -2376,7 +2376,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                           <td className="py-2.5 text-slate-600 dark:text-slate-300">{s.modeName || "Standard"}</td>
                           <td className="py-2.5 font-mono text-slate-500 dark:text-slate-400">{s.invoiceNumber || s.serialNo || "-"}</td>
                           <td className="py-2.5 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                            +â‚¹{formatINR(s.amount)}
+                            +₹{formatINR(s.amount)}
                           </td>
                           <td className="py-2.5 font-mono text-xs text-slate-400 dark:text-slate-500 text-right">
                             {new Date(s.paymentDate).toLocaleDateString("en-IN", {

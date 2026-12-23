@@ -507,7 +507,7 @@ export function AdminShell({
                   className="w-full min-w-0 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
                 />
                 <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-600 dark:text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
-                  âŒ˜K
+                  ⌘K
                 </kbd>
               </div>
             </form>
@@ -532,7 +532,7 @@ export function AdminShell({
                 }`}
                 aria-expanded={isLeadsMenuOpen}
                 aria-haspopup="true"
-                title="Leads â€” Click for All Leads, Hover for options"
+                title="Leads — Click for All Leads, Hover for options"
               >
                 <Smile className="size-3.5 shrink-0 text-[#4F6DF5] dark:text-[#60A5FA]" />
                 <span className="hidden md:inline">Leads</span>
@@ -840,7 +840,7 @@ export function AdminShell({
               disabled
               aria-disabled="true"
               className="hidden md:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed shrink-0"
-              title="Advisory Tips â€” Upcoming"
+              title="Advisory Tips — Upcoming"
               aria-label="Advisory Tips (Upcoming)"
             >
               <Lightbulb className="size-3.5 shrink-0" />
@@ -931,7 +931,7 @@ export function AdminShell({
                       onClick={() => setIsNotificationsOpen(false)}
                       className="text-[11px] font-medium text-[#4F6DF5] dark:text-[#60A5FA] hover:underline"
                     >
-                      View Activity Log â†’
+                      View Activity Log →
                     </Link>
                     <span className="text-[10px] text-slate-600 dark:text-slate-400">
                       Live Telemetry
@@ -1161,7 +1161,7 @@ export function AdminShell({
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                           {user.email}
-                          {user.teamLabel ? ` Â· ${user.teamLabel}` : ""}
+                          {user.teamLabel ? ` · ${user.teamLabel}` : ""}
                         </div>
                       </div>
                       <span className="shrink-0 text-[11px] font-medium text-primary flex items-center gap-1">

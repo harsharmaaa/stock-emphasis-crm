@@ -799,7 +799,7 @@ function EmployeeLeadDrawerContent({
                     {/* Investment */}
                     <Field label="Investment">
                       <div className="relative">
-                        <span className="absolute left-3 top-2.5 text-xs font-semibold text-slate-600 dark:text-slate-400">â‚¹</span>
+                        <span className="absolute left-3 top-2.5 text-xs font-semibold text-slate-600 dark:text-slate-400">₹</span>
                         <Input
                           type="text"
                           value={investment}

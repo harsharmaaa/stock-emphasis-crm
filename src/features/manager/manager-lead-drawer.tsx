@@ -324,7 +324,7 @@ function ManagerLeadDrawerContent({
                 </div>
                 {lead && (
                   <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                    {lead.mobile} {lead.city ? `â€¢ ${lead.city}` : ""}
+                    {lead.mobile} {lead.city ? `• ${lead.city}` : ""}
                   </p>
                 )}
               </div>

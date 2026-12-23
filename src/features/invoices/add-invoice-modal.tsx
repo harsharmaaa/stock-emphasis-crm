@@ -364,7 +364,7 @@ export function AddInvoiceModal({
                 {/* Total Paid Amount */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Total Paid Amount (â‚¹) <span className="text-rose-500">*</span>
+                    Total Paid Amount (₹) <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -468,7 +468,7 @@ export function AddInvoiceModal({
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Internal Comment / Remarks{" "}
                     <span className="text-[11px] font-normal text-slate-600 dark:text-slate-400">
-                      (Admin only â€” not shown on printed invoice)
+                      (Admin only — not shown on printed invoice)
                     </span>
                   </label>
                   <textarea
@@ -488,7 +488,7 @@ export function AddInvoiceModal({
                     Base Amount
                   </span>
                   <span className="font-mono font-bold text-slate-900 dark:text-white">
-                    â‚¹{baseAmount.toLocaleString("en-IN")}
+                    ₹{baseAmount.toLocaleString("en-IN")}
                   </span>
                 </div>
                 {isMPLead ? (
@@ -498,7 +498,7 @@ export function AddInvoiceModal({
                         CGST (9%)
                       </span>
                       <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                        â‚¹{cgstAmount.toLocaleString("en-IN")}
+                        ₹{cgstAmount.toLocaleString("en-IN")}
                       </span>
                     </div>
                     <div>
@@ -506,7 +506,7 @@ export function AddInvoiceModal({
                         SGST (9%)
                       </span>
                       <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                        â‚¹{sgstAmount.toLocaleString("en-IN")}
+                        ₹{sgstAmount.toLocaleString("en-IN")}
                       </span>
                     </div>
                   </>
@@ -516,7 +516,7 @@ export function AddInvoiceModal({
                       IGST (18%)
                     </span>
                     <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                      â‚¹{gstAmount.toLocaleString("en-IN")}
+                      ₹{gstAmount.toLocaleString("en-IN")}
                     </span>
                   </div>
                 )}
@@ -525,7 +525,7 @@ export function AddInvoiceModal({
                     Total Paid
                   </span>
                   <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    â‚¹{parsedTotal.toLocaleString("en-IN")}
+                    ₹{parsedTotal.toLocaleString("en-IN")}
                   </span>
                 </div>
               </div>

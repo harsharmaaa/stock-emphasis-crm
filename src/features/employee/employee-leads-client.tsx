@@ -870,7 +870,7 @@ export function EmployeeLeadsClient({
   };
 
   const formatDate = (dateStr: string | null | undefined) => {
-    if (!dateStr) return "â€”";
+    if (!dateStr) return "—";
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
@@ -1160,7 +1160,7 @@ export function EmployeeLeadsClient({
 
             {/* 5. Paid Range */}
             <div className="relative">
-              <span className="absolute left-3 top-2 text-xs font-semibold text-slate-600 dark:text-slate-400">â‚¹</span>
+              <span className="absolute left-3 top-2 text-xs font-semibold text-slate-600 dark:text-slate-400">₹</span>
               <Input
                 type="text"
                 value={filterState.paidRange}
@@ -1440,7 +1440,7 @@ export function EmployeeLeadsClient({
                     <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
                       <MapPin className="size-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="truncate">
-                        {[lead.city, lead.state].filter(Boolean).join(", ") || lead.state || lead.city || "â€”"}
+                        {[lead.city, lead.state].filter(Boolean).join(", ") || lead.state || lead.city || "—"}
                       </span>
                     </div>
                   </div>
@@ -1459,7 +1459,7 @@ export function EmployeeLeadsClient({
                           {lead.leadResponse}
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500">â€”</span>
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500">—</span>
                       )}
                     </div>
 
@@ -1473,7 +1473,7 @@ export function EmployeeLeadsClient({
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                       <CalendarClock className="size-3 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span>
-                        Callback: {lead.callbackDate ? formatDate(lead.callbackDate) : "â€”"}
+                        Callback: {lead.callbackDate ? formatDate(lead.callbackDate) : "—"}
                       </span>
                     </div>
 
@@ -1497,7 +1497,7 @@ export function EmployeeLeadsClient({
                       )}
                       {lead.investment && (
                         <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-                          Investment: â‚¹{lead.investment}
+                          Investment: ₹{lead.investment}
                         </span>
                       )}
                     </div>

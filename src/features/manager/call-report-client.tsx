@@ -493,13 +493,13 @@ export function CallReportClient({
 
                     {/* Ext */}
                     <td className="py-3 px-3 whitespace-nowrap">
-                      {r.ext !== "â€”" ? (
+                      {r.ext !== "—" ? (
                         <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
                           <Hash className="w-3 h-3 text-slate-600 dark:text-slate-400" />
                           {r.ext}
                         </span>
                       ) : (
-                        <span className="text-slate-600 dark:text-slate-400 font-mono text-xs">â€”</span>
+                        <span className="text-slate-600 dark:text-slate-400 font-mono text-xs">—</span>
                       )}
                     </td>
 

@@ -447,7 +447,7 @@ export function ManagerShell({
                   className="w-full min-w-0 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
                 />
                 <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-slate-600 dark:text-slate-400 bg-white/70 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.1] rounded shrink-0">
-                  âŒ˜K
+                  ⌘K
                 </kbd>
               </div>
             </form>
@@ -473,7 +473,7 @@ export function ManagerShell({
                 }`}
                 aria-expanded={isLeadsMenuOpen}
                 aria-haspopup="true"
-                title="Leads â€” Click for Team Leads, Hover for options"
+                title="Leads — Click for Team Leads, Hover for options"
               >
                 <Smile className="size-3.5 shrink-0 text-[#4F6DF5] dark:text-[#60A5FA]" />
                 <span className="hidden md:inline">Leads</span>
@@ -660,7 +660,7 @@ export function ManagerShell({
               disabled
               aria-disabled="true"
               className="hidden md:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed shrink-0"
-              title="Advisory Tips â€” Upcoming"
+              title="Advisory Tips — Upcoming"
               aria-label="Advisory Tips (Upcoming)"
             >
               <Lightbulb className="size-3.5 shrink-0" />
@@ -743,7 +743,7 @@ export function ManagerShell({
                       onClick={() => setIsNotificationsOpen(false)}
                       className="text-[11px] font-medium text-[#4F6DF5] dark:text-[#60A5FA] hover:underline"
                     >
-                      View Activity Log â†’
+                      View Activity Log →
                     </Link>
                     <span className="text-[10px] text-slate-600 dark:text-slate-400">
                       Live Telemetry
@@ -860,7 +860,7 @@ export function ManagerShell({
               <Eye className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <span>
                 Viewing as <strong className="font-semibold">{managerName}</strong> ({managerRole})
-                {impersonatorName ? ` Â· Signed in as ${impersonatorName}` : ""} Â· Read-only mode
+                {impersonatorName ? ` · Signed in as ${impersonatorName}` : ""} · Read-only mode
               </span>
             </div>
             <button

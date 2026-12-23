@@ -21,7 +21,7 @@ export function EmployeeLeadDetailsModal({
   if (!isOpen || !lead) return null;
 
   const formatDate = (dateStr: string | null | undefined) => {
-    if (!dateStr) return "â€”";
+    if (!dateStr) return "—";
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
@@ -87,24 +87,24 @@ export function EmployeeLeadDetailsModal({
           <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-white/[0.04]">
             <span className="text-slate-500 dark:text-slate-400">Alt Mobile:</span>
             <span className="font-mono text-slate-800 dark:text-slate-200">
-              {lead.alternateMobile || "â€”"}
+              {lead.alternateMobile || "—"}
             </span>
           </div>
           <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-white/[0.04]">
             <span className="text-slate-500 dark:text-slate-400">Email:</span>
             <span className="text-slate-800 dark:text-slate-200 truncate max-w-[200px]" title={lead.email || ""}>
-              {lead.email || "â€”"}
+              {lead.email || "—"}
             </span>
           </div>
           <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-white/[0.04]">
             <span className="text-slate-500 dark:text-slate-400">Location:</span>
             <span className="text-slate-800 dark:text-slate-200">
-              {[lead.city, lead.state].filter(Boolean).join(", ") || "â€”"}
+              {[lead.city, lead.state].filter(Boolean).join(", ") || "—"}
             </span>
           </div>
           <div className="flex justify-between py-1">
             <span className="text-slate-500 dark:text-slate-400">District:</span>
-            <span className="text-slate-800 dark:text-slate-200">{lead.district || "â€”"}</span>
+            <span className="text-slate-800 dark:text-slate-200">{lead.district || "—"}</span>
           </div>
         </Card>
 
@@ -117,27 +117,27 @@ export function EmployeeLeadDetailsModal({
           <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-white/[0.04]">
             <span className="text-slate-500 dark:text-slate-400">Profile:</span>
             <span className="font-semibold text-slate-800 dark:text-slate-200">
-              {lead.profile || "â€”"}
+              {lead.profile || "—"}
             </span>
           </div>
           <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-white/[0.04]">
             <span className="text-slate-500 dark:text-slate-400">Investment:</span>
             <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">
-              {lead.investment ? `â‚¹${lead.investment}` : "â€”"}
+              {lead.investment ? `₹${lead.investment}` : "—"}
             </span>
           </div>
           <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-white/[0.04]">
             <span className="text-slate-500 dark:text-slate-400">Segment:</span>
-            <span className="text-slate-800 dark:text-slate-200">{lead.segment || "â€”"}</span>
+            <span className="text-slate-800 dark:text-slate-200">{lead.segment || "—"}</span>
           </div>
           <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-white/[0.04]">
             <span className="text-slate-500 dark:text-slate-400">Occupation:</span>
-            <span className="text-slate-800 dark:text-slate-200">{lead.occupation || "â€”"}</span>
+            <span className="text-slate-800 dark:text-slate-200">{lead.occupation || "—"}</span>
           </div>
           <div className="flex justify-between py-1">
             <span className="text-slate-500 dark:text-slate-400">PAN / GST:</span>
             <span className="font-mono text-slate-800 dark:text-slate-200">
-              {[lead.pan, lead.gstin].filter(Boolean).join(" / ") || "â€”"}
+              {[lead.pan, lead.gstin].filter(Boolean).join(" / ") || "—"}
             </span>
           </div>
         </Card>
@@ -160,7 +160,7 @@ export function EmployeeLeadDetailsModal({
             <div>
               <span className="text-slate-600 dark:text-slate-400 block text-[10px]">Call Response</span>
               <span className="font-semibold text-slate-800 dark:text-slate-200 block mt-1">
-                {lead.leadResponse || "â€”"}
+                {lead.leadResponse || "—"}
               </span>
             </div>
             <div>
@@ -173,7 +173,7 @@ export function EmployeeLeadDetailsModal({
               <span className="text-slate-600 dark:text-slate-400 block text-[10px]">Next Callback</span>
               <span className="font-medium text-slate-800 dark:text-slate-200 block mt-1 flex items-center gap-1">
                 <CalendarClock className="size-3 text-slate-600 dark:text-slate-400" />
-                <span>{lead.callbackDate ? formatDate(lead.callbackDate) : "â€”"}</span>
+                <span>{lead.callbackDate ? formatDate(lead.callbackDate) : "—"}</span>
               </span>
             </div>
           </div>

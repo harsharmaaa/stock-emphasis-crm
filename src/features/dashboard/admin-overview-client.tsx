@@ -669,7 +669,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                   Achieved
                 </span>
                 <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-baseline gap-1 mt-0.5 truncate">
-                  <span className="text-slate-600 dark:text-slate-400 text-lg font-bold">â‚¹</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-lg font-bold">₹</span>
                   <span>{formatINR(target.achievedAmount)}</span>
                 </div>
               </div>
@@ -678,7 +678,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                   Target
                 </span>
                 <div className="text-xl sm:text-2xl font-bold text-slate-700 dark:text-slate-300 tracking-tight flex items-baseline justify-end gap-1 mt-0.5 truncate">
-                  <span className="text-slate-600 dark:text-slate-400 text-sm font-semibold">â‚¹</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-sm font-semibold">₹</span>
                   <span>{formatINR(target.targetAmount)}</span>
                 </div>
               </div>
@@ -767,7 +767,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               </div>
             </div>
             <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-              â‚¹{formatINR(payment.totalApprovedAmount)}
+              ₹{formatINR(payment.totalApprovedAmount)}
             </div>
             <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 mt-1 block truncate">
               Total Collection
@@ -776,7 +776,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
           <div className="pt-3.5 mt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs flex-wrap">
             <span className="text-slate-500 dark:text-slate-400 font-mono truncate">
-              Last: â‚¹{formatINR(payment.lastPaymentAmount)}
+              Last: ₹{formatINR(payment.lastPaymentAmount)}
               <span className="text-slate-600 dark:text-slate-400 ml-1">
                 ({payment.lastPaymentDaysAgo !== null ? `${payment.lastPaymentDaysAgo}d ago` : "prior"})
               </span>
@@ -1071,7 +1071,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                               {reminder.mobile}
                             </span>
                             {reminder.assignedToName && (
-                              <span>â€¢ {reminder.assignedToName}</span>
+                              <span>• {reminder.assignedToName}</span>
                             )}
                           </div>
                         </div>
@@ -1121,12 +1121,12 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                             {p.leadName}
                           </p>
                           <p className="text-xs text-slate-600 dark:text-slate-400 font-mono">
-                            {p.modeName || "Standard Mode"} {p.ownerName ? `â€¢ ${p.ownerName}` : ""}
+                            {p.modeName || "Standard Mode"} {p.ownerName ? `• ${p.ownerName}` : ""}
                           </p>
                         </div>
                         <div className="text-right shrink-0">
                           <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-                            +â‚¹{formatINR(p.amount)}
+                            +₹{formatINR(p.amount)}
                           </div>
                           <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
                             {new Date(p.paymentDate).toLocaleDateString("en-IN", {
@@ -1669,11 +1669,11 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               <div className="relative flex-1 min-w-0 flex">
                 {/* Y-Axis Column */}
                 <div className="w-14 sm:w-16 flex flex-col justify-between text-right pr-2 text-xs text-slate-600 dark:text-slate-400 font-mono select-none shrink-0">
-                  <span>â‚¹{formatINR(maxPaymentVal)}</span>
-                  <span>â‚¹{formatINR(Math.round(maxPaymentVal * 0.75))}</span>
-                  <span>â‚¹{formatINR(Math.round(maxPaymentVal * 0.5))}</span>
-                  <span>â‚¹{formatINR(Math.round(maxPaymentVal * 0.25))}</span>
-                  <span>â‚¹0</span>
+                  <span>₹{formatINR(maxPaymentVal)}</span>
+                  <span>₹{formatINR(Math.round(maxPaymentVal * 0.75))}</span>
+                  <span>₹{formatINR(Math.round(maxPaymentVal * 0.5))}</span>
+                  <span>₹{formatINR(Math.round(maxPaymentVal * 0.25))}</span>
+                  <span>₹0</span>
                 </div>
 
                 {/* Plot Area with Grid Lines */}
@@ -1711,7 +1711,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                             {/* Hover Tooltip */}
                             {isHovered && (
                               <div className="absolute -top-10 z-30 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none">
-                                {pt.label}: â‚¹{formatINR(pt.amount)}
+                                {pt.label}: ₹{formatINR(pt.amount)}
                               </div>
                             )}
 
@@ -2345,7 +2345,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
             {/* Top Selector / Header Bar */}
             <div className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
               <span>
-                Organization Performance Matrix â€¢ {leadReport.performance.length} Active Staff
+                Organization Performance Matrix • {leadReport.performance.length} Active Staff
               </span>
               <ChevronDown className="size-4 text-slate-600 dark:text-slate-400" />
             </div>
@@ -2639,7 +2639,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                         >
                           {isHovered && (
                             <div className="absolute -top-12 z-30 px-3 py-1.5 rounded-xl bg-slate-900/95 dark:bg-slate-800/95 text-white border border-white/10 text-xs font-bold shadow-xl whitespace-nowrap animate-in fade-in zoom-in-95 pointer-events-none backdrop-blur-md">
-                              {bar.label}: â‚¹{formatINR(bar.amount)}
+                              {bar.label}: ₹{formatINR(bar.amount)}
                             </div>
                           )}
 
@@ -2678,7 +2678,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               <div className="p-4 rounded-xl bg-[#4F6DF5]/10 border border-[#4F6DF5]/20">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[#4F6DF5] dark:text-[#60A5FA]">Target</span>
                 <div className="text-2xl font-black text-[#4F6DF5] dark:text-[#60A5FA] mt-1">
-                  â‚¹{formatINR(target.targetAmount)}
+                  ₹{formatINR(target.targetAmount)}
                 </div>
               </div>
 
@@ -2687,7 +2687,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                   Approved Collection
                 </span>
                 <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-                  â‚¹{formatINR(target.achievedAmount)}
+                  ₹{formatINR(target.achievedAmount)}
                 </div>
               </div>
 
