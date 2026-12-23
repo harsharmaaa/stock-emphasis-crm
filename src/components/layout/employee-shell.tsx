@@ -41,6 +41,7 @@ import {
   getEmployeeLeadsAction,
   type EmployeeLeadItem,
 } from "@/src/features/employee/lead-actions";
+import { filterQuickRoutes } from "@/src/lib/navbar-quick-routes";
 
 interface EmployeeShellProps {
   employeeName: string;
@@ -179,7 +180,9 @@ function EmployeeSearchInput() {
   };
 
   const trimmedQuery = headerSearch.trim();
-  const showDropdown = isSearchOpen && trimmedQuery.length >= 2;
+  const quickRoutes = filterQuickRoutes("EMPLOYEE", trimmedQuery, 5);
+  const showDropdown =
+    isSearchOpen && (trimmedQuery.length >= 2 || quickRoutes.length > 0);
 
   return (
     <form
@@ -214,36 +217,70 @@ function EmployeeSearchInput() {
 
       {showDropdown && (
         <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-2 z-50">
-          <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <span>Matching Leads</span>
-            {isSearching && <Loader2 className="size-3 animate-spin text-primary" />}
-          </div>
-          {liveResults.length === 0 && !isSearching ? (
-            <div className="px-3 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-              No assigned leads found. Press Enter to view all.
-            </div>
-          ) : (
-            <div className="space-y-1 max-h-64 overflow-y-auto">
-              {liveResults.map((lead) => (
-                <button
-                  key={lead.id}
-                  type="button"
-                  onClick={() => handleSelectLiveLead(lead)}
-                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-[#4F6DF5]/10 dark:hover:bg-[#4F6DF5]/15 text-left transition-colors cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                      {lead.name}
+          {trimmedQuery.length >= 2 && (
+            <>
+              <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span>Matching Leads</span>
+                {isSearching && <Loader2 className="size-3 animate-spin text-primary" />}
+              </div>
+              {liveResults.length === 0 && !isSearching ? (
+                <div className="px-3 py-3 text-center text-xs text-slate-500 dark:text-slate-400">
+                  No assigned leads found. Press Enter to view all.
+                </div>
+              ) : (
+                <div className="space-y-1 max-h-56 overflow-y-auto">
+                  {liveResults.map((lead) => (
+                    <button
+                      key={lead.id}
+                      type="button"
+                      onClick={() => handleSelectLiveLead(lead)}
+                      className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-[#4F6DF5]/10 dark:hover:bg-[#4F6DF5]/15 text-left transition-colors cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                          {lead.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono">
+                          {lead.mobile} · #{lead.id.slice(-8)}
+                        </div>
+                      </div>
+                      <Badge tone="info" className="text-[10px] px-1.5 py-0 shrink-0">
+                        {lead.status}
+                      </Badge>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+          {quickRoutes.length > 0 && (
+            <div className={trimmedQuery.length >= 2 ? "mt-1.5 pt-1.5 border-t border-slate-150 dark:border-slate-800" : ""}>
+              <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Pages & Features
+              </div>
+              <div className="space-y-0.5 max-h-44 overflow-y-auto">
+                {quickRoutes.map((item) => (
+                  <button
+                    key={item.href}
+                    type="button"
+                    onClick={() => {
+                      setIsSearchOpen(false);
+                      router.push(item.href);
+                    }}
+                    className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
+                        {item.title}
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                        {item.subtitle}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono">
-                      {lead.mobile} · #{lead.id.slice(-8)}
-                    </div>
-                  </div>
-                  <Badge tone="info" className="text-[10px] px-1.5 py-0 shrink-0">
-                    {lead.status}
-                  </Badge>
-                </button>
-              ))}
+                    <span className="text-[10px] font-mono text-slate-400 shrink-0">→</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           <div className="pt-1.5 mt-1.5 border-t border-slate-150 dark:border-slate-800 px-2 py-1 text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
@@ -863,10 +900,7 @@ export function EmployeeShell({
                 )}
               </div>
               )}
-            </div>
 
-            {/* Right Header: Chat, Callback Reminders Bell, Theme toggle, Employee profile capsule */}
-            <div className="flex items-center gap-1 sm:gap-2.5 md:gap-3 shrink-0">
               {canChat && (
                 <Link
                   href="/employee/chat"
@@ -890,7 +924,10 @@ export function EmployeeShell({
               )}
 
               {canInternalMail && <EmailQuickMenu basePath="/employee/email" />}
+            </div>
 
+            {/* Right Header: Callback Reminders Bell, Theme toggle, Employee profile capsule */}
+            <div className="flex items-center gap-1 sm:gap-2.5 md:gap-3 shrink-0">
               {/* Callback Reminders Bell (preserves audio & snooze logic) */}
               <EmployeeCallbackBell />
 

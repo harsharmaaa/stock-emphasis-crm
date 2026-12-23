@@ -14,6 +14,11 @@ import {
   type ViewAsUserOption,
 } from "@/src/features/auth/view-as-actions";
 import {
+  searchLeadsWithLifecycleAction,
+  type LifecycleSearchLead,
+} from "@/src/features/leads/actions";
+import { filterQuickRoutes } from "@/src/lib/navbar-quick-routes";
+import {
   Menu,
   ShieldCheck,
   Search,
@@ -252,7 +257,12 @@ export function AdminShell({
   // Header search input state
   const searchParams = useSearchParams();
   const [headerSearch, setHeaderSearch] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [liveResults, setLiveResults] = useState<LifecycleSearchLead[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
   const headerSearchInputRef = useRef<HTMLInputElement>(null);
+  const searchContainerRef = useRef<HTMLFormElement>(null);
+  const latestSearchIdRef = useRef(0);
 
   // Sync header search input with URL query param ?q= without cascading render effect
   const urlQuery = searchParams?.get("q") ?? "";
@@ -356,6 +366,7 @@ export function AdminShell({
   // Submits search directly to Status Header Mapping page
   const handleHeaderSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSearchOpen(false);
     const trimmed = headerSearch.trim();
     if (trimmed) {
       router.push(`/admin/search?q=${encodeURIComponent(trimmed)}`);
@@ -364,6 +375,33 @@ export function AdminShell({
     }
   };
 
+  useEffect(() => {
+    const trimmed = headerSearch.trim();
+    if (!isSearchOpen || trimmed.length < 2) {
+      return;
+    }
+
+    const reqId = ++latestSearchIdRef.current;
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const res = await searchLeadsWithLifecycleAction(trimmed);
+        if (reqId !== latestSearchIdRef.current) return;
+        setLiveResults(res.success && res.leads ? res.leads.slice(0, 6) : []);
+      } catch {
+        if (reqId === latestSearchIdRef.current) {
+          setLiveResults([]);
+        }
+      } finally {
+        if (reqId === latestSearchIdRef.current) {
+          setIsSearching(false);
+        }
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [headerSearch, isSearchOpen]);
+
   // Global Ctrl+K / Cmd+K listener for search & Escape key listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -371,7 +409,9 @@ export function AdminShell({
         e.preventDefault();
         headerSearchInputRef.current?.focus();
         headerSearchInputRef.current?.select();
+        setIsSearchOpen(true);
       } else if (e.key === "Escape") {
+        setIsSearchOpen(false);
         setIsNotificationsOpen(false);
         setIsProfileOpen(false);
         setIsLeadsMenuOpen(false);
@@ -396,6 +436,9 @@ export function AdminShell({
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
+      if (searchContainerRef.current && !searchContainerRef.current.contains(target)) {
+        setIsSearchOpen(false);
+      }
       if (notificationsRef.current && !notificationsRef.current.contains(target)) {
         setIsNotificationsOpen(false);
       }
@@ -493,7 +536,11 @@ export function AdminShell({
             </button>
 
             {/* Header Global Search Input */}
-            <form onSubmit={handleHeaderSearchSubmit} className="relative flex-1 min-w-0 max-w-[140px] sm:flex-initial sm:max-w-none">
+            <form
+              ref={searchContainerRef}
+              onSubmit={handleHeaderSearchSubmit}
+              className="relative flex-1 min-w-0 max-w-[140px] sm:flex-initial sm:max-w-none"
+            >
               <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100/70 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 focus-within:border-[#4F6DF5] focus-within:ring-1 focus-within:ring-[#4F6DF5] w-full min-w-0 sm:w-36 md:w-40 lg:w-48 xl:w-56 sm:focus-within:w-48 md:focus-within:w-56 lg:focus-within:w-64 text-xs transition-all duration-200 shadow-xs">
                 <button type="submit" className="focus:outline-none cursor-pointer shrink-0" aria-label="Submit search">
                   <Search className="size-3.5 text-slate-600 dark:text-slate-400 hover:text-[#4F6DF5] transition-colors shrink-0" />
@@ -502,7 +549,15 @@ export function AdminShell({
                   ref={headerSearchInputRef}
                   type="text"
                   value={headerSearch}
-                  onChange={(e) => setHeaderSearch(e.target.value)}
+                  onFocus={() => setIsSearchOpen(true)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setHeaderSearch(val);
+                    setIsSearchOpen(true);
+                    if (val.trim().length < 2) {
+                      setLiveResults([]);
+                    }
+                  }}
                   placeholder="Search leads..."
                   className="w-full min-w-0 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
                 />
@@ -510,6 +565,92 @@ export function AdminShell({
                   ⌘K
                 </kbd>
               </div>
+
+              {(() => {
+                const trimmedQuery = headerSearch.trim();
+                const quickRoutes = filterQuickRoutes("ADMIN", trimmedQuery, 5);
+                const showDropdown =
+                  isSearchOpen && (trimmedQuery.length >= 2 || quickRoutes.length > 0);
+                if (!showDropdown) return null;
+                return (
+                  <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-2 z-50">
+                    {trimmedQuery.length >= 2 && (
+                      <>
+                        <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          <span>Matching Leads</span>
+                          {isSearching && <Loader2 className="size-3 animate-spin text-primary" />}
+                        </div>
+                        {liveResults.length === 0 && !isSearching ? (
+                          <div className="px-3 py-3 text-center text-xs text-slate-500 dark:text-slate-400">
+                            No leads found. Press Enter to view all.
+                          </div>
+                        ) : (
+                          <div className="space-y-1 max-h-56 overflow-y-auto">
+                            {liveResults.map((lead) => (
+                              <button
+                                key={lead.id}
+                                type="button"
+                                onClick={() => {
+                                  setIsSearchOpen(false);
+                                  setHeaderSearch(lead.name);
+                                  router.push(`/admin/search?leadId=${encodeURIComponent(lead.id)}`);
+                                }}
+                                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-[#4F6DF5]/10 dark:hover:bg-[#4F6DF5]/15 text-left transition-colors cursor-pointer"
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                                    {lead.name}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono">
+                                    {lead.mobile} · #{lead.id.slice(-8)}
+                                  </div>
+                                </div>
+                                <Badge tone="info" className="text-[10px] px-1.5 py-0 shrink-0">
+                                  {lead.status}
+                                </Badge>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    )}
+                    {quickRoutes.length > 0 && (
+                      <div className={trimmedQuery.length >= 2 ? "mt-1.5 pt-1.5 border-t border-slate-150 dark:border-slate-800" : ""}>
+                        <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          Pages & Features
+                        </div>
+                        <div className="space-y-0.5 max-h-44 overflow-y-auto">
+                          {quickRoutes.map((item) => (
+                            <button
+                              key={item.href}
+                              type="button"
+                              onClick={() => {
+                                setIsSearchOpen(false);
+                                router.push(item.href);
+                              }}
+                              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
+                                  {item.title}
+                                </div>
+                                <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                                  {item.subtitle}
+                                </div>
+                              </div>
+                              <span className="text-[10px] font-mono text-slate-400 shrink-0">→</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div className="pt-1.5 mt-1.5 border-t border-slate-150 dark:border-slate-800 px-2 py-1 text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                      <span>Press Enter for full results</span>
+                      <span className="font-mono">↵</span>
+                    </div>
+                  </div>
+                );
+              })()}
             </form>
 
             {/* Leads Dropdown Button + Hover Mega Menu (Desktop/Tablet) */}

@@ -198,6 +198,41 @@ export function normalizeLeadIdSearch(rawSearch: string): {
 }
 
 /**
+ * Returns true only when the query looks like a phone number (at least 2 digits
+ * and no ASCII letters mixed in, so alphanumeric Lead IDs like `nwu02a3y` do not
+ * accidentally trigger partial mobile-number matches).
+ */
+export function isPhoneLikeQuery(rawSearch: string): boolean {
+  const trimmed = rawSearch.trim();
+  if (!trimmed || /[a-z]/i.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, "");
+  return digits.length >= 2;
+}
+
+/**
+ * Deterministically ranks lead search results so exact/suffix Lead ID matches
+ * always appear at the top above substring ID or name/email/mobile matches.
+ */
+export function rankLeadSearchResults<T extends { id: string }>(
+  leads: readonly T[],
+  rawSearch: string
+): T[] {
+  const { idNeedle } = normalizeLeadIdSearch(rawSearch);
+  if (!idNeedle || leads.length <= 1) return [...leads];
+
+  const needleLower = idNeedle.toLowerCase();
+  const getRank = (id: string): number => {
+    const idLower = id.toLowerCase();
+    if (idLower === needleLower) return 0;
+    if (idLower.endsWith(needleLower)) return 1;
+    if (idLower.includes(needleLower)) return 2;
+    return 3;
+  };
+
+  return [...leads].sort((a, b) => getRank(a.id) - getRank(b.id));
+}
+
+/**
  * Client-side lead search matcher supporting Lead ID (with or without `#`),
  * name, mobile, email, city, state, source, response, and assigned staff.
  */

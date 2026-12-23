@@ -9,6 +9,8 @@ import {
   normalizePhoneNumber,
   normalizeStatusFilter,
   normalizeLeadIdSearch,
+  isPhoneLikeQuery,
+  rankLeadSearchResults,
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
   mapStatusToLifecycleKey,
@@ -1279,11 +1281,8 @@ export async function searchLeadsWithLifecycleAction(
       where = { id: targetLeadId.trim() };
     } else if (trimmed.length > 0) {
       const { idNeedle } = normalizeLeadIdSearch(trimmed);
-      const orConditions: Array<Record<string, unknown>> = [
-        { name: { contains: trimmed, mode: "insensitive" } },
-        { email: { contains: trimmed, mode: "insensitive" } },
-        { city: { contains: trimmed, mode: "insensitive" } },
-      ];
+      const isExplicitIdSearch = /^(?:#|id\s*:)/i.test(trimmed);
+      const orConditions: Array<Record<string, unknown>> = [];
 
       if (idNeedle) {
         orConditions.push(
@@ -1293,13 +1292,21 @@ export async function searchLeadsWithLifecycleAction(
         );
       }
 
-      if (normalizedDigits.length >= 2) {
-        orConditions.push({ mobile: { contains: normalizedDigits } });
-      } else {
-        orConditions.push({ mobile: { contains: trimmed } });
+      if (!isExplicitIdSearch) {
+        orConditions.push(
+          { name: { contains: trimmed, mode: "insensitive" } },
+          { email: { contains: trimmed, mode: "insensitive" } },
+          { city: { contains: trimmed, mode: "insensitive" } }
+        );
+
+        if (isPhoneLikeQuery(trimmed)) {
+          orConditions.push({
+            mobile: { contains: normalizedDigits || trimmed },
+          });
+        }
       }
 
-      where = { OR: orConditions };
+      where = orConditions.length > 0 ? { OR: orConditions } : {};
     }
 
     const rawMatches = await prisma.lead.findMany({
@@ -1332,7 +1339,8 @@ export async function searchLeadsWithLifecycleAction(
       AVAILABLE: 0,
     };
 
-    const leads: LifecycleSearchLead[] = rawMatches.map((l) => {
+    const rankedMatches = trimmed ? rankLeadSearchResults(rawMatches, trimmed) : rawMatches;
+    const leads: LifecycleSearchLead[] = rankedMatches.map((l) => {
       const lifecycleKey = mapStatusToLifecycleKey(l.status);
       statusCounts[lifecycleKey] = (statusCounts[lifecycleKey] || 0) + 1;
 

@@ -11,6 +11,8 @@ import {
   normalizePhoneNumber,
   normalizeStatusFilter,
   normalizeLeadIdSearch,
+  isPhoneLikeQuery,
+  rankLeadSearchResults,
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
 } from "@/src/lib/utils";
@@ -306,19 +308,25 @@ export async function getEmployeeLeadsAction(
 
     if (searchParam) {
       const { idNeedle } = normalizeLeadIdSearch(searchParam);
-      const orConditions: Prisma.LeadWhereInput[] = [
-        { name: { contains: searchParam, mode: "insensitive" } },
-        { mobile: { contains: searchParam } },
-        { email: { contains: searchParam, mode: "insensitive" } },
-        { city: { contains: searchParam, mode: "insensitive" } },
-        { state: { contains: searchParam, mode: "insensitive" } },
-      ];
+      const isExplicitIdSearch = /^(?:#|id\s*:)/i.test(searchParam);
+      const orConditions: Prisma.LeadWhereInput[] = [];
       if (idNeedle) {
         orConditions.push(
           { id: { equals: idNeedle } },
           { id: { endsWith: idNeedle, mode: "insensitive" } },
           { id: { contains: idNeedle, mode: "insensitive" } }
         );
+      }
+      if (!isExplicitIdSearch) {
+        orConditions.push(
+          { name: { contains: searchParam, mode: "insensitive" } },
+          { email: { contains: searchParam, mode: "insensitive" } },
+          { city: { contains: searchParam, mode: "insensitive" } },
+          { state: { contains: searchParam, mode: "insensitive" } }
+        );
+        if (isPhoneLikeQuery(searchParam)) {
+          orConditions.push({ mobile: { contains: searchParam } });
+        }
       }
       andConditions.push({
         OR: orConditions,
@@ -561,7 +569,8 @@ export async function getEmployeeLeadsAction(
       }
     }
 
-    const leads: EmployeeLeadItem[] = rawLeads.map((l) => ({
+    const rankedLeads = searchParam ? rankLeadSearchResults(rawLeads, searchParam) : rawLeads;
+    const leads: EmployeeLeadItem[] = rankedLeads.map((l) => ({
       id: l.id,
       name: l.name,
       mobile: shouldHideMobile ? maskMobileNumber(l.mobile) : l.mobile,

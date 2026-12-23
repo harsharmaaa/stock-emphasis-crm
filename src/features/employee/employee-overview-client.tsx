@@ -520,7 +520,11 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
       {/* 2. Top Overview: Target vs Achieved Milestone Card (7 cols) + Reminders Panel (5 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 min-w-0">
         {/* Monthly Target Milestone Card (Matches empDashOverView1.jpg) */}
-        <Card className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between hover:border-[#4F6DF5]/40 transition-all min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
+        <Link
+          href="/employee/payments"
+          className="lg:col-span-7 block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
           <div className="flex items-center justify-between gap-3 mb-4 flex-wrap sm:flex-nowrap">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-2xl bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 flex items-center justify-center shrink-0 shadow-xs" aria-hidden="true">
@@ -585,6 +589,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             />
           </div>
         </Card>
+        </Link>
 
         {/* Reminders & Notifications Strip Panel (5 cols - Matches empDashOverView1.jpg) */}
         <Card className="lg:col-span-5 p-0 overflow-hidden flex flex-col h-[280px] sm:h-auto justify-between min-w-0">
@@ -855,7 +860,11 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
       {/* 3. 2x2 Metric Cards Grid (Matches empDashOverView1.jpg exactly) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 min-w-0">
         {/* Card 1: Payment (Days ago vs Today) */}
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-emerald-500/40 transition-all group h-full min-w-0 glass hover:shadow-lg hover:shadow-emerald-500/5">
+        <Link
+          href="/employee/payments"
+          className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-emerald-500/5">
           <div>
             <div className="flex items-center justify-between gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
@@ -891,9 +900,14 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             </Badge>
           </div>
         </Card>
+        </Link>
 
         {/* Card 2: Clients (New, Active, Expired + Donut) */}
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-[#4F6DF5]/40 transition-all group h-full min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
+        <Link
+          href="/employee/leads?status=CLIENT"
+          className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
           <div>
             <div className="flex items-center justify-between gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
@@ -972,9 +986,14 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             </Badge>
           </div>
         </Card>
+        </Link>
 
         {/* Card 3: Callback (Pending, Today, Upcoming) */}
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-amber-500/40 transition-all group h-full min-w-0 glass hover:shadow-lg hover:shadow-amber-500/5">
+        <Link
+          href="/employee/leads?status=FOLLOW_UP"
+          className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-amber-500/5">
           <div>
             <div className="flex items-center justify-between gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
@@ -1020,9 +1039,14 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             </Badge>
           </div>
         </Card>
+        </Link>
 
         {/* Card 4: Followups (New, Pending, Updated + Donut) */}
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-[#4F6DF5]/40 transition-all group h-full min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
+        <Link
+          href="/employee/leads?status=FOLLOW_UP"
+          className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
           <div>
             <div className="flex items-center justify-between gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
@@ -1101,12 +1125,17 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             </Badge>
           </div>
         </Card>
+        </Link>
       </div>
 
       {/* 4. Operational & Lead Strip: Today Activity & Total Leads (Matches empDashOverView1.jpg) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 min-w-0">
         {/* Today Activity Card */}
-        <Card className="p-5 sm:p-6 flex flex-col justify-between min-w-0 glass hover:border-[#4F6DF5]/40 transition-all hover:shadow-lg hover:shadow-[#4F6DF5]/5">
+        <Link
+          href="/employee/leads"
+          className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between min-w-0 glass hover:border-primary/40 transition-all hover:shadow-lg hover:shadow-[#4F6DF5]/5">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-9 h-9 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 flex items-center justify-center shrink-0 shadow-xs" aria-hidden="true">
               <FileText className="size-4.5" />
@@ -1156,6 +1185,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             </div>
           </div>
         </Card>
+        </Link>
 
         {/* Total Leads Card */}
         <Card className="p-5 sm:p-6 flex flex-col justify-between min-w-0 glass hover:border-[#4F6DF5]/40 transition-all hover:shadow-lg hover:shadow-[#4F6DF5]/5">

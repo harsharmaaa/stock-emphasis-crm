@@ -664,7 +664,11 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
       {/* STEP 1A: Target vs Achieved Milestone Card & Reminders Strip */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 min-w-0">
         {/* Monthly Target Milestone Card (7 cols) */}
-        <Card className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between hover:border-[#4F6DF5]/40 transition-all min-w-0">
+        <Link
+          href="/manager/history/payments"
+          className="lg:col-span-7 block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0">
           <div className="flex items-center justify-between gap-3 mb-4 flex-wrap sm:flex-nowrap">
             <div className="flex items-center gap-3 min-w-0">
               <div className="p-2.5 rounded-2xl bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 shrink-0 shadow-xs">
@@ -733,6 +737,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
             </div>
           </div>
         </Card>
+        </Link>
 
         {/* Reminders & Notifications Tab Panel (5 cols) */}
         <Card className="lg:col-span-5 p-0 overflow-hidden flex flex-col h-[280px] sm:h-auto justify-between min-w-0">
@@ -965,7 +970,11 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
       {/* STEP 1B: 4-Column Operational KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 min-w-0">
         {/* Card 1: Payment (1 Days Ago vs Today) */}
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-emerald-500/40 transition-all group h-full min-w-0">
+        <Link
+          href="/manager/history/payments"
+          className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0">
           <div>
             <div className="flex items-center justify-between gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
@@ -998,9 +1007,14 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
             </Badge>
           </div>
         </Card>
+        </Link>
 
         {/* Card 2: Clients (New, Active, Expired) */}
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-cyan-500/40 transition-all group h-full min-w-0">
+        <Link
+          href="/manager/leads?status=CLIENT"
+          className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0">
           <div>
             <div className="flex items-center justify-between gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
@@ -1079,9 +1093,14 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
             </Badge>
           </div>
         </Card>
+        </Link>
 
         {/* Card 3: Callback (Pending, Today, Upcoming) */}
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-amber-500/40 transition-all group h-full min-w-0">
+        <Link
+          href="/manager/leads?status=FOLLOW_UP"
+          className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0">
           <div>
             <div className="flex items-center justify-between gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
@@ -1127,9 +1146,14 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
             </Badge>
           </div>
         </Card>
+        </Link>
 
         {/* Card 4: Followups (New, Pending, Updated) */}
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-[#4F6DF5]/40 transition-all group h-full min-w-0">
+        <Link
+          href="/manager/leads?status=FOLLOW_UP"
+          className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0">
           <div>
             <div className="flex items-center justify-between gap-3 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
@@ -1208,12 +1232,17 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
             </Badge>
           </div>
         </Card>
+        </Link>
       </div>
 
       {/* STEP 1C: Two Wide Snapshot Cards (Today Activity & Total Leads) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 min-w-0">
         {/* Today Activity Card */}
-        <Card className="p-5 sm:p-6 flex flex-col justify-between min-w-0">
+        <Link
+          href="/manager/activity"
+          className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+        >
+        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 shrink-0">
               <FileText className="size-4.5" />
@@ -1263,6 +1292,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
             </div>
           </div>
         </Card>
+        </Link>
 
         {/* Total Leads Card */}
         <Card className="p-5 sm:p-6 flex flex-col justify-between min-w-0">
