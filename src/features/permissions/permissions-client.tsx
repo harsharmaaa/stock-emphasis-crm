@@ -25,6 +25,7 @@ import {
   useToast,
 } from "@/src/components/ui";
 import { cn } from "@/src/lib/utils";
+import { getDefaultProfilePermissions } from "./defaults";
 import type {
   PermissionMatrix,
   PermissionProfileOption,
@@ -851,6 +852,33 @@ export function PermissionsClient({
     }
   };
 
+  const handleCopyFromMaster = () => {
+    setProfileMatrix({
+      ...masterMatrix,
+      leads: {
+        ...masterMatrix.leads,
+        scopeMode: profileMatrix?.leads.scopeMode ?? "ASSIGNED",
+        sections: {
+          ...masterMatrix.leads.sections,
+          hideMobile: false,
+          hideTimeline: false,
+        },
+      },
+    });
+    toast.info(
+      "Copied from Master",
+      "Review toggles and click Allot to save this profile."
+    );
+  };
+
+  const handleClearProfile = () => {
+    setProfileMatrix(getDefaultProfilePermissions());
+    toast.info(
+      "Cleared Profile Toggles",
+      "All toggles set to OFF. Click Allot to save."
+    );
+  };
+
   const handleSaveProfile = async () => {
     if (!selectedProfileId || !profileMatrix) return;
     setIsSavingProfile(true);
@@ -967,8 +995,8 @@ export function PermissionsClient({
         />
 
         {selectedProfile && profileMatrix && !isLoadingProfile && (
-          <div className="flex flex-wrap items-center gap-3">
-            <Badge tone={profileHasCustom ? "ok" : "info"}>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Badge tone={profileHasCustom ? "ok" : "warn"}>
               {profileHasCustom ? (
                 <span className="inline-flex items-center gap-1">
                   <CheckCircle2 className="size-3" />
@@ -977,10 +1005,26 @@ export function PermissionsClient({
               ) : (
                 <span className="inline-flex items-center gap-1">
                   <AlertCircle className="size-3" />
-                  Using Default Fallback
+                  Not Allotted (Deny-by-Default)
                 </span>
               )}
             </Badge>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={isSavingProfile}
+              onClick={handleCopyFromMaster}
+            >
+              Copy from Master
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={isSavingProfile}
+              onClick={handleClearProfile}
+            >
+              Clear All
+            </Button>
             <Button
               variant="primary"
               size="md"

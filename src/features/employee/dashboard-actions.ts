@@ -20,6 +20,24 @@ import type {
   EmployeeTabbedReportsData,
 } from "./overview-types";
 
+const IST_OFFSET_MS = 330 * 60 * 1000; // +05:30
+
+function getIstDayBounds(referenceDate: Date = new Date()): {
+  startOfDay: Date;
+  endOfDay: Date;
+  istYear: number;
+  istMonth: number;
+  istDate: number;
+} {
+  const istShifted = new Date(referenceDate.getTime() + IST_OFFSET_MS);
+  const istYear = istShifted.getUTCFullYear();
+  const istMonth = istShifted.getUTCMonth();
+  const istDate = istShifted.getUTCDate();
+  const startOfDay = new Date(Date.UTC(istYear, istMonth, istDate, 0, 0, 0, 0) - IST_OFFSET_MS);
+  const endOfDay = new Date(Date.UTC(istYear, istMonth, istDate, 23, 59, 59, 999) - IST_OFFSET_MS);
+  return { startOfDay, endOfDay, istYear, istMonth, istDate };
+}
+
 // Helper to format chart date keys and labels
 function formatChartDate(d: Date): { key: string; label: string } {
   const yyyy = d.getFullYear();
@@ -58,16 +76,12 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
     const employee = await requireEmployeeSession({ redirect: false });
 
     const now = new Date();
-    const startOfDay = new Date(now);
-    startOfDay.setHours(0, 0, 0, 0);
+    const { startOfDay, endOfDay, istYear, istMonth, istDate } = getIstDayBounds(now);
 
-    const endOfDay = new Date(now);
-    endOfDay.setHours(23, 59, 59, 999);
-
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    const daysLeftInMonth = Math.max(0, daysInMonth - now.getDate());
+    const startOfMonth = new Date(Date.UTC(istYear, istMonth, 1, 0, 0, 0, 0) - IST_OFFSET_MS);
+    const endOfMonth = new Date(Date.UTC(istYear, istMonth + 1, 0, 23, 59, 59, 999) - IST_OFFSET_MS);
+    const daysInMonth = new Date(Date.UTC(istYear, istMonth + 1, 0)).getUTCDate();
+    const daysLeftInMonth = Math.max(0, daysInMonth - istDate);
 
     // 1. Fetch employee's own profile and target configuration
     const [dbUser, announcementSetting] = await Promise.all([
@@ -236,7 +250,7 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
         where: {
           action: { in: ["LEAD_ALLOTMENT", "LEAD_BULK_ALLOT"] },
           targetUserId: employeeId,
-          createdAt: { gte: startOfDay },
+          createdAt: { gte: startOfDay, lte: endOfDay },
         },
       }),
 
@@ -244,7 +258,7 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
       prisma.activityLog.count({
         where: {
           action: { in: ["LEAD_BULK_TRANSFER", "LEAD_TRANSFER"] },
-          createdAt: { gte: startOfDay },
+          createdAt: { gte: startOfDay, lte: endOfDay },
           OR: [{ actorId: employeeId }, { targetUserId: employeeId }],
         },
       }),
@@ -254,25 +268,33 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
         _sum: { leadsCount: true },
         where: {
           userId: employeeId,
-          createdAt: { gte: startOfDay },
+          createdAt: { gte: startOfDay, lte: endOfDay },
         },
       }),
 
       // 19. Fetched Today ActivityLog fallback
       prisma.activityLog.count({
         where: {
-          action: { in: ["LEAD_FETCH", "LEAD_FETCHED"] },
+          action: { in: ["LEAD_FETCH", "LEAD_FETCHED", "LEAD_SELF_FETCH"] },
           actorId: employeeId,
-          createdAt: { gte: startOfDay },
+          createdAt: { gte: startOfDay, lte: endOfDay },
         },
       }),
 
       // 20. Updated Today Activity (Actor: employee)
       prisma.activityLog.count({
         where: {
-          action: { in: ["LEAD_UPDATED", "LEAD_CALL_UPDATED", "LEAD_DETAILS_UPDATED"] },
+          action: {
+            in: [
+              "LEAD_UPDATED",
+              "LEAD_CALL_UPDATED",
+              "LEAD_DETAILS_UPDATED",
+              "LEAD_DISPOSED",
+              "LEAD_RESTORED",
+            ],
+          },
           actorId: employeeId,
-          createdAt: { gte: startOfDay },
+          createdAt: { gte: startOfDay, lte: endOfDay },
         },
       }),
 
@@ -527,7 +549,9 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
     let unreadCount = 0;
     let readCount = 0;
     let followupCount = 0;
+    let trialCount = 0;
     let clientStatusCount = 0;
+    let disposedCount = 0;
     let totalLeadsCount = 0;
 
     for (const group of statusGroups) {
@@ -537,7 +561,9 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
       if (s === "UNREAD" || s === "UNFOLLOWED") unreadCount += cnt;
       else if (s === "READ") readCount += cnt;
       else if (s === "FOLLOW_UP" || s === "FOLLOWUP" || s === "FOLLOWUPS") followupCount += cnt;
+      else if (s === "TRIAL" || s === "TRIALS") trialCount += cnt;
       else if (s === "CLIENT" || s === "CLIENTS") clientStatusCount += cnt;
+      else if (s === "DISPOSED" || s === "DISPOSE") disposedCount += cnt;
     }
 
     // Transform Reminders Strip Data
@@ -801,7 +827,9 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
           unreadCount,
           readCount,
           followupCount,
+          trialCount,
           clientCount: clientStatusCount,
+          disposedCount,
           totalLeadsCount,
         },
         remindersTab: {

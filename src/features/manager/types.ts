@@ -79,7 +79,9 @@ export interface ManagerLeadStatusStripData {
   unreadCount: number;
   readCount: number;
   followupCount: number;
+  trialCount: number;
   clientCount: number;
+  disposedCount: number;
   totalLeadsCount: number;
 }
 

@@ -295,26 +295,16 @@ export const getUserPermissionContext = cache(
     const master = resolved?.master ?? (await readMasterPermissions());
 
     if (!resolved || resolved.useRoleFallback) {
-      // Role-fallback baseline: all capabilities enabled, restrictive masking flags off,
-      // capped by global Master permissions so Master disables apply globally.
-      const roleBaseline: PermissionMatrix = {
-        ...defaultMaster,
-        leads: {
-          ...defaultMaster.leads,
-          sections: {
-            ...defaultMaster.leads.sections,
-            hideMobile: false,
-            hideTimeline: false,
-          },
-        },
-      };
+      // Strict WYSIWYG deny-by-default baseline: unconfigured profiles resolve from
+      // getDefaultProfilePermissions() (all false) capped by Master.
+      const defaultProfile = getDefaultProfilePermissions();
 
       return {
         bypassAll: false,
-        useRoleFallback: true,
+        useRoleFallback: false,
         hasCustomPermissions: false,
         master,
-        effective: computeEffectivePermissions(master, roleBaseline),
+        effective: computeEffectivePermissions(master, defaultProfile),
       };
     }
 

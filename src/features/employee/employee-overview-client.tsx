@@ -1212,7 +1212,7 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center min-w-0">
+          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 text-center min-w-0">
             <Link
               href="/employee/leads?status=UNREAD"
               className="p-3 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-amber-500/50 hover:shadow-xs transition-all block min-w-0"
@@ -1250,6 +1250,18 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             </Link>
 
             <Link
+              href="/employee/leads?status=TRIAL"
+              className="p-3 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-violet-500/50 hover:shadow-xs transition-all block min-w-0"
+            >
+              <div className="text-xl sm:text-2xl font-black text-violet-600 dark:text-violet-400 tracking-tight truncate">
+                {leadStatusStrip.trialCount}
+              </div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1 block truncate">
+                Trial
+              </span>
+            </Link>
+
+            <Link
               href="/employee/leads?status=CLIENT"
               className="p-3 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-emerald-500/50 hover:shadow-xs transition-all block min-w-0"
             >
@@ -1262,8 +1274,20 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
             </Link>
 
             <Link
+              href="/employee/leads?status=DISPOSED"
+              className="p-3 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-rose-500/50 hover:shadow-xs transition-all block min-w-0"
+            >
+              <div className="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight truncate">
+                {leadStatusStrip.disposedCount}
+              </div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1 block truncate">
+                Disposed
+              </span>
+            </Link>
+
+            <Link
               href="/employee/leads"
-              className="p-3 rounded-xl bg-[#4F6DF5]/10 border border-[#4F6DF5]/25 hover:border-[#4F6DF5]/60 hover:shadow-xs transition-all block col-span-2 sm:col-span-1 min-w-0"
+              className="p-3 rounded-xl bg-[#4F6DF5]/10 border border-[#4F6DF5]/25 hover:border-[#4F6DF5]/60 hover:shadow-xs transition-all block col-span-2 sm:col-span-2 xl:col-span-1 min-w-0"
             >
               <div className="text-xl sm:text-2xl font-black text-[#4F6DF5] dark:text-[#60A5FA] tracking-tight truncate">
                 {leadStatusStrip.totalLeadsCount}

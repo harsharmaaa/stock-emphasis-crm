@@ -1319,7 +1319,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center min-w-0">
+          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 text-center min-w-0">
             <Link
               href="/manager/leads?status=UNREAD"
               className="p-3 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06] hover:border-[#4F6DF5]/40 transition-all min-w-0 group"
@@ -1357,6 +1357,18 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
             </Link>
 
             <Link
+              href="/manager/leads?status=TRIAL"
+              className="p-3 rounded-xl bg-violet-500/5 border border-violet-500/20 hover:border-violet-500/40 transition-all min-w-0 group"
+            >
+              <div className="text-lg sm:text-xl font-black text-violet-600 dark:text-violet-400 truncate">
+                {leadStatusStrip.trialCount}
+              </div>
+              <span className="text-xs font-medium text-violet-600 dark:text-violet-400 mt-1 block truncate">
+                Trial
+              </span>
+            </Link>
+
+            <Link
               href="/manager/leads?status=CLIENT"
               className="p-3 rounded-xl bg-cyan-500/5 border border-cyan-500/20 hover:border-cyan-500/40 transition-all min-w-0 group"
             >
@@ -1369,8 +1381,20 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
             </Link>
 
             <Link
+              href="/manager/leads?status=DISPOSED"
+              className="p-3 rounded-xl bg-rose-500/5 border border-rose-500/20 hover:border-rose-500/40 transition-all min-w-0 group"
+            >
+              <div className="text-lg sm:text-xl font-black text-rose-600 dark:text-rose-400 truncate">
+                {leadStatusStrip.disposedCount}
+              </div>
+              <span className="text-xs font-medium text-rose-600 dark:text-rose-400 mt-1 block truncate">
+                Disposed
+              </span>
+            </Link>
+
+            <Link
               href="/manager/leads?status=ALL"
-              className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-[#4F6DF5]/5 border border-[#4F6DF5]/20 hover:border-[#4F6DF5]/40 transition-all min-w-0 group"
+              className="col-span-2 sm:col-span-2 xl:col-span-1 p-3 rounded-xl bg-[#4F6DF5]/5 border border-[#4F6DF5]/20 hover:border-[#4F6DF5]/40 transition-all min-w-0 group"
             >
               <div className="text-lg sm:text-xl font-black text-[#4F6DF5] dark:text-[#60A5FA] truncate">
                 {leadStatusStrip.totalLeadsCount}
