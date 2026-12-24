@@ -3,7 +3,6 @@
 import { requireManagerSession, assertNotImpersonating, handleActionError } from "@/src/lib/auth-guard";
 import {
   getUserPermissionContext,
-  buildCustomLeadScopeWhere,
 } from "@/src/features/permissions/server";
 import { maskMobileNumber } from "@/src/features/permissions/utils";
 import { prisma } from "@/src/lib/prisma";
@@ -225,7 +224,9 @@ export async function getManagerLeadsAction(
     // 1. Authentication & Role Check
     const manager = await requireManagerSession({ redirect: false });
     const permCtx = await getUserPermissionContext(manager.id, manager.role);
-    const customScope = await buildCustomLeadScopeWhere(manager.id, permCtx);
+    if (!permCtx.bypassAll && !permCtx.effective.leads.enabled) {
+      return { success: false, error: "Forbidden: Leads module is disabled for your profile." };
+    }
     const shouldHideMobile =
       !permCtx.bypassAll &&
       permCtx.effective.leads.sections.hideMobile;
@@ -276,9 +277,7 @@ export async function getManagerLeadsAction(
 
     let managerLeadsFilter: Prisma.LeadWhereInput;
 
-    if (customScope !== null) {
-      managerLeadsFilter = customScope;
-    } else if (manager.role === "ADMIN" || managerUser?.role === "ADMIN") {
+    if (manager.role === "ADMIN" || managerUser?.role === "ADMIN") {
       // Administrators have full management oversight across all assigned leads
       managerLeadsFilter = { allotToId: { not: null } };
     } else {
@@ -1754,6 +1753,8 @@ export async function updateManagerLeadCallAction(
         ? input.leadResponse.trim().toUpperCase()
         : "";
 
+    const isExistingClient = ["CLIENT", "CLIENTS"].includes((existingLead.status || "").toUpperCase());
+
     // 1. Explicit status passed from Add Update / Status dropdown takes priority (with CLIENT guard)
     if (input.status !== undefined && input.status.trim()) {
       const nextStatus = input.status.trim();
@@ -1772,17 +1773,30 @@ export async function updateManagerLeadCallAction(
     else if (["FT", "FREE TRIAL", "TRIAL"].includes(normalizedResp)) {
       updateData.status = "TRIAL";
     }
-    // 3. DISPOSED takes priority when no explicit status override
+    // 3. PAID / PAYMENT -> CLIENT (guarded by confirmed payment)
+    else if (["PAID", "PAYMENT"].includes(normalizedResp)) {
+      if (!isExistingClient) {
+        const hasConfirmed = await checkLeadHasConfirmedPayment(leadId);
+        if (!hasConfirmed) {
+          return {
+            success: false,
+            error: "Cannot convert lead to CLIENT without an approved payment or active invoice.",
+          };
+        }
+      }
+      updateData.status = "CLIENT";
+    }
+    // 4. DISPOSED takes priority when no explicit status override
     else if (["DISPOSED", "DISPOSE"].includes(normalizedResp)) {
       updateData.status = "DISPOSED";
     }
-    // 4. FOLLOW_UP if response is Follow Up
-    else if (["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP"].includes(normalizedResp)) {
+    // 5. FOLLOW_UP if response is Follow Up / Callback
+    else if (["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP", "CALL BACK", "CALLBACK", "CALL_BACK", "CB"].includes(normalizedResp)) {
       updateData.status = "FOLLOW_UP";
     }
-    // 5. Any other non-empty call response (Busy, NPC, etc.) maps to READ
+    // 6. Any other non-empty call response preserves existing CLIENT status or maps to READ
     else if (normalizedResp) {
-      updateData.status = "READ";
+      updateData.status = isExistingClient ? existingLead.status : "READ";
     }
 
     await prisma.lead.update({

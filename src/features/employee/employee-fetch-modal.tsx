@@ -175,49 +175,67 @@ function EmployeeFetchModalContent({
             description="Your Administrator has not assigned any lead fetch quotas to your user account or profile."
           />
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] overflow-hidden bg-white/60 dark:bg-slate-900/40">
-            {sources.map((item) => {
-              const isFetchingThis = fetchingSource === item.source;
-              const isAnyFetching = Boolean(fetchingSource);
+          <div className="overflow-y-auto max-h-[50vh] border border-[var(--border)] rounded-xl">
+            <table className="w-full text-xs">
+              <thead className="sticky top-0 bg-[var(--panel-solid)] border-b border-[var(--border)] text-[var(--muted-foreground)] font-semibold uppercase tracking-wider z-10">
+                <tr>
+                  <th className="py-3 px-3 text-left">Lead Source</th>
+                  <th className="py-3 px-3 text-center">Available</th>
+                  <th className="py-3 px-3 text-center">Remaining</th>
+                  <th className="py-3 px-3 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {sources.map((item) => {
+                  const isFetchingThis = fetchingSource === item.source;
+                  const isAnyFetching = Boolean(fetchingSource);
 
-              return (
-                <div
-                  key={item.source}
-                  className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
-                >
-                  {/* Left Column: Source Name + Subtitle Details */}
-                  <div className="space-y-1">
-                    <span className="text-sm font-semibold text-slate-900 dark:text-white tracking-wide block">
-                      {item.source}
-                    </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-mono block">
-                      Limit: {item.formattedRemaining}
-                    </span>
-                  </div>
+                  return (
+                    <tr
+                      key={item.source}
+                      className="hover:bg-slate-50/90 dark:hover:bg-white/[0.04] transition-colors"
+                    >
+                      {/* 1. Lead Source Name */}
+                      <td className="py-3.5 px-3 text-left font-bold text-[var(--text)] text-[13px]">
+                        {item.source}
+                      </td>
 
-                  {/* Right Column: Status Badges or Action Button */}
-                  <div>
-                    {item.status === "LEADS_AVAILABLE" ? (
-                      <Badge tone="info">
-                        Leads Available ({item.availableLeadsCount}/{item.availableLimit})
-                      </Badge>
-                    ) : item.status === "NO_LEADS" ? (
-                      <Badge tone="warn">No Leads Available</Badge>
-                    ) : (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        disabled={isAnyFetching}
-                        loading={isFetchingThis}
-                        onClick={() => handleFetch(item.source)}
-                      >
-                        Fetch
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                      {/* 2. Available unattended leads count */}
+                      <td className="py-3.5 px-3 text-center text-[var(--text)] font-medium">
+                        {item.availableLeadsCount} Leads
+                      </td>
+
+                      {/* 3. Remaining quota / total formatted */}
+                      <td className="py-3.5 px-3 text-center text-[var(--text)] font-medium font-mono">
+                        {item.formattedRemaining}
+                      </td>
+
+                      {/* 4. Action Button / Status Badge */}
+                      <td className="py-3.5 px-3 text-center">
+                        {item.status === "CAN_FETCH" ? (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            disabled={isAnyFetching}
+                            loading={isFetchingThis}
+                            onClick={() => handleFetch(item.source)}
+                          >
+                            Fetch
+                          </Button>
+                        ) : item.status === "LEADS_AVAILABLE" ? (
+                          <Badge tone="info">
+                            Leads Available ({item.availableLeadsCount}/{item.availableLimit})
+                          </Badge>
+                        ) : (
+                          <Badge tone="warn">No Leads Available</Badge>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

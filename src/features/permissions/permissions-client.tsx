@@ -857,7 +857,8 @@ export function PermissionsClient({
       ...masterMatrix,
       leads: {
         ...masterMatrix.leads,
-        scopeMode: profileMatrix?.leads.scopeMode ?? "ASSIGNED",
+        scopeMode: "ASSIGNED",
+        accessLevel: "SELF",
         sections: {
           ...masterMatrix.leads.sections,
           hideMobile: false,

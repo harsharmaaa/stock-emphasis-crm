@@ -672,7 +672,7 @@ export function ManagerLeadsClient({
             ? `Response updated to "${newResponse}"`
             : "Call response cleared"
         );
-        fetchManagerLeads(activeStatus, searchQuery, appliedCountFilters, modalSelectedStages, modalSelectedResponses, true);
+        fetchManagerLeads(activeStatus, searchQuery, appliedCountFilters, modalSelectedStages, modalSelectedResponses, false);
       } else {
         setLeads((prev) =>
           prev.map((l) => (l.id === lead.id ? { ...l, leadResponse: previousResponse } : l))

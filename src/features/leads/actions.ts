@@ -1037,8 +1037,17 @@ export async function updateLeadDetailsAction(
     else if (["FT", "FREE TRIAL", "TRIAL"].includes(normalizedResp)) {
       updateData.status = "TRIAL";
     }
-    // 2. Clients / Paid -> CLIENT
+    // 2. Clients / Paid -> CLIENT (guarded by confirmed payment)
     else if (["PAID", "PAYMENT"].includes(normalizedResp)) {
+      if (!isExistingClient) {
+        const hasPayment = await checkLeadHasConfirmedPayment(leadId);
+        if (!hasPayment) {
+          return {
+            success: false,
+            error: "Cannot convert lead to Client without a confirmed/approved payment or active invoice.",
+          };
+        }
+      }
       updateData.status = "CLIENT";
     }
     // 3. Disposed / Do Not Trade / Not Interested -> DISPOSED

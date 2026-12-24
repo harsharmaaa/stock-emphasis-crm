@@ -36,11 +36,13 @@ async function main() {
     defaultMaster
   ).matrix;
 
-  // Pre-rollout baseline: all Master-enabled capabilities on, restrictive masking flags off.
+  // Pre-rollout baseline: all Master-enabled capabilities on, strict SELF/ASSIGNED lead scope, restrictive masking flags off.
   const preRolloutBaseline: PermissionMatrix = {
     ...defaultMaster,
     leads: {
       ...defaultMaster.leads,
+      scopeMode: "ASSIGNED",
+      accessLevel: "SELF",
       sections: {
         ...defaultMaster.leads.sections,
         hideMobile: false,

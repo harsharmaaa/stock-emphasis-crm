@@ -3,7 +3,6 @@
 import { requireEmployeeSession, assertNotImpersonating, handleActionError } from "@/src/lib/auth-guard";
 import {
   getUserPermissionContext,
-  buildCustomLeadScopeWhere,
 } from "@/src/features/permissions/server";
 import { maskMobileNumber } from "@/src/features/permissions/utils";
 import { prisma } from "@/src/lib/prisma";
@@ -207,7 +206,6 @@ export async function getEmployeeLeadsAction(
     if (!permCtx.bypassAll && !permCtx.effective.leads.enabled) {
       return { success: false, error: "Forbidden: Leads module is disabled for your profile." };
     }
-    const customScope = await buildCustomLeadScopeWhere(employee.id, permCtx);
     const shouldHideMobile =
       !permCtx.bypassAll &&
       permCtx.effective.leads.sections.hideMobile;
@@ -237,8 +235,8 @@ export async function getEmployeeLeadsAction(
     const shouldTakeAll = isOptionsObj && statusOrOptions.all === true;
     const take = shouldTakeAll ? 1000 : pageSize;
 
-    // Strict Employee Ownership Filter (or custom profile scope when allotted)
-    const employeeBoundary: Prisma.LeadWhereInput = customScope ?? {
+    // Strict Employee Ownership Filter: always isolated to leads allotted to this employee
+    const employeeBoundary: Prisma.LeadWhereInput = {
       allotToId: employee.id,
     };
 
@@ -1145,9 +1143,20 @@ export async function updateEmployeeLeadCallAction(
       updateData.status = nextStatus;
     } else if (["FT", "FREE TRIAL", "TRIAL"].includes(normalizedResp)) {
       updateData.status = "TRIAL";
+    } else if (["PAID", "PAYMENT"].includes(normalizedResp)) {
+      if (!isExistingClient) {
+        const hasConfirmed = await checkLeadHasConfirmedPayment(leadId);
+        if (!hasConfirmed) {
+          return {
+            success: false,
+            error: "Cannot convert lead to CLIENT without an approved payment or active invoice.",
+          };
+        }
+      }
+      updateData.status = "CLIENT";
     } else if (["DISPOSED", "DISPOSE"].includes(normalizedResp)) {
       updateData.status = "DISPOSED";
-    } else if (["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP"].includes(normalizedResp)) {
+    } else if (["FOLLOW UP", "FOLLOW_UP", "FOLLOWUP", "CALL BACK", "CALLBACK", "CALL_BACK", "CB"].includes(normalizedResp)) {
       updateData.status = "FOLLOW_UP";
     } else if (normalizedResp) {
       if (isExistingClient) {
