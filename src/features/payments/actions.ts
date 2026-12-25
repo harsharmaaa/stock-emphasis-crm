@@ -14,12 +14,14 @@ import { validateLeadForPayment } from "@/src/lib/utils";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
-import type {
-  PaymentFormProduct,
-  PaymentFormMode,
-  CreatePaymentInput,
-  LeadPaymentViewItem,
-  AdminApprovalPaymentItem,
+import {
+  extractPaymentComments,
+  type PaymentFormProduct,
+  type PaymentFormMode,
+  type CreatePaymentInput,
+  type UpdatePaymentInput,
+  type LeadPaymentViewItem,
+  type AdminApprovalPaymentItem,
 } from "./types";
 
 const MONTH_NAMES = [
@@ -488,6 +490,10 @@ export async function getLeadPaymentsAction(
       },
     });
 
+    const canViewPaymentComments =
+      sessionUser.role === "ADMIN" ||
+      Boolean(permCtx.effective.payment.enabled && permCtx.effective.payment.viewComments);
+
     const items: LeadPaymentViewItem[] = payments.map((p) => {
       const rawStatus = (p.status || "PENDING").toUpperCase();
       const status =
@@ -496,6 +502,7 @@ export async function getLeadPaymentsAction(
           : rawStatus === "REJECTED"
             ? "Rejected"
             : "Pending";
+      const { cleanDescription } = extractPaymentComments(p.description);
 
       return {
         id: p.id,
@@ -504,7 +511,7 @@ export async function getLeadPaymentsAction(
         modeName: p.paymentMode?.name || p.modeName || "N/A",
         status,
         invoiceNumber: p.invoiceNumber || null,
-        description: p.description,
+        description: canViewPaymentComments ? p.description : cleanDescription || null,
         date: formatDisplayDate(p.paymentDate),
       };
     });
@@ -644,6 +651,8 @@ export async function approvePaymentAction({
 }): Promise<{ success: boolean; invoiceSerial?: string; error?: string }> {
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
     if (!permCtx.bypassAll && !permCtx.effective.payment.approve) {
       return { success: false, error: "Forbidden: Payment approval permission is disabled for your profile." };
@@ -812,6 +821,8 @@ export async function denyPaymentAction({
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
     if (!permCtx.bypassAll && !permCtx.effective.payment.approve) {
       return { success: false, error: "Forbidden: Payment approval permission is disabled for your profile." };
@@ -872,7 +883,9 @@ export async function batchApprovePaymentsAction(
   items: { paymentId: string; comment?: string }[]
 ): Promise<{ success: boolean; count?: number; error?: string }> {
   try {
-    await requireComplianceOrAdminSession({ redirect: false });
+    const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) return { success: false, error: impersonationErr };
 
     if (!items || items.length === 0) {
       return { success: false, error: "No payments selected." };
@@ -900,7 +913,9 @@ export async function batchDenyPaymentsAction(
   items: { paymentId: string; comment?: string }[]
 ): Promise<{ success: boolean; count?: number; error?: string }> {
   try {
-    await requireComplianceOrAdminSession({ redirect: false });
+    const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) return { success: false, error: impersonationErr };
 
     if (!items || items.length === 0) {
       return { success: false, error: "No payments selected." };
@@ -918,5 +933,248 @@ export async function batchDenyPaymentsAction(
     return { success: true, count: successCount };
   } catch (err) {
     return handleActionError(err, "Failed to batch deny payments.");
+  }
+}
+
+/**
+ * Updates an existing payment record (and syncs linked Invoice amounts / service dates if present).
+ * Strictly allowed ONLY for ADMIN or users with explicit `payment.enabled && payment.edit` permission
+ * within their role boundary. Blocked during View-As impersonation.
+ */
+export async function updatePaymentAction(
+  input: UpdatePaymentInput
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const sessionUser = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) {
+      return { success: false, error: impersonationErr };
+    }
+
+    const isAdmin = sessionUser.role === "ADMIN";
+    if (!isAdmin) {
+      const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+      if (!permCtx.bypassAll && (!permCtx.effective.payment.enabled || !permCtx.effective.payment.edit)) {
+        return {
+          success: false,
+          error: "Forbidden: Payment edit permission is disabled for your profile.",
+        };
+      }
+    }
+
+    const paymentId = typeof input.paymentId === "string" ? input.paymentId.trim() : "";
+    if (!paymentId) {
+      return { success: false, error: "Payment ID is required." };
+    }
+
+    const parsedAmount = Number(input.amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      return { success: false, error: "Amount must be greater than 0." };
+    }
+
+    const parsedPaymentDate = input.paymentDate ? new Date(input.paymentDate) : null;
+    if (!parsedPaymentDate || isNaN(parsedPaymentDate.getTime())) {
+      return { success: false, error: "Please provide a valid payment date." };
+    }
+
+    let parsedStartDate: Date | null | undefined = undefined;
+    if (input.serviceStartDate !== undefined) {
+      if (input.serviceStartDate && input.serviceStartDate.trim()) {
+        const d = new Date(input.serviceStartDate);
+        if (isNaN(d.getTime())) {
+          return { success: false, error: "Invalid service start date." };
+        }
+        parsedStartDate = d;
+      } else {
+        parsedStartDate = null;
+      }
+    }
+
+    let parsedEndDate: Date | null | undefined = undefined;
+    if (input.serviceEndDate !== undefined) {
+      if (input.serviceEndDate && input.serviceEndDate.trim()) {
+        const d = new Date(input.serviceEndDate);
+        if (isNaN(d.getTime())) {
+          return { success: false, error: "Invalid service end date." };
+        }
+        parsedEndDate = d;
+      } else {
+        parsedEndDate = null;
+      }
+    }
+
+    if (parsedStartDate && parsedEndDate && parsedEndDate < parsedStartDate) {
+      return { success: false, error: "Service end date cannot be earlier than start date." };
+    }
+
+    const existingPayment = await prisma.payment.findUnique({
+      where: { id: paymentId },
+      include: {
+        lead: { select: { id: true, name: true, mobile: true } },
+      },
+    });
+
+    if (!existingPayment) {
+      return { success: false, error: "Payment record not found." };
+    }
+
+    // Enforce role boundary for non-admin editors
+    if (sessionUser.role === "MANAGER") {
+      const managerUser = await prisma.user.findUnique({
+        where: { id: sessionUser.id },
+        select: {
+          teamId: true,
+          ledTeams: { select: { id: true } },
+        },
+      });
+      const relevantTeamIds = [
+        ...new Set([
+          ...(managerUser?.ledTeams.map((t) => t.id) || []),
+          ...(managerUser?.teamId ? [managerUser.teamId] : []),
+        ]),
+      ];
+      const subordinates = await prisma.user.findMany({
+        where: {
+          OR: [
+            { managerId: sessionUser.id },
+            ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
+          ],
+        },
+        select: { id: true },
+      });
+      const allowedUserIds = new Set([sessionUser.id, ...subordinates.map((s) => s.id)]);
+      const inManagerScope =
+        allowedUserIds.has(existingPayment.createdById) ||
+        (existingPayment.leadOwnerId ? allowedUserIds.has(existingPayment.leadOwnerId) : false) ||
+        (existingPayment.leadAddedById ? allowedUserIds.has(existingPayment.leadAddedById) : false) ||
+        (existingPayment.teamId ? relevantTeamIds.includes(existingPayment.teamId) : false);
+
+      if (!inManagerScope) {
+        return { success: false, error: "Forbidden: You do not have access to edit this payment." };
+      }
+    } else if (sessionUser.role === "EMPLOYEE") {
+      const inEmployeeScope =
+        existingPayment.createdById === sessionUser.id ||
+        existingPayment.leadOwnerId === sessionUser.id ||
+        existingPayment.leadAddedById === sessionUser.id;
+
+      if (!inEmployeeScope) {
+        return { success: false, error: "Forbidden: You can only edit payments within your own scope." };
+      }
+    }
+
+    // Resolve Payment Mode if provided
+    let nextPaymentModeId: string | null = existingPayment.paymentModeId;
+    let nextModeName: string | null = existingPayment.modeName;
+    if (input.paymentModeId !== undefined) {
+      const trimmedModeId = input.paymentModeId?.trim() || null;
+      if (trimmedModeId) {
+        const mode = await prisma.paymentMode.findUnique({
+          where: { id: trimmedModeId },
+          select: { id: true, name: true },
+        });
+        if (!mode) {
+          return { success: false, error: "Selected payment mode does not exist." };
+        }
+        nextPaymentModeId = mode.id;
+        nextModeName = mode.name;
+      } else {
+        nextPaymentModeId = null;
+        nextModeName = input.modeName?.trim() || existingPayment.modeName;
+      }
+    } else if (input.modeName !== undefined) {
+      nextModeName = input.modeName?.trim() || null;
+    }
+
+    const nextAmountRounded = Math.round(parsedAmount * 100) / 100;
+    const prevAmount = Number(existingPayment.amount);
+    const amountChanged = Math.abs(nextAmountRounded - prevAmount) > 0.001;
+    const paymentDateChanged =
+      parsedPaymentDate.getTime() !== existingPayment.paymentDate.getTime();
+
+    await prisma.$transaction(async (tx) => {
+      await tx.payment.update({
+        where: { id: paymentId },
+        data: {
+          amount: new Prisma.Decimal(nextAmountRounded.toFixed(2)),
+          paymentDate: parsedPaymentDate,
+          paymentModeId: nextPaymentModeId,
+          modeName: nextModeName,
+          paymentType:
+            input.paymentType !== undefined
+              ? input.paymentType?.trim() || null
+              : existingPayment.paymentType,
+          transactionId:
+            input.transactionId !== undefined
+              ? input.transactionId?.trim() || null
+              : existingPayment.transactionId,
+          description:
+            input.description !== undefined
+              ? input.description?.trim() || null
+              : existingPayment.description,
+          updatedAt: new Date(),
+        },
+      });
+
+      if (existingPayment.invoiceNumber) {
+        const linkedInvoice = await tx.invoice.findUnique({
+          where: { serialNo: existingPayment.invoiceNumber },
+          select: { id: true },
+        });
+
+        if (linkedInvoice) {
+          const invoiceUpdateData: Prisma.InvoiceUpdateInput = {
+            updatedAt: new Date(),
+          };
+
+          if (amountChanged) {
+            const baseAmount = Math.round(((nextAmountRounded * 100) / 118) * 100) / 100;
+            const gstAmount = Math.round((nextAmountRounded - baseAmount) * 100) / 100;
+            invoiceUpdateData.baseAmount = new Prisma.Decimal(baseAmount.toFixed(2));
+            invoiceUpdateData.gstAmount = new Prisma.Decimal(gstAmount.toFixed(2));
+            invoiceUpdateData.totalAmount = new Prisma.Decimal(nextAmountRounded.toFixed(2));
+          }
+
+          if (paymentDateChanged) {
+            invoiceUpdateData.invoiceDate = parsedPaymentDate;
+          }
+          if (parsedStartDate !== undefined) {
+            invoiceUpdateData.startDate = parsedStartDate;
+          }
+          if (parsedEndDate !== undefined) {
+            invoiceUpdateData.endDate = parsedEndDate;
+          }
+
+          if (
+            amountChanged ||
+            paymentDateChanged ||
+            parsedStartDate !== undefined ||
+            parsedEndDate !== undefined
+          ) {
+            await tx.invoice.update({
+              where: { id: linkedInvoice.id },
+              data: invoiceUpdateData,
+            });
+          }
+        }
+      }
+    });
+
+    await logActivity({
+      actorId: sessionUser.id,
+      action: "PAYMENT_UPDATED",
+      details: `Updated payment ${existingPayment.serialNo || paymentId} for lead "${existingPayment.lead.name}" (${existingPayment.lead.mobile}) — Amount: ₹${nextAmountRounded.toFixed(2)}`,
+    });
+
+    revalidatePath("/admin/history/payments");
+    revalidatePath("/manager/history/payments");
+    revalidatePath("/employee/payments");
+    revalidatePath("/admin/history/invoices");
+    revalidatePath("/manager/history/invoices");
+    revalidatePath("/employee/invoices");
+
+    return { success: true };
+  } catch (err) {
+    return handleActionError(err, "Failed to update payment record.");
   }
 }

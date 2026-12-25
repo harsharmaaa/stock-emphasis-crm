@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requireEmployeeSession } from "@/src/lib/auth-guard";
-import { assertPagePermission } from "@/src/features/permissions/server";
+import { assertPagePermission, getUserPermissionContext } from "@/src/features/permissions/server";
 import {
   getPaymentHistoryAction,
   getPaymentHistoryFiltersAction,
@@ -52,6 +52,13 @@ function EmployeePaymentLoadingSkeleton() {
 async function EmployeePaymentLoader({ searchParams }: EmployeePaymentPageProps) {
   const employee = await requireEmployeeSession();
   await assertPagePermission(employee.id, employee.role, (p) => p.payment.enabled, "/employee");
+  const permCtx = await getUserPermissionContext(employee.id, employee.role);
+  const canEditPayment =
+    employee.role === "ADMIN" ||
+    (permCtx.effective.payment.enabled && permCtx.effective.payment.edit);
+  const canViewComments =
+    employee.role === "ADMIN" ||
+    (permCtx.effective.payment.enabled && permCtx.effective.payment.viewComments);
 
   const resolvedParams = searchParams ? await searchParams : {};
   const page = Math.max(1, Number(resolvedParams.page) || 1);
@@ -101,6 +108,8 @@ async function EmployeePaymentLoader({ searchParams }: EmployeePaymentPageProps)
       initialPageSize={pageSize}
       initialTotalAmount={initialTotalAmount}
       initialUniqueClientCount={initialUniqueClientCount}
+      canEditPayment={canEditPayment}
+      canViewComments={canViewComments}
       basePath="/employee/payments"
       initialParams={{
         fromDate: resolvedParams.fromDate,

@@ -5,6 +5,7 @@ import {
   requireComplianceOrAdminSession,
   requireEmployeeSession,
   requireManagerSession,
+  assertNotImpersonating,
   handleActionError,
 } from "@/src/lib/auth-guard";
 import { getUserPermissionContext } from "@/src/features/permissions/server";
@@ -13,6 +14,10 @@ import { prisma } from "@/src/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { logActivity } from "@/src/lib/activity-logger";
 import { revalidatePath } from "next/cache";
+import {
+  ALL_INVOICE_STATUS_OPTIONS,
+  normalizeInvoiceStatusKey,
+} from "./types";
 
 import type {
   AdminApprovalInvoiceItem,
@@ -343,6 +348,8 @@ export async function approveInvoiceAction({
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
     if (!permCtx.bypassAll && !permCtx.effective.invoice.approve) {
       return { success: false, error: "Forbidden: Invoice approval permission is disabled for your profile." };
@@ -407,6 +414,8 @@ export async function rejectInvoiceAction({
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) return { success: false, error: impersonationErr };
     const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
     if (!permCtx.bypassAll && !permCtx.effective.invoice.approve) {
       return { success: false, error: "Forbidden: Invoice approval permission is disabled for your profile." };
@@ -465,7 +474,9 @@ export async function batchApproveInvoicesAction(
   items: { invoiceId: string; comment?: string }[]
 ): Promise<{ success: boolean; count?: number; error?: string }> {
   try {
-    await requireComplianceOrAdminSession({ redirect: false });
+    const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) return { success: false, error: impersonationErr };
 
     if (!items || items.length === 0) {
       return { success: false, error: "No invoices selected." };
@@ -493,7 +504,9 @@ export async function batchRejectInvoicesAction(
   items: { invoiceId: string; reason?: string }[]
 ): Promise<{ success: boolean; count?: number; error?: string }> {
   try {
-    await requireComplianceOrAdminSession({ redirect: false });
+    const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) return { success: false, error: impersonationErr };
 
     if (!items || items.length === 0) {
       return { success: false, error: "No invoices selected." };
@@ -521,13 +534,21 @@ export async function updateInvoiceAction(
   input: UpdateInvoiceInput
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
-    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
-    if (
-      !permCtx.bypassAll &&
-      (!permCtx.effective.invoice.enabled || !permCtx.effective.invoice.update)
-    ) {
-      return { success: false, error: "Forbidden: Invoice update permission is disabled for your profile." };
+    const sessionUser = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) {
+      return { success: false, error: impersonationErr };
+    }
+
+    const isAdmin = sessionUser.role === "ADMIN";
+    if (!isAdmin) {
+      const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+      if (
+        !permCtx.bypassAll &&
+        (!permCtx.effective.invoice.enabled || !permCtx.effective.invoice.update)
+      ) {
+        return { success: false, error: "Forbidden: Invoice update permission is disabled for your profile." };
+      }
     }
 
     if (!input.invoiceId) {
@@ -543,6 +564,49 @@ export async function updateInvoiceAction(
 
     if (!existing) {
       return { success: false, error: "Invoice not found." };
+    }
+
+    // Enforce scope boundaries for non-admin editors
+    if (sessionUser.role === "MANAGER") {
+      const managerUser = await prisma.user.findUnique({
+        where: { id: sessionUser.id },
+        select: {
+          teamId: true,
+          ledTeams: { select: { id: true } },
+        },
+      });
+      const relevantTeamIds = [
+        ...new Set([
+          ...(managerUser?.ledTeams.map((t) => t.id) || []),
+          ...(managerUser?.teamId ? [managerUser.teamId] : []),
+        ]),
+      ];
+      const subordinates = await prisma.user.findMany({
+        where: {
+          OR: [
+            { managerId: sessionUser.id },
+            ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
+          ],
+        },
+        select: { id: true },
+      });
+      const allowedUserIds = new Set([sessionUser.id, ...subordinates.map((s) => s.id)]);
+      const inManagerScope =
+        allowedUserIds.has(existing.createdById) ||
+        (existing.assignedToId ? allowedUserIds.has(existing.assignedToId) : false) ||
+        (existing.teamId ? relevantTeamIds.includes(existing.teamId) : false);
+
+      if (!inManagerScope) {
+        return { success: false, error: "Forbidden: You do not have access to edit this invoice." };
+      }
+    } else if (sessionUser.role === "EMPLOYEE") {
+      const inEmployeeScope =
+        existing.createdById === sessionUser.id ||
+        existing.assignedToId === sessionUser.id;
+
+      if (!inEmployeeScope) {
+        return { success: false, error: "Forbidden: You can only edit invoices within your own scope." };
+      }
     }
 
     const updates: Prisma.InvoiceUpdateInput = {
@@ -633,6 +697,135 @@ export async function updateInvoiceAction(
 }
 
 /**
+ * Updates an invoice's workflow status (inline or modal) with strict RBAC, View-As, and scope checks.
+ */
+export async function updateInvoiceStatusAction(input: {
+  invoiceId: string;
+  status: string;
+}): Promise<{ success: boolean; status?: string; label?: string; error?: string }> {
+  try {
+    const sessionUser = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) {
+      return { success: false, error: impersonationErr };
+    }
+
+    const isAdmin = sessionUser.role === "ADMIN";
+    let canManageStatus = isAdmin;
+    if (!isAdmin) {
+      const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+      canManageStatus =
+        permCtx.bypassAll ||
+        (permCtx.effective.invoice.enabled &&
+          (permCtx.effective.invoice.update || permCtx.effective.invoice.approve));
+    }
+
+    if (!canManageStatus) {
+      return {
+        success: false,
+        error: "Forbidden: Invoice status update permission is disabled for your profile.",
+      };
+    }
+
+    const invoiceId = typeof input.invoiceId === "string" ? input.invoiceId.trim() : "";
+    if (!invoiceId) {
+      return { success: false, error: "Invoice ID is required." };
+    }
+
+    const normalizedKey = normalizeInvoiceStatusKey(input.status);
+    const matchedOpt = ALL_INVOICE_STATUS_OPTIONS.find((o) => o.value === normalizedKey);
+    if (!normalizedKey || !matchedOpt) {
+      return { success: false, error: "Invalid invoice status selected." };
+    }
+
+    if (matchedOpt.isExtended && !canManageStatus) {
+      return {
+        success: false,
+        error: "Forbidden: Extended invoice statuses require update or approve permission.",
+      };
+    }
+
+    const existing = await prisma.invoice.findUnique({
+      where: { id: invoiceId },
+      include: {
+        lead: { select: { id: true, name: true, mobile: true } },
+      },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Invoice not found." };
+    }
+
+    if (sessionUser.role === "MANAGER") {
+      const managerUser = await prisma.user.findUnique({
+        where: { id: sessionUser.id },
+        select: {
+          teamId: true,
+          ledTeams: { select: { id: true } },
+        },
+      });
+      const relevantTeamIds = [
+        ...new Set([
+          ...(managerUser?.ledTeams.map((t) => t.id) || []),
+          ...(managerUser?.teamId ? [managerUser.teamId] : []),
+        ]),
+      ];
+      const subordinates = await prisma.user.findMany({
+        where: {
+          OR: [
+            { managerId: sessionUser.id },
+            ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
+          ],
+        },
+        select: { id: true },
+      });
+      const allowedUserIds = new Set([sessionUser.id, ...subordinates.map((s) => s.id)]);
+      const inManagerScope =
+        allowedUserIds.has(existing.createdById) ||
+        (existing.assignedToId ? allowedUserIds.has(existing.assignedToId) : false) ||
+        (existing.teamId ? relevantTeamIds.includes(existing.teamId) : false);
+
+      if (!inManagerScope) {
+        return { success: false, error: "Forbidden: You do not have access to update this invoice." };
+      }
+    } else if (sessionUser.role === "EMPLOYEE") {
+      const inEmployeeScope =
+        existing.createdById === sessionUser.id ||
+        existing.assignedToId === sessionUser.id;
+
+      if (!inEmployeeScope) {
+        return { success: false, error: "Forbidden: You can only update invoices within your own scope." };
+      }
+    }
+
+    await prisma.invoice.update({
+      where: { id: invoiceId },
+      data: {
+        status: normalizedKey,
+        updatedAt: new Date(),
+      },
+    });
+
+    await logActivity({
+      action: "INVOICE_STATUS_UPDATED",
+      details: `[Invoice: ${existing.serialNo}] Status changed from "${existing.status}" to "${matchedOpt.label}" by ${sessionUser.name} (${sessionUser.role}) for "${existing.lead?.name || "Client"}".`,
+      actorId: sessionUser.id,
+      targetTeamId: existing.teamId || undefined,
+    });
+
+    revalidatePath("/admin/history/invoices");
+    revalidatePath("/manager/history/invoices");
+    revalidatePath("/employee/invoices");
+    revalidatePath("/admin/approvals/invoices");
+    revalidatePath("/admin/leads");
+
+    return { success: true, status: normalizedKey, label: matchedOpt.label };
+  } catch (err) {
+    return handleActionError(err, "Failed to update invoice status.");
+  }
+}
+
+/**
  * Returns structured timeline events for an invoice.
  * Gathers events from ActivityLog, linked Payment, and Invoice itself.
  */
@@ -681,6 +874,46 @@ export async function getInvoiceTimelineAction({
     ) {
       return { success: false, error: "Forbidden: You do not have access to this invoice timeline." };
     }
+
+    if (sessionUser.role === "MANAGER") {
+      const managerUser = await prisma.user.findUnique({
+        where: { id: sessionUser.id },
+        select: { teamId: true, ledTeams: { select: { id: true } } },
+      });
+      const relevantTeamIds = [
+        ...new Set([
+          ...(managerUser?.ledTeams.map((t) => t.id) || []),
+          ...(managerUser?.teamId ? [managerUser.teamId] : []),
+        ]),
+      ];
+      const subordinates = await prisma.user.findMany({
+        where: {
+          OR: [
+            { managerId: sessionUser.id },
+            ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
+          ],
+        },
+        select: { id: true },
+      });
+      const allowedUserIds = new Set([sessionUser.id, ...subordinates.map((s) => s.id)]);
+      const inManagerScope =
+        allowedUserIds.has(invoice.createdById) ||
+        (invoice.assignedToId ? allowedUserIds.has(invoice.assignedToId) : false) ||
+        (invoice.teamId ? relevantTeamIds.includes(invoice.teamId) : false) ||
+        (invoice.lead?.allotToId ? allowedUserIds.has(invoice.lead.allotToId) : false);
+
+      if (!inManagerScope) {
+        return { success: false, error: "Forbidden: You do not have access to this invoice timeline." };
+      }
+    }
+
+    const permCtx =
+      sessionUser.role === "ADMIN"
+        ? null
+        : await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    const canViewInvoiceComments =
+      sessionUser.role === "ADMIN" ||
+      Boolean(permCtx?.effective.invoice.enabled && permCtx?.effective.invoice.viewComments);
 
     const sNo = invoice.serialNo;
 
@@ -758,6 +991,15 @@ export async function getInvoiceTimelineAction({
           break;
       }
 
+      const rawDetails = log.details || undefined;
+      const maskedDetails =
+        !canViewInvoiceComments && rawDetails
+          ? rawDetails
+              .replace(/\s*(?:Note|Reason):\s*"[^"]*"\.?/gi, "")
+              .replace(/\s*\|\s*Approval Comment:.*$/i, "")
+              .trim()
+          : rawDetails;
+
       events.push({
         id: log.id,
         action: log.action,
@@ -766,7 +1008,7 @@ export async function getInvoiceTimelineAction({
         displayTime: formatDateTime(log.createdAt),
         actorName: log.actor?.name || "System",
         actorRole: log.actor?.role || "ADMIN",
-        notes: log.details || undefined,
+        notes: maskedDetails,
         badgeColor,
       });
     }
@@ -774,15 +1016,17 @@ export async function getInvoiceTimelineAction({
     // Sort all events chronologically
     events.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
 
-    // Extract the latest recorded note or reason from activity logs
+    // Extract the latest recorded note or reason from activity logs (only when permitted)
     let latestNote: string | null = null;
-    for (let i = events.length - 1; i >= 0; i--) {
-      const ev = events[i];
-      if (ev.notes) {
-        const noteMatch = ev.notes.match(/Note:\s*"([^"]+)"/i) || ev.notes.match(/Reason:\s*"([^"]+)"/i);
-        if (noteMatch && noteMatch[1]) {
-          latestNote = noteMatch[1];
-          break;
+    if (canViewInvoiceComments) {
+      for (let i = events.length - 1; i >= 0; i--) {
+        const ev = events[i];
+        if (ev.notes) {
+          const noteMatch = ev.notes.match(/Note:\s*"([^"]+)"/i) || ev.notes.match(/Reason:\s*"([^"]+)"/i);
+          if (noteMatch && noteMatch[1]) {
+            latestNote = noteMatch[1];
+            break;
+          }
         }
       }
     }

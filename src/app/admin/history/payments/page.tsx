@@ -107,6 +107,8 @@ async function AdminPaymentHistoryLoader({ searchParams }: AdminPaymentHistoryPa
       initialPageSize={pageSize}
       initialTotalAmount={initialTotalAmount}
       initialUniqueClientCount={initialUniqueClientCount}
+      canEditPayment={true}
+      canViewComments={true}
       basePath="/admin/history/payments"
       initialParams={{
         fromDate: resolvedParams.fromDate,

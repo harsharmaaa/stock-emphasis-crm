@@ -1,15 +1,17 @@
 "use server";
 
 import { requireEmployeeSession, handleActionError } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { prisma } from "@/src/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { getActiveLeadSourceNames } from "@/src/lib/lead-sources-helper";
 
-import type {
-  PaymentHistoryItem,
-  GetPaymentHistoryFilterOptions,
-  GetPaymentHistoryInput,
-  GetPaymentHistoryResult,
+import {
+  extractPaymentComments,
+  type PaymentHistoryItem,
+  type GetPaymentHistoryFilterOptions,
+  type GetPaymentHistoryInput,
+  type GetPaymentHistoryResult,
 } from "./types";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -93,8 +95,8 @@ export async function getPaymentHistoryFiltersAction(): Promise<{
     const teamWhere: Prisma.TeamWhereInput = isUnrestricted
       ? {}
       : relevantTeamIds.length > 0
-      ? { id: { in: relevantTeamIds } }
-      : { id: "none" };
+        ? { id: { in: relevantTeamIds } }
+        : { id: "none" };
 
     const scopedTeams = await prisma.team.findMany({
       where: teamWhere,
@@ -143,20 +145,28 @@ export async function getPaymentHistoryAction(
 ): Promise<GetPaymentHistoryResult> {
   try {
     const sessionUser = await requireEmployeeSession({ redirect: false });
-    const { isUnrestricted, allowedUserIds, relevantTeamIds } = await getRoleScoping(sessionUser);
+    const [{ isUnrestricted, allowedUserIds, relevantTeamIds }, permCtx] = await Promise.all([
+      getRoleScoping(sessionUser),
+      sessionUser.role === "ADMIN"
+        ? Promise.resolve(null)
+        : getUserPermissionContext(sessionUser.id, sessionUser.role),
+    ]);
+    const canViewPaymentComments =
+      sessionUser.role === "ADMIN" ||
+      Boolean(permCtx?.effective.payment.enabled && permCtx?.effective.payment.viewComments);
 
     // Role-based boundary conditions
     const boundaryWhere: Prisma.PaymentWhereInput = isUnrestricted
       ? {}
       : {
-          OR: [
-            { createdById: { in: allowedUserIds } },
-            { leadOwnerId: { in: allowedUserIds } },
-            { leadAddedById: { in: allowedUserIds } },
-            ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
-            { lead: { allotToId: { in: allowedUserIds } } },
-          ],
-        };
+        OR: [
+          { createdById: { in: allowedUserIds } },
+          { leadOwnerId: { in: allowedUserIds } },
+          { leadAddedById: { in: allowedUserIds } },
+          ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
+          { lead: { allotToId: { in: allowedUserIds } } },
+        ],
+      };
 
     const andConditions: Prisma.PaymentWhereInput[] = [boundaryWhere];
 
@@ -279,11 +289,25 @@ export async function getPaymentHistoryAction(
     const pageSize = Math.max(1, Math.min(100, input.pageSize || 10));
     const skip = (page - 1) * pageSize;
 
+    const hasExplicitStatusFilter = Boolean(input.status && input.status.trim());
+    const revenueWhere: Prisma.PaymentWhereInput = hasExplicitStatusFilter
+      ? where
+      : {
+          AND: [
+            where,
+            {
+              status: {
+                notIn: ["REJECTED", "Rejected", "rejected"],
+              },
+            },
+          ],
+        };
+
     // Parallel execution for count, aggregations, and paginated records
     const [totalCount, amountAgg, uniqueClientsAgg, rawPayments] = await Promise.all([
       prisma.payment.count({ where }),
       prisma.payment.aggregate({
-        where,
+        where: revenueWhere,
         _sum: { amount: true },
       }),
       prisma.payment.findMany({
@@ -318,14 +342,34 @@ export async function getPaymentHistoryAction(
     const totalAmount = amountAgg._sum.amount ? Number(amountAgg._sum.amount) : 0;
     const uniqueClientCount = uniqueClientsAgg.length;
 
+    const invoiceSerials = Array.from(
+      new Set(
+        rawPayments
+          .map((p) => p.invoiceNumber)
+          .filter((s): s is string => Boolean(s && s.trim()))
+      )
+    );
+    const linkedInvoices =
+      invoiceSerials.length > 0
+        ? await prisma.invoice.findMany({
+          where: { serialNo: { in: invoiceSerials } },
+          select: { serialNo: true, startDate: true, endDate: true },
+        })
+        : [];
+    const invoiceDateMap = new Map(
+      linkedInvoices.map((inv) => [inv.serialNo, inv])
+    );
+
     const payments: PaymentHistoryItem[] = rawPayments.map((p) => {
       const rawStatus = (p.status || "PENDING").toUpperCase();
       const status =
         rawStatus === "APPROVED"
           ? "Approved"
           : rawStatus === "REJECTED"
-          ? "Rejected"
-          : "Pending";
+            ? "Rejected"
+            : "Pending";
+      const linkedInv = p.invoiceNumber ? invoiceDateMap.get(p.invoiceNumber) : undefined;
+      const { cleanDescription, approvalComment, denialReason } = extractPaymentComments(p.description);
 
       return {
         id: p.id,
@@ -342,13 +386,17 @@ export async function getPaymentHistoryAction(
         transactionId: p.transactionId || "na",
         status,
         invoiceNumber: p.invoiceNumber || "—",
-        description: p.description || "—",
+        description: canViewPaymentComments ? p.description || "—" : cleanDescription || "—",
         paymentDate: formatDisplayDate(p.paymentDate),
         rawPaymentDate: p.paymentDate.toISOString(),
         leadSource: p.leadSource || p.lead?.leadSource || "DIRECT",
         paymentType: p.paymentType || "Full",
         teamName: p.team?.name || "—",
         createdAt: p.createdAt.toISOString(),
+        serviceStartDate: linkedInv?.startDate ? linkedInv.startDate.toISOString() : null,
+        serviceEndDate: linkedInv?.endDate ? linkedInv.endDate.toISOString() : null,
+        approvalComment: canViewPaymentComments ? approvalComment : null,
+        denialReason: canViewPaymentComments ? denialReason : null,
       };
     });
 

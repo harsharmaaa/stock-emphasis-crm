@@ -1,15 +1,17 @@
 "use server";
 
 import { requireManagerSession, handleActionError } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { prisma } from "@/src/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { getActiveLeadSourceNames } from "@/src/lib/lead-sources-helper";
 
-import type {
-  PaymentHistoryItem,
-  GetPaymentHistoryFilterOptions,
-  GetPaymentHistoryInput,
-  GetPaymentHistoryResult,
+import {
+  extractPaymentComments,
+  type PaymentHistoryItem,
+  type GetPaymentHistoryFilterOptions,
+  type GetPaymentHistoryInput,
+  type GetPaymentHistoryResult,
 } from "@/src/features/payments/types";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -173,10 +175,15 @@ export async function getManagerPaymentHistoryAction(
 ): Promise<GetPaymentHistoryResult> {
   try {
     const manager = await requireManagerSession({ redirect: false });
-    const { isAdmin, allowedUserIds, relevantTeamIds } = await getManagerScoping(
-      manager.id,
+    const [{ isAdmin, allowedUserIds, relevantTeamIds }, permCtx] = await Promise.all([
+      getManagerScoping(manager.id, manager.role === "ADMIN"),
       manager.role === "ADMIN"
-    );
+        ? Promise.resolve(null)
+        : getUserPermissionContext(manager.id, manager.role),
+    ]);
+    const canViewPaymentComments =
+      manager.role === "ADMIN" ||
+      Boolean(permCtx?.effective.payment.enabled && permCtx?.effective.payment.viewComments);
 
     // Boundary conditions
     const boundaryWhere: Prisma.PaymentWhereInput = isAdmin
@@ -372,6 +379,24 @@ export async function getManagerPaymentHistoryAction(
     const totalAmount = Number(amountAggregate._sum.amount || 0);
     const uniqueClientCount = clientGroups.length;
 
+    const invoiceSerials = Array.from(
+      new Set(
+        rawPayments
+          .map((p) => p.invoiceNumber)
+          .filter((s): s is string => Boolean(s && s.trim()))
+      )
+    );
+    const linkedInvoices =
+      invoiceSerials.length > 0
+        ? await prisma.invoice.findMany({
+            where: { serialNo: { in: invoiceSerials } },
+            select: { serialNo: true, startDate: true, endDate: true },
+          })
+        : [];
+    const invoiceDateMap = new Map(
+      linkedInvoices.map((inv) => [inv.serialNo, inv])
+    );
+
     const payments: PaymentHistoryItem[] = rawPayments.map((p, index) => {
       const sNo = p.serialNo || `${skip + index + 1}--[${p.id.slice(-6)}]`;
       const leadAddedByName = p.leadAddedBy?.name || "Admin";
@@ -388,6 +413,8 @@ export async function getManagerPaymentHistoryAction(
       const leadSource = p.leadSource || p.lead?.leadSource || "Direct";
       const paymentType = p.paymentType || "Full";
       const teamName = p.team?.name || "N/A";
+      const linkedInv = p.invoiceNumber ? invoiceDateMap.get(p.invoiceNumber) : undefined;
+      const { cleanDescription, approvalComment, denialReason } = extractPaymentComments(p.description);
 
       // Normalize status title case
       const rawStatus = (p.status || "Approved").trim();
@@ -408,13 +435,17 @@ export async function getManagerPaymentHistoryAction(
         transactionId: txnId,
         status,
         invoiceNumber: invNum,
-        description,
+        description: canViewPaymentComments ? description : cleanDescription || "NA",
         paymentDate: displayDateStr,
         rawPaymentDate: rawDateStr,
         leadSource,
         paymentType,
         teamName,
         createdAt: p.createdAt.toISOString(),
+        serviceStartDate: linkedInv?.startDate ? linkedInv.startDate.toISOString() : null,
+        serviceEndDate: linkedInv?.endDate ? linkedInv.endDate.toISOString() : null,
+        approvalComment: canViewPaymentComments ? approvalComment : null,
+        denialReason: canViewPaymentComments ? denialReason : null,
       };
     });
 

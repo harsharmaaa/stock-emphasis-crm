@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requireEmployeeSession } from "@/src/lib/auth-guard";
-import { assertPagePermission } from "@/src/features/permissions/server";
+import { assertPagePermission, getUserPermissionContext } from "@/src/features/permissions/server";
 import {
   getInvoiceHistoryAction,
   getInvoiceHistoryFiltersAction,
@@ -48,6 +48,17 @@ function EmployeeInvoicesLoadingSkeleton() {
 async function EmployeeInvoicesLoader({ searchParams }: EmployeeInvoicesPageProps) {
   const employee = await requireEmployeeSession();
   await assertPagePermission(employee.id, employee.role, (p) => p.invoice.enabled, "/employee");
+  const permCtx = await getUserPermissionContext(employee.id, employee.role);
+  const canViewComments =
+    employee.role === "ADMIN" ||
+    (permCtx.effective.invoice.enabled && permCtx.effective.invoice.viewComments);
+  const canEditInvoice =
+    employee.role === "ADMIN" ||
+    (permCtx.effective.invoice.enabled && permCtx.effective.invoice.update);
+  const canUpdateInvoiceStatus =
+    employee.role === "ADMIN" ||
+    (permCtx.effective.invoice.enabled &&
+      (permCtx.effective.invoice.update || permCtx.effective.invoice.approve));
 
   const resolvedParams = searchParams ? await searchParams : {};
   const page = Math.max(1, Number(resolvedParams.page) || 1);
@@ -112,6 +123,9 @@ async function EmployeeInvoicesLoader({ searchParams }: EmployeeInvoicesPageProp
         sortOrder: resolvedParams.sortOrder,
       }}
       portalRole="EMPLOYEE"
+      canViewComments={canViewComments}
+      canEditInvoice={canEditInvoice}
+      canUpdateInvoiceStatus={canUpdateInvoiceStatus}
       baseRoute="/employee/invoices"
     />
   );

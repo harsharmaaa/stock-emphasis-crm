@@ -44,6 +44,7 @@ export interface PaymentModulePermissions {
   dobMandatory: boolean;
   agreementMandatory: boolean;
   addAnotherClientsPayment: boolean;
+  viewComments: boolean;
 }
 
 export interface InvoiceModulePermissions {
@@ -53,6 +54,7 @@ export interface InvoiceModulePermissions {
   download: boolean;
   invoiceSettings: boolean;
   approve: boolean;
+  viewComments: boolean;
 }
 
 export interface LeadUpdateModulePermissions {

@@ -87,6 +87,58 @@ export interface PaymentHistoryItem {
   paymentType: string;
   teamName: string;
   createdAt: string;
+  serviceStartDate?: string | null;
+  serviceEndDate?: string | null;
+  approvalComment?: string | null;
+  denialReason?: string | null;
+}
+
+export function extractPaymentComments(rawDescription?: string | null): {
+  cleanDescription: string;
+  approvalComment: string | null;
+  denialReason: string | null;
+} {
+  if (!rawDescription || !rawDescription.trim()) {
+    return { cleanDescription: "", approvalComment: null, denialReason: null };
+  }
+
+  const parts = rawDescription.split(/\s*\|\s*/);
+  const remaining: string[] = [];
+  let approvalComment: string | null = null;
+  let denialReason: string | null = null;
+
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    if (/^Approval Comment:\s*/i.test(trimmed)) {
+      const val = trimmed.replace(/^Approval Comment:\s*/i, "").trim();
+      if (val) approvalComment = val;
+    } else if (/^Denial Reason:\s*/i.test(trimmed)) {
+      const val = trimmed.replace(/^Denial Reason:\s*/i, "").trim();
+      if (val) denialReason = val;
+    } else {
+      remaining.push(trimmed);
+    }
+  }
+
+  return {
+    cleanDescription: remaining.join(" | "),
+    approvalComment,
+    denialReason,
+  };
+}
+
+export interface UpdatePaymentInput {
+  paymentId: string;
+  amount: number;
+  paymentDate: string;
+  paymentModeId?: string | null;
+  modeName?: string | null;
+  paymentType?: string | null;
+  transactionId?: string | null;
+  description?: string | null;
+  serviceStartDate?: string | null;
+  serviceEndDate?: string | null;
 }
 
 export interface GetPaymentHistoryFilterOptions {

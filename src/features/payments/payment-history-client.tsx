@@ -2,11 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type {
-  PaymentHistoryItem,
-  GetPaymentHistoryFilterOptions,
+import {
+  extractPaymentComments,
+  type PaymentHistoryItem,
+  type GetPaymentHistoryFilterOptions,
 } from "./types";
 import { getPaymentHistoryAction } from "./payment-history-actions";
+import { EditPaymentModal } from "./edit-payment-modal";
 import {
   Search,
   RotateCcw,
@@ -14,6 +16,7 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  Pencil,
 } from "lucide-react";
 import {
   PageHeader,
@@ -32,6 +35,8 @@ interface PaymentHistoryClientProps {
   initialPageSize: number;
   initialTotalAmount: number;
   initialUniqueClientCount: number;
+  canEditPayment?: boolean;
+  canViewComments?: boolean;
   basePath?: string;
   initialParams: {
     fromDate?: string;
@@ -69,6 +74,8 @@ export function PaymentHistoryClient({
   initialPageSize,
   initialTotalAmount,
   initialUniqueClientCount,
+  canEditPayment = false,
+  canViewComments = false,
   basePath = "/employee/payments",
   initialParams,
 }: PaymentHistoryClientProps) {
@@ -81,6 +88,16 @@ export function PaymentHistoryClient({
   const [pageSize, setPageSize] = useState<number>(initialPageSize);
   const [totalAmount, setTotalAmount] = useState<number>(initialTotalAmount);
   const [uniqueClientCount, setUniqueClientCount] = useState<number>(initialUniqueClientCount);
+  const [prevInitialPayments, setPrevInitialPayments] = useState<PaymentHistoryItem[]>(initialPayments);
+
+  if (initialPayments !== prevInitialPayments) {
+    setPrevInitialPayments(initialPayments);
+    setPayments(initialPayments);
+    setTotalCount(initialTotalCount);
+    setTotalPages(initialTotalPages);
+    setTotalAmount(initialTotalAmount);
+    setUniqueClientCount(initialUniqueClientCount);
+  }
 
   // Filters
   const [fromDate, setFromDate] = useState<string>(initialParams.fromDate || "");
@@ -101,6 +118,7 @@ export function PaymentHistoryClient({
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">(initialParams.sortOrder || "desc");
 
   const [isPending, startTransition] = useTransition();
+  const [editingPayment, setEditingPayment] = useState<PaymentHistoryItem | null>(null);
 
   const hasActiveFilters = Boolean(
     fromDate ||
@@ -597,6 +615,9 @@ export function PaymentHistoryClient({
                   </div>
                 </th>
                 <th className="py-3 px-3 min-w-[160px]">Description</th>
+                {canViewComments && (
+                  <th className="py-3 px-3 min-w-[160px]">Comment</th>
+                )}
                 <th
                   onClick={() => handleSort("paymentDate")}
                   className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors group min-w-[100px]"
@@ -607,18 +628,21 @@ export function PaymentHistoryClient({
                   </div>
                 </th>
                 <th className="py-3 px-3 min-w-[100px]">Source</th>
+                {canEditPayment && (
+                  <th className="py-3 px-3 text-center min-w-[80px]">Action</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
               {isPending ? (
                 <tr>
-                  <td colSpan={13} className="py-16 text-center text-slate-400">
+                  <td colSpan={13 + (canViewComments ? 1 : 0) + (canEditPayment ? 1 : 0)} className="py-16 text-center text-slate-400">
                     Loading records...
                   </td>
                 </tr>
               ) : payments.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="py-16 text-center text-slate-400">
+                  <td colSpan={13 + (canViewComments ? 1 : 0) + (canEditPayment ? 1 : 0)} className="py-16 text-center text-slate-400">
                     No payment history records found matching your filters.
                   </td>
                 </tr>
@@ -690,9 +714,29 @@ export function PaymentHistoryClient({
                     </td>
 
                     {/* Description */}
-                    <td className="py-3 px-3 max-w-[200px] truncate text-[11px] text-slate-600 dark:text-slate-400" title={p.description}>
-                      {p.description}
+                    <td
+                      className="py-3 px-3 max-w-[200px] truncate text-[11px] text-slate-600 dark:text-slate-400"
+                      title={p.description}
+                    >
+                      {extractPaymentComments(p.description).cleanDescription || "—"}
                     </td>
+
+                    {/* Approval / Denial Comment */}
+                    {canViewComments && (
+                      <td className="py-3 px-3 max-w-[220px] text-[11px]">
+                        {p.approvalComment ? (
+                          <span className="inline-block px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-medium break-words">
+                            {p.approvalComment}
+                          </span>
+                        ) : p.denialReason ? (
+                          <span className="inline-block px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20 font-medium break-words">
+                            {p.denialReason}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500">—</span>
+                        )}
+                      </td>
+                    )}
 
                     {/* Payment Date */}
                     <td className="py-3 px-3 whitespace-nowrap text-[11px] text-slate-600 dark:text-slate-400 font-medium">
@@ -703,6 +747,20 @@ export function PaymentHistoryClient({
                     <td className="py-3 px-3 whitespace-nowrap text-[11px] text-slate-500">
                       {p.leadSource}
                     </td>
+
+                    {canEditPayment && (
+                      <td className="py-3 px-3 whitespace-nowrap text-center">
+                        <button
+                          type="button"
+                          onClick={() => setEditingPayment(p)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 hover:bg-[#4F6DF5] hover:text-white transition-colors"
+                          title="Edit payment details"
+                        >
+                          <Pencil className="size-3" />
+                          <span>Edit</span>
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
@@ -724,6 +782,16 @@ export function PaymentHistoryClient({
           />
         </div>
       </Card>
+
+      {canEditPayment && (
+        <EditPaymentModal
+          payment={editingPayment}
+          paymentModes={initialFilters.paymentModes}
+          paymentTypes={initialFilters.paymentTypes}
+          onClose={() => setEditingPayment(null)}
+          onUpdated={() => executeFetch({ page: currentPage })}
+        />
+      )}
     </div>
   );
 }

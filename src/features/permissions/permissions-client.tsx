@@ -104,6 +104,7 @@ const MODULE_SPECS: ModuleSpec[] = [
       { key: "dobMandatory", label: "DOB Mandatory" },
       { key: "agreementMandatory", label: "Agreement Mandatory" },
       { key: "addAnotherClientsPayment", label: "Add Another Client's Payment" },
+      { key: "viewComments", label: "View Comments" },
     ],
   },
   {
@@ -111,11 +112,12 @@ const MODULE_SPECS: ModuleSpec[] = [
     title: "Invoice",
     description: "Invoice generation, updates, downloads, and approval controls.",
     fields: [
-      { key: "update", label: "Update" },
+      { key: "update", label: "Edit / Update" },
       { key: "stopRun", label: "Stop / Run" },
       { key: "download", label: "Download" },
       { key: "invoiceSettings", label: "Invoice Settings" },
       { key: "approve", label: "Approve" },
+      { key: "viewComments", label: "View Comments" },
     ],
   },
   {

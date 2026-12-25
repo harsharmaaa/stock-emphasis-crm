@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requireManagerSession } from "@/src/lib/auth-guard";
-import { assertPagePermission } from "@/src/features/permissions/server";
+import { assertPagePermission, getUserPermissionContext } from "@/src/features/permissions/server";
 import {
   getInvoiceHistoryAction,
   getInvoiceHistoryFiltersAction,
@@ -50,6 +50,17 @@ function ManagerInvoiceHistoryLoadingSkeleton() {
 async function ManagerInvoiceHistoryLoader({ searchParams }: ManagerInvoiceHistoryPageProps) {
   const manager = await requireManagerSession();
   await assertPagePermission(manager.id, manager.role, (p) => p.invoice.enabled, "/manager");
+  const permCtx = await getUserPermissionContext(manager.id, manager.role);
+  const canViewComments =
+    manager.role === "ADMIN" ||
+    (permCtx.effective.invoice.enabled && permCtx.effective.invoice.viewComments);
+  const canEditInvoice =
+    manager.role === "ADMIN" ||
+    (permCtx.effective.invoice.enabled && permCtx.effective.invoice.update);
+  const canUpdateInvoiceStatus =
+    manager.role === "ADMIN" ||
+    (permCtx.effective.invoice.enabled &&
+      (permCtx.effective.invoice.update || permCtx.effective.invoice.approve));
 
   const resolvedParams = searchParams ? await searchParams : {};
   const page = Math.max(1, Number(resolvedParams.page) || 1);
@@ -118,6 +129,9 @@ async function ManagerInvoiceHistoryLoader({ searchParams }: ManagerInvoiceHisto
         sortOrder: resolvedParams.sortOrder,
       }}
       portalRole="MANAGER"
+      canViewComments={canViewComments}
+      canEditInvoice={canEditInvoice}
+      canUpdateInvoiceStatus={canUpdateInvoiceStatus}
       baseRoute="/manager/history/invoices"
     />
   );

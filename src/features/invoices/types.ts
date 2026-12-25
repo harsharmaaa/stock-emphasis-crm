@@ -204,4 +204,58 @@ export interface CreateAdminInvoiceInput {
   comment?: string;
 }
 
+export type InvoiceStatusTone = "ok" | "warn" | "err" | "info";
+
+export interface InvoiceStatusOption {
+  value: string;
+  label: string;
+  tone: InvoiceStatusTone;
+  isExtended?: boolean;
+}
+
+export const INVOICE_BASE_STATUS_OPTIONS: InvoiceStatusOption[] = [
+  { value: "APPROVED", label: "Approved", tone: "ok" },
+  { value: "PENDING", label: "Pending", tone: "warn" },
+  { value: "CANCELLED", label: "Cancelled", tone: "err" },
+  { value: "REJECTED", label: "Rejected", tone: "err" },
+];
+
+export const INVOICE_EXTENDED_STATUS_OPTIONS: InvoiceStatusOption[] = [
+  { value: "HOLD", label: "Hold", tone: "warn", isExtended: true },
+  { value: "START_REFUND", label: "Start Refund", tone: "err", isExtended: true },
+  { value: "END_REFUND", label: "End Refund", tone: "info", isExtended: true },
+  { value: "UPGRADATION", label: "Upgradation", tone: "info", isExtended: true },
+  { value: "CROSS_SELLING", label: "Cross Selling", tone: "info", isExtended: true },
+];
+
+export const ALL_INVOICE_STATUS_OPTIONS: InvoiceStatusOption[] = [
+  ...INVOICE_BASE_STATUS_OPTIONS,
+  ...INVOICE_EXTENDED_STATUS_OPTIONS,
+];
+
+const STATUS_LOOKUP = new Map<string, InvoiceStatusOption>();
+for (const opt of ALL_INVOICE_STATUS_OPTIONS) {
+  STATUS_LOOKUP.set(opt.value.toUpperCase(), opt);
+  STATUS_LOOKUP.set(opt.label.toUpperCase(), opt);
+  STATUS_LOOKUP.set(opt.label.toUpperCase().replace(/\s+/g, "_"), opt);
+}
+
+export function normalizeInvoiceStatusKey(raw?: string | null): string | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().toUpperCase();
+  const match = STATUS_LOOKUP.get(cleaned) || STATUS_LOOKUP.get(cleaned.replace(/\s+/g, "_"));
+  return match ? match.value : null;
+}
+
+export function getInvoiceStatusMeta(
+  raw?: string | null,
+  maskExtended: boolean = false
+): InvoiceStatusOption {
+  const key = normalizeInvoiceStatusKey(raw) || "PENDING";
+  const found = STATUS_LOOKUP.get(key) || INVOICE_BASE_STATUS_OPTIONS[1];
+  if (maskExtended && found.isExtended) {
+    return INVOICE_BASE_STATUS_OPTIONS[1]; // Mask extended workflow statuses to Pending
+  }
+  return found;
+}
 

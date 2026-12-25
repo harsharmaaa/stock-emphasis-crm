@@ -493,6 +493,8 @@ export interface AuthenticatedComplianceOrAdminUser {
   isCompliance: boolean;
   departmentName: string | null;
   profileName: string | null;
+  impersonatedByAdminId?: string;
+  impersonatorName?: string;
 }
 
 /**

@@ -43,6 +43,7 @@ export function getDefaultMasterPermissions(): PermissionMatrix {
       dobMandatory: true,
       agreementMandatory: true,
       addAnotherClientsPayment: true,
+      viewComments: true,
     },
     invoice: {
       enabled: true,
@@ -51,6 +52,7 @@ export function getDefaultMasterPermissions(): PermissionMatrix {
       download: true,
       invoiceSettings: true,
       approve: true,
+      viewComments: true,
     },
     leadUpdate: {
       enabled: true,
@@ -210,6 +212,7 @@ export function getDefaultProfilePermissions(): PermissionMatrix {
       dobMandatory: false,
       agreementMandatory: false,
       addAnotherClientsPayment: false,
+      viewComments: false,
     },
     invoice: {
       enabled: false,
@@ -218,6 +221,7 @@ export function getDefaultProfilePermissions(): PermissionMatrix {
       download: false,
       invoiceSettings: false,
       approve: false,
+      viewComments: false,
     },
     leadUpdate: {
       enabled: false,

@@ -4,15 +4,20 @@ import {
   requireEmployeeSession,
   handleActionError,
 } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { prisma } from "@/src/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { getLinkedPaymentMapBySerialAction } from "./actions";
 
-import type {
-  InvoiceHistoryItem,
-  GetInvoiceHistoryFilterOptions,
-  GetInvoiceHistoryInput,
-  GetInvoiceHistoryResult,
+import {
+  ALL_INVOICE_STATUS_OPTIONS,
+  INVOICE_BASE_STATUS_OPTIONS,
+  getInvoiceStatusMeta,
+  normalizeInvoiceStatusKey,
+  type InvoiceHistoryItem,
+  type GetInvoiceHistoryFilterOptions,
+  type GetInvoiceHistoryInput,
+  type GetInvoiceHistoryResult,
 } from "./types";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -96,6 +101,16 @@ export async function getInvoiceHistoryFiltersAction(portalRole?: "ADMIN" | "MAN
     const sessionUser = await requireEmployeeSession({ redirect: false });
     const role = resolveVerifiedInvoiceHistoryRole(sessionUser.role, portalRole);
     const userId = sessionUser.id;
+    const permCtx =
+      sessionUser.role === "ADMIN"
+        ? null
+        : await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    const canManageInvoiceStatus =
+      sessionUser.role === "ADMIN" ||
+      Boolean(
+        permCtx?.effective.invoice.enabled &&
+          (permCtx?.effective.invoice.update || permCtx?.effective.invoice.approve)
+      );
 
     let userWhere: Prisma.UserWhereInput = { isActive: true };
 
@@ -131,7 +146,9 @@ export async function getInvoiceHistoryFiltersAction(portalRole?: "ADMIN" | "MAN
       .map((p) => p.profile)
       .filter((p): p is string => Boolean(p && p.trim().length > 0));
 
-    const statuses = ["Approved", "Pending", "Cancelled"];
+    const statuses = (
+      canManageInvoiceStatus ? ALL_INVOICE_STATUS_OPTIONS : INVOICE_BASE_STATUS_OPTIONS
+    ).map((s) => s.label);
 
     return {
       success: true,
@@ -158,6 +175,19 @@ export async function getInvoiceHistoryAction(
   try {
     const sessionUser = await requireEmployeeSession({ redirect: false });
     const effectiveRole = resolveVerifiedInvoiceHistoryRole(sessionUser.role, portalRole);
+    const permCtx =
+      sessionUser.role === "ADMIN"
+        ? null
+        : await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    const canViewInvoiceComments =
+      sessionUser.role === "ADMIN" ||
+      Boolean(permCtx?.effective.invoice.enabled && permCtx?.effective.invoice.viewComments);
+    const canManageInvoiceStatus =
+      sessionUser.role === "ADMIN" ||
+      Boolean(
+        permCtx?.effective.invoice.enabled &&
+          (permCtx?.effective.invoice.update || permCtx?.effective.invoice.approve)
+      );
 
     const where: Prisma.InvoiceWhereInput = {};
 
@@ -211,7 +241,16 @@ export async function getInvoiceHistoryAction(
 
     // 6. Status filter
     if (input.status && input.status.trim()) {
-      where.status = { equals: input.status.trim(), mode: "insensitive" };
+      const normalizedKey = normalizeInvoiceStatusKey(input.status);
+      if (normalizedKey) {
+        const isExtended = !INVOICE_BASE_STATUS_OPTIONS.some((b) => b.value === normalizedKey);
+        where.status =
+          !canManageInvoiceStatus && isExtended
+            ? "__UNAUTHORIZED_EXTENDED_STATUS__"
+            : { equals: normalizedKey, mode: "insensitive" };
+      } else {
+        where.status = { equals: input.status.trim(), mode: "insensitive" };
+      }
     }
 
     // 7. Date range filter (invoiceDate)
@@ -275,6 +314,20 @@ export async function getInvoiceHistoryAction(
     const pageSize = Math.max(1, Math.min(100, input.pageSize || 10));
     const skip = (page - 1) * pageSize;
 
+    const hasExplicitStatusFilter = Boolean(input.status && input.status.trim());
+    const revenueWhere: Prisma.InvoiceWhereInput = hasExplicitStatusFilter
+      ? where
+      : {
+          AND: [
+            where,
+            {
+              status: {
+                notIn: ["CANCELLED", "REJECTED", "START_REFUND", "END_REFUND"],
+              },
+            },
+          ],
+        };
+
     // Execute queries in parallel
     const [rawInvoices, totalCount, aggregations, pendingCount, approvedCount] = await Promise.all([
       prisma.invoice.findMany({
@@ -303,7 +356,7 @@ export async function getInvoiceHistoryAction(
       }),
       prisma.invoice.count({ where }),
       prisma.invoice.aggregate({
-        where,
+        where: revenueWhere,
         _sum: { totalAmount: true },
         _count: { leadId: true },
       }),
@@ -315,7 +368,7 @@ export async function getInvoiceHistoryAction(
     const serials = rawInvoices.map((inv) => inv.serialNo);
     const commentsBySerial: Record<string, string> = {};
 
-    if (serials.length > 0) {
+    if (canViewInvoiceComments && serials.length > 0) {
       const logs = await prisma.activityLog.findMany({
         where: {
           action: {
@@ -355,13 +408,8 @@ export async function getInvoiceHistoryAction(
     const paymentBySerial = await getLinkedPaymentMapBySerialAction(serials);
 
     const invoices: InvoiceHistoryItem[] = rawInvoices.map((inv) => {
-      const rawStatus = (inv.status || "APPROVED").toUpperCase();
-      const displayStatus =
-        rawStatus === "APPROVED"
-          ? "Approved"
-          : rawStatus === "CANCELLED"
-          ? "Cancelled"
-          : "Pending";
+      const statusMeta = getInvoiceStatusMeta(inv.status, !canManageInvoiceStatus);
+      const displayStatus = statusMeta.label;
       const linkedPmt = paymentBySerial[inv.serialNo];
 
       return {
@@ -388,7 +436,7 @@ export async function getInvoiceHistoryAction(
         totalAmount: Number(inv.totalAmount),
         status: displayStatus,
         mailStatus: inv.mailStatus || "Mail Not Sent",
-        comment: commentsBySerial[inv.serialNo] || null,
+        comment: canViewInvoiceComments ? commentsBySerial[inv.serialNo] || null : null,
         createdByName: inv.createdBy?.name || "System",
         createdById: inv.createdById,
         assignedToName: inv.assignedTo?.name || null,

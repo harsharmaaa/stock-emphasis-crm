@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requireManagerSession } from "@/src/lib/auth-guard";
-import { assertPagePermission } from "@/src/features/permissions/server";
+import { assertPagePermission, getUserPermissionContext } from "@/src/features/permissions/server";
 import {
   getManagerPaymentHistoryAction,
   getManagerPaymentHistoryFiltersAction,
@@ -66,6 +66,13 @@ function ManagerPaymentHistoryLoadingSkeleton() {
 async function ManagerPaymentHistoryLoader({ searchParams }: ManagerPaymentHistoryPageProps) {
   const manager = await requireManagerSession();
   await assertPagePermission(manager.id, manager.role, (p) => p.payment.enabled, "/manager");
+  const permCtx = await getUserPermissionContext(manager.id, manager.role);
+  const canEditPayment =
+    manager.role === "ADMIN" ||
+    (permCtx.effective.payment.enabled && permCtx.effective.payment.edit);
+  const canViewComments =
+    manager.role === "ADMIN" ||
+    (permCtx.effective.payment.enabled && permCtx.effective.payment.viewComments);
 
   const resolvedParams = searchParams ? await searchParams : {};
 
@@ -140,6 +147,8 @@ async function ManagerPaymentHistoryLoader({ searchParams }: ManagerPaymentHisto
       initialPageSize={pageSize}
       initialTotalAmount={initialTotalAmount}
       initialUniqueClientCount={initialUniqueClientCount}
+      canEditPayment={canEditPayment}
+      canViewComments={canViewComments}
       initialParams={{
         fromDate,
         toDate,

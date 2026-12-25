@@ -116,6 +116,9 @@ async function AdminInvoiceHistoryLoader({ searchParams }: AdminInvoiceHistoryPa
         sortOrder: resolvedParams.sortOrder,
       }}
       portalRole="ADMIN"
+      canViewComments={true}
+      canEditInvoice={true}
+      canUpdateInvoiceStatus={true}
       baseRoute="/admin/history/invoices"
     />
   );

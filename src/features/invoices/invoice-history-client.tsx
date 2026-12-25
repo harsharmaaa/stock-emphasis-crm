@@ -2,12 +2,16 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type {
-  InvoiceHistoryItem,
-  GetInvoiceHistoryFilterOptions,
-  GetInvoiceHistoryInput,
+import {
+  ALL_INVOICE_STATUS_OPTIONS,
+  getInvoiceStatusMeta,
+  normalizeInvoiceStatusKey,
+  type InvoiceHistoryItem,
+  type GetInvoiceHistoryFilterOptions,
+  type GetInvoiceHistoryInput,
 } from "./types";
 import { getInvoiceHistoryAction } from "./invoice-history-actions";
+import { updateInvoiceStatusAction } from "./actions";
 import {
   Search,
   RotateCcw,
@@ -26,6 +30,7 @@ import {
   Badge,
   Pagination,
   Select,
+  useToast,
 } from "@/src/components/ui";
 import { ViewInvoiceModal } from "./view-invoice-modal";
 import { EditInvoiceModal } from "./edit-invoice-modal";
@@ -43,6 +48,9 @@ interface InvoiceHistoryClientProps {
   initialApprovedCount?: number;
   initialParams: GetInvoiceHistoryInput;
   portalRole: "ADMIN" | "MANAGER" | "EMPLOYEE";
+  canViewComments?: boolean;
+  canEditInvoice?: boolean;
+  canUpdateInvoiceStatus?: boolean;
   baseRoute: string;
 }
 
@@ -67,9 +75,14 @@ export function InvoiceHistoryClient({
   initialApprovedCount = 0,
   initialParams,
   portalRole,
+  canViewComments = false,
+  canEditInvoice = false,
+  canUpdateInvoiceStatus = false,
   baseRoute,
 }: InvoiceHistoryClientProps) {
   const router = useRouter();
+  const toast = useToast();
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
   const [invoices, setInvoices] = useState<InvoiceHistoryItem[]>(initialInvoices);
   const [totalCount, setTotalCount] = useState<number>(initialTotalCount);
@@ -80,6 +93,18 @@ export function InvoiceHistoryClient({
   const [uniqueClientCount, setUniqueClientCount] = useState<number>(initialUniqueClientCount);
   const [pendingCount, setPendingCount] = useState<number>(initialPendingCount);
   const [approvedCount, setApprovedCount] = useState<number>(initialApprovedCount);
+  const [prevInitialInvoices, setPrevInitialInvoices] = useState<InvoiceHistoryItem[]>(initialInvoices);
+
+  if (initialInvoices !== prevInitialInvoices) {
+    setPrevInitialInvoices(initialInvoices);
+    setInvoices(initialInvoices);
+    setTotalCount(initialTotalCount);
+    setTotalPages(initialTotalPages);
+    setTotalAmount(initialTotalAmount);
+    setUniqueClientCount(initialUniqueClientCount);
+    setPendingCount(initialPendingCount);
+    setApprovedCount(initialApprovedCount);
+  }
 
   // Selected invoice for detail/print/timeline modal
   const [viewingInvoice, setViewingInvoice] = useState<InvoiceHistoryItem | null>(null);
@@ -233,15 +258,51 @@ export function InvoiceHistoryClient({
     );
   };
 
+  const handleStatusChange = async (inv: InvoiceHistoryItem, nextStatusKey: string) => {
+    const previousStatus = inv.status;
+    const nextMeta = getInvoiceStatusMeta(nextStatusKey);
+    setUpdatingStatusId(inv.id);
+    setInvoices((prev) =>
+      prev.map((item) =>
+        item.id === inv.id ? { ...item, status: nextMeta.label } : item
+      )
+    );
+
+    try {
+      const res = await updateInvoiceStatusAction({
+        invoiceId: inv.id,
+        status: nextStatusKey,
+      });
+      if (res.success) {
+        toast?.success(
+          "Status Updated",
+          `Invoice "${inv.serialNo}" updated to ${res.label || nextMeta.label}.`
+        );
+        executeFetch({ page: currentPage });
+        router.refresh();
+      } else {
+        setInvoices((prev) =>
+          prev.map((item) =>
+            item.id === inv.id ? { ...item, status: previousStatus } : item
+          )
+        );
+        toast?.error("Update Failed", res.error || "Failed to update invoice status.");
+      }
+    } catch {
+      setInvoices((prev) =>
+        prev.map((item) =>
+          item.id === inv.id ? { ...item, status: previousStatus } : item
+        )
+      );
+      toast?.error("Update Failed", "An unexpected error occurred while updating invoice status.");
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  };
+
   const renderStatusBadge = (invoiceStatus: string) => {
-    const s = invoiceStatus.toUpperCase();
-    if (s === "APPROVED") {
-      return <Badge tone="ok" dot>Approved</Badge>;
-    }
-    if (s === "CANCELLED") {
-      return <Badge tone="err" dot>Cancelled</Badge>;
-    }
-    return <Badge tone="warn" dot>Pending</Badge>;
+    const meta = getInvoiceStatusMeta(invoiceStatus);
+    return <Badge tone={meta.tone} dot>{meta.label}</Badge>;
   };
 
   return (
@@ -259,8 +320,8 @@ export function InvoiceHistoryClient({
           portalRole === "ADMIN"
             ? "Comprehensive tax invoice records, GST breakdown, service durations, and print-ready receipts."
             : portalRole === "MANAGER"
-            ? "Read-only team client billing records, service validity periods, and itemized invoice details."
-            : "Client tax invoices, service receipts, and validity timeline for your client accounts."
+              ? "Read-only team client billing records, service validity periods, and itemized invoice details."
+              : "Client tax invoices, service receipts, and validity timeline for your client accounts."
         }
         actions={
           hasActiveFilters ? (
@@ -535,7 +596,9 @@ export function InvoiceHistoryClient({
                     {renderSortIcon("status")}
                   </div>
                 </th>
-                <th className="py-3 px-3 min-w-[130px]">Comment</th>
+                {canViewComments && (
+                  <th className="py-3 px-3 min-w-[130px]">Comment</th>
+                )}
                 <th className="py-3 px-3">Raised By</th>
                 <th className="py-3 px-3 text-right">Actions</th>
               </tr>
@@ -544,13 +607,13 @@ export function InvoiceHistoryClient({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {isPending && invoices.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="py-12 text-center text-slate-400">
+                  <td colSpan={canViewComments ? 13 : 12} className="py-12 text-center text-slate-400">
                     Loading invoices...
                   </td>
                 </tr>
               ) : invoices.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="py-12 text-center text-slate-400">
+                  <td colSpan={canViewComments ? 13 : 12} className="py-12 text-center text-slate-400">
                     No invoice records found.
                   </td>
                 </tr>
@@ -629,21 +692,41 @@ export function InvoiceHistoryClient({
                       </td>
 
                       {/* Status */}
-                      <td className="py-3 px-3">{renderStatusBadge(inv.status)}</td>
-
-                      {/* Comment */}
                       <td className="py-3 px-3">
-                        {inv.comment ? (
-                          <span
-                            className="text-xs text-slate-700 dark:text-slate-300 font-medium truncate max-w-[180px] block"
-                            title={inv.comment}
+                        {canUpdateInvoiceStatus ? (
+                          <select
+                            aria-label={`Change status for invoice ${inv.serialNo}`}
+                            value={normalizeInvoiceStatusKey(inv.status) || "PENDING"}
+                            disabled={updatingStatusId === inv.id}
+                            onChange={(e) => void handleStatusChange(inv, e.target.value)}
+                            className="h-7 px-2 rounded-lg text-[11px] font-semibold border border-[var(--border)] bg-[var(--panel-solid)] text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/40 disabled:opacity-60 cursor-pointer"
                           >
-                            {inv.comment}
-                          </span>
+                            {ALL_INVOICE_STATUS_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
                         ) : (
-                          <span className="text-slate-400 font-mono">—</span>
+                          renderStatusBadge(inv.status)
                         )}
                       </td>
+
+                      {/* Comment */}
+                      {canViewComments && (
+                        <td className="py-3 px-3">
+                          {inv.comment ? (
+                            <span
+                              className="text-xs text-slate-700 dark:text-slate-300 font-medium truncate max-w-[180px] block"
+                              title={inv.comment}
+                            >
+                              {inv.comment}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 font-mono">—</span>
+                          )}
+                        </td>
+                      )}
 
                       {/* Raised By */}
                       <td className="py-3 px-3">
@@ -670,7 +753,7 @@ export function InvoiceHistoryClient({
                             <Eye className="w-3.5 h-3.5" />
                           </button>
 
-                          {portalRole === "ADMIN" && (
+                          {canEditInvoice && (
                             <button
                               type="button"
                               onClick={() => setEditingInvoice(inv)}
@@ -735,7 +818,7 @@ export function InvoiceHistoryClient({
             createdByName: viewingInvoice.createdByName,
             assignedToName: viewingInvoice.assignedToName,
             teamName: viewingInvoice.teamName,
-            latestNote: viewingInvoice.comment,
+            latestNote: canViewComments ? viewingInvoice.comment : null,
             paymentMode: viewingInvoice.paymentMode,
             discount: viewingInvoice.discount,
             adjustment: viewingInvoice.adjustment,

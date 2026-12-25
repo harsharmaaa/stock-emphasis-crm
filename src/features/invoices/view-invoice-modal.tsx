@@ -13,7 +13,7 @@ import {
   History,
   ShieldCheck,
 } from "lucide-react";
-import type { InvoiceTimelineEvent } from "./types";
+import { getInvoiceStatusMeta, type InvoiceTimelineEvent } from "./types";
 import { getInvoiceTimelineAction, logInvoicePrintAction } from "./actions";
 import { usePermission } from "@/src/features/permissions/permission-context";
 
@@ -173,27 +173,35 @@ export function ViewInvoiceModal({
   };
 
   const getStatusBadge = (status: string) => {
-    const s = status.toUpperCase();
-    if (s === "APPROVED") {
+    const meta = getInvoiceStatusMeta(status);
+    if (meta.tone === "ok") {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
           <CheckCircle2 className="w-3 h-3" />
-          Approved
+          {meta.label}
         </span>
       );
     }
-    if (s === "CANCELLED") {
+    if (meta.tone === "err") {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
           <AlertCircle className="w-3 h-3" />
-          Cancelled
+          {meta.label}
+        </span>
+      );
+    }
+    if (meta.tone === "info") {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+          <Clock className="w-3 h-3" />
+          {meta.label}
         </span>
       );
     }
     return (
       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
         <Clock className="w-3 h-3" />
-        Pending
+        {meta.label}
       </span>
     );
   };
