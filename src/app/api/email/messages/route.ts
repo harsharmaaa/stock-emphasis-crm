@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { requireActiveEmailUser } from "@/src/lib/auth-guard";
+import { requireActiveEmailUser, assertNotImpersonatingApi } from "@/src/lib/auth-guard";
 import { prisma } from "@/src/lib/prisma";
 
 const PAGE_SIZE = 20;
@@ -225,6 +225,10 @@ export async function POST(request: NextRequest) {
   }
 
   const { user } = authResult;
+  const impersonationErr = await assertNotImpersonatingApi(user.role);
+  if (impersonationErr) {
+    return NextResponse.json({ error: impersonationErr }, { status: 403 });
+  }
   let payload: unknown;
   try {
     payload = await request.json();

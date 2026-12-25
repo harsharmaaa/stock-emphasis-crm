@@ -617,6 +617,19 @@ export function assertNotImpersonating(sessionUser: {
 }
 
 /**
+ * HTTP API guard: returns an error message if an Admin currently has an
+ * active `se_view_as` impersonation cookie. Zero overhead for non-Admin users.
+ */
+export async function assertNotImpersonatingApi(role: Role): Promise<string | null> {
+  if (role !== "ADMIN") return null;
+  const viewAs = await readVerifiedViewAsCookie();
+  if (viewAs) {
+    return "Read-only View As mode: changes are disabled.";
+  }
+  return null;
+}
+
+/**
  * Validates safety rules for modifying user status or role:
  * 1. An Admin cannot deactivate their own account.
  * 2. An Admin cannot demote their own role away from ADMIN.

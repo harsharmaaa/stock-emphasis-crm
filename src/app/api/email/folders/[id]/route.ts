@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireActiveEmailUser } from "@/src/lib/auth-guard";
+import { requireActiveEmailUser, assertNotImpersonatingApi } from "@/src/lib/auth-guard";
 import { prisma } from "@/src/lib/prisma";
 
 export async function DELETE(
@@ -15,6 +15,10 @@ export async function DELETE(
   }
 
   const { user } = authResult;
+  const impersonationErr = await assertNotImpersonatingApi(user.role);
+  if (impersonationErr) {
+    return NextResponse.json({ error: impersonationErr }, { status: 403 });
+  }
   const { id } = await context.params;
 
   const folder = await prisma.internalEmailFolder.findUnique({

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireActiveChatUser } from "@/src/lib/auth-guard";
+import { requireActiveChatUser, assertNotImpersonatingApi } from "@/src/lib/auth-guard";
 import { prisma } from "@/src/lib/prisma";
 
 const MAX_MESSAGE_LENGTH = 2000;
@@ -155,6 +155,10 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const { user } = authResult;
+  const impersonationErr = await assertNotImpersonatingApi(user.role);
+  if (impersonationErr) {
+    return NextResponse.json({ error: impersonationErr }, { status: 403 });
+  }
   const { threadId } = await context.params;
 
   let payload: unknown;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireActiveChatUser } from "@/src/lib/auth-guard";
+import { requireActiveChatUser, assertNotImpersonatingApi } from "@/src/lib/auth-guard";
 import { prisma } from "@/src/lib/prisma";
 
 export async function POST(request: Request) {
@@ -12,6 +12,10 @@ export async function POST(request: Request) {
   }
 
   const { user } = authResult;
+  const impersonationErr = await assertNotImpersonatingApi(user.role);
+  if (impersonationErr) {
+    return NextResponse.json({ error: impersonationErr }, { status: 403 });
+  }
 
   let body: unknown;
   try {
