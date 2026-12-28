@@ -23,6 +23,8 @@ import {
   CheckSquare,
   ShieldAlert,
   BarChart3,
+  Receipt,
+  TrendingUp,
   Megaphone,
   PanelLeftClose,
   PanelLeftOpen,
@@ -266,9 +268,22 @@ const NAVIGATION_GROUPS: NavGroup[] = [
       {
         title: "Reports",
         icon: BarChart3,
-        badge: "Upcoming",
-        status: "upcoming",
-        tooltip: "GST, invoice, and financial telemetry reporting scheduled for Phase 2.",
+        status: "active",
+        children: [
+          {
+            title: "Invoice",
+            href: "/admin/reports",
+            icon: Receipt,
+            status: "active",
+          },
+          {
+            title: "Tips",
+            icon: TrendingUp,
+            badge: "Upcoming",
+            status: "upcoming",
+            tooltip: "Advisory stock tips & recommendation logs scheduled for Phase 2.",
+          },
+        ],
       },
       {
         title: "Notice Board",

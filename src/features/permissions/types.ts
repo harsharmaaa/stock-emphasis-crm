@@ -137,6 +137,7 @@ export interface ReportModulePermissions {
   tips: boolean;
   invoice: boolean;
   gst: boolean;
+  exportCsv: boolean;
 }
 
 export interface CommunicationModulePermissions {

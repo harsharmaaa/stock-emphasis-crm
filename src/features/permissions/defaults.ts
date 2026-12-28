@@ -126,6 +126,7 @@ export function getDefaultMasterPermissions(): PermissionMatrix {
       tips: true,
       invoice: true,
       gst: true,
+      exportCsv: true,
     },
     communication: {
       enabled: true,
@@ -295,6 +296,7 @@ export function getDefaultProfilePermissions(): PermissionMatrix {
       tips: false,
       invoice: false,
       gst: false,
+      exportCsv: false,
     },
     communication: {
       enabled: false,

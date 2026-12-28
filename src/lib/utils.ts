@@ -86,6 +86,24 @@ export const LEAD_EXPERIENCE_OPTIONS = [
 
 export type LeadExperienceOption = (typeof LEAD_EXPERIENCE_OPTIONS)[number];
 
+export const LEAD_KRA_OPTIONS = [
+  "CVL KRA",
+  "CDSL",
+  "NDML",
+  "CAMS",
+  "KARVY",
+  "DOTEX",
+  "OTHER",
+] as const;
+
+export const LEAD_KRA_STATUS_OPTIONS = [
+  "VERIFIED",
+  "PENDING",
+  "UNDER_PROCESS",
+  "HOLD",
+  "NOT_FOUND",
+] as const;
+
 /**
  * 8 Lifecycle status headers supported by the search mapping and CRM workflow.
  */

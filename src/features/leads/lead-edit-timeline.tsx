@@ -22,6 +22,8 @@ import { LeadCallUpdateModal } from "./lead-call-update-modal";
 import {
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
+  LEAD_KRA_OPTIONS,
+  LEAD_KRA_STATUS_OPTIONS,
   mapStatusToLifecycleKey,
 } from "@/src/lib/utils";
 import { Select } from "@/src/components/ui/Select";
@@ -127,6 +129,9 @@ export function LeadEditTimeline({
     pan: lead.pan || "",
     gstin: lead.gstin || "",
     occupation: lead.occupation || "",
+    kra: lead.kra || "",
+    kraStatus: lead.kraStatus || "",
+    kycConsent: Boolean(lead.kycConsent),
     profile: lead.profile || "",
     experience: lead.experience || "",
     leadSource: lead.leadSource || "",
@@ -157,6 +162,9 @@ export function LeadEditTimeline({
       pan: lead.pan || "",
       gstin: lead.gstin || "",
       occupation: lead.occupation || "",
+      kra: lead.kra || "",
+      kraStatus: lead.kraStatus || "",
+      kycConsent: Boolean(lead.kycConsent),
       profile: lead.profile || "",
       experience: lead.experience || "",
       leadSource: lead.leadSource || "",
@@ -216,6 +224,9 @@ export function LeadEditTimeline({
           pan: formData.pan,
           gstin: formData.gstin,
           occupation: formData.occupation,
+          kra: formData.kra || null,
+          kraStatus: formData.kraStatus || null,
+          kycConsent: formData.kycConsent,
           profile: formData.profile,
           experience: formData.experience,
           leadSource: formData.leadSource,
@@ -248,6 +259,10 @@ export function LeadEditTimeline({
             pan: formData.pan || null,
             gstin: formData.gstin || null,
             occupation: formData.occupation || null,
+            kra: formData.kra || null,
+            kraStatus: formData.kraStatus || null,
+            kycConsent: formData.kycConsent,
+            kycConsentAt: formData.kycConsent ? new Date().toISOString() : null,
             profile: formData.profile || null,
             experience: formData.experience || null,
             leadSource: formData.leadSource || null,
@@ -257,12 +272,12 @@ export function LeadEditTimeline({
             allotToId: formData.allotToId || null,
             allotTo: selectedAssignee
               ? {
-                  id: selectedAssignee.id,
-                  name: selectedAssignee.name,
-                  email: selectedAssignee.email,
-                  role: selectedAssignee.role,
-                  teamName: selectedAssignee.teamName,
-                }
+                id: selectedAssignee.id,
+                name: selectedAssignee.name,
+                email: selectedAssignee.email,
+                role: selectedAssignee.role,
+                teamName: selectedAssignee.teamName,
+              }
               : null,
             ownerName: selectedAssignee ? selectedAssignee.name : "Admin",
             ownerRole: selectedAssignee ? selectedAssignee.role : "ADMIN",
@@ -281,10 +296,10 @@ export function LeadEditTimeline({
 
   const formattedUpdatedDate = lead.updatedAt
     ? new Date(lead.updatedAt).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })
     : "01-Jan-1970";
 
   return (
@@ -631,7 +646,7 @@ export function LeadEditTimeline({
           {/* Location */}
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300">
             <MapPin className="size-3.5 text-slate-500 shrink-0" />
-            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-600 dark:text-slate-400">Location:</span>
+            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Location:</span>
             <span className="font-semibold">
               {[formData.city || lead.city, formData.state || lead.state].filter(Boolean).join(", ") || "India"}
             </span>
@@ -670,11 +685,10 @@ export function LeadEditTimeline({
             <button
               type="button"
               onClick={() => setActiveTab("BASIC")}
-              className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                activeTab === "BASIC"
-                  ? "bg-[#3b82f6] text-white shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]"
-              }`}
+              className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-semibold transition-all ${activeTab === "BASIC"
+                ? "bg-[#3b82f6] text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]"
+                }`}
             >
               Basic Details
             </button>
@@ -682,11 +696,10 @@ export function LeadEditTimeline({
             <button
               type="button"
               onClick={() => setActiveTab("ADDRESS")}
-              className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                activeTab === "ADDRESS"
-                  ? "bg-[#3b82f6] text-white shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]"
-              }`}
+              className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-semibold transition-all ${activeTab === "ADDRESS"
+                ? "bg-[#3b82f6] text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]"
+                }`}
             >
               Address
             </button>
@@ -694,11 +707,10 @@ export function LeadEditTimeline({
             <button
               type="button"
               onClick={() => setActiveTab("OTHER")}
-              className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                activeTab === "OTHER"
-                  ? "bg-[#3b82f6] text-white shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]"
-              }`}
+              className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-semibold transition-all ${activeTab === "OTHER"
+                ? "bg-[#3b82f6] text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]"
+                }`}
             >
               Other
             </button>
@@ -706,11 +718,10 @@ export function LeadEditTimeline({
             <button
               type="button"
               onClick={() => setActiveTab("INVESTMENT")}
-              className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                activeTab === "INVESTMENT"
-                  ? "bg-[#3b82f6] text-white shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]"
-              }`}
+              className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-semibold transition-all ${activeTab === "INVESTMENT"
+                ? "bg-[#3b82f6] text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-slate-100/70 dark:hover:bg-white/[0.04]"
+                }`}
             >
               Investment
             </button>
@@ -797,12 +808,12 @@ export function LeadEditTimeline({
                       onChange={handleInputChange}
                       className="w-full px-3 py-2 text-xs rounded-lg"
                     >
-                    <option value="">Select Response</option>
+                      <option value="">Select Response</option>
                       {formData.leadResponse &&
                         !["CLIENT", "CLIENTS"].includes(formData.leadResponse.trim().toUpperCase()) &&
                         !activeResponses.includes(formData.leadResponse) && (
-                        <option value={formData.leadResponse}>{formData.leadResponse} (Existing)</option>
-                      )}
+                          <option value={formData.leadResponse}>{formData.leadResponse} (Existing)</option>
+                        )}
                       {activeResponses
                         .filter((opt) => !["CLIENT", "CLIENTS"].includes(opt.trim().toUpperCase()))
                         .map((opt) => (
@@ -957,6 +968,64 @@ export function LeadEditTimeline({
                     placeholder="GSTIN"
                     className="inp px-3 py-2 text-xs font-mono uppercase rounded-lg"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                    KRA
+                  </label>
+                  <select
+                    name="kra"
+                    value={formData.kra}
+                    onChange={handleInputChange}
+                    className="inp px-3 py-2 text-xs rounded-lg"
+                  >
+                    <option value="">Select KRA</option>
+                    {LEAD_KRA_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                    KRA Status
+                  </label>
+                  <select
+                    name="kraStatus"
+                    value={formData.kraStatus}
+                    onChange={handleInputChange}
+                    className="inp px-3 py-2 text-xs rounded-lg"
+                  >
+                    <option value="">Select KRA Status</option>
+                    {LEAD_KRA_STATUS_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt.replace(/_/g, " ")}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                    KYC Consent
+                  </label>
+                  <select
+                    name="kycConsent"
+                    value={formData.kycConsent ? "YES" : "NO"}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        kycConsent: e.target.value === "YES",
+                      }))
+                    }
+                    className="inp px-3 py-2 text-xs rounded-lg"
+                  >
+                    <option value="NO">NO</option>
+                    <option value="YES">YES</option>
+                  </select>
                 </div>
 
                 <div>
@@ -1127,29 +1196,29 @@ export function LeadEditTimeline({
 
               <div className="space-y-1.5 text-xs">
                 <div className="text-slate-700 dark:text-slate-300">
-                  <span className="text-slate-600 dark:text-slate-400">Response:</span>{" "}
+                  <span className="text-slate-400">Response:</span>{" "}
                   <span className="font-semibold text-blue-600 dark:text-blue-400">
                     {formData.leadResponse || lead.leadResponse || "—"}
                   </span>
                 </div>
 
                 <div className="text-slate-700 dark:text-slate-300">
-                  <span className="text-slate-600 dark:text-slate-400">Callback:</span>{" "}
+                  <span className="text-slate-400">Callback:</span>{" "}
                   <span className="font-mono text-slate-800 dark:text-slate-200">
                     {formData.callbackDate
                       ? new Date(formData.callbackDate).toLocaleString("en-GB", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
                       : "Not scheduled"}
                   </span>
                 </div>
 
                 <div className="text-slate-700 dark:text-slate-300">
-                  <span className="text-slate-600 dark:text-slate-400">Comment:</span>
+                  <span className="text-slate-400">Comment:</span>
                   <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400 italic bg-white dark:bg-slate-900/60 p-2 rounded-lg border border-slate-200/60 dark:border-white/[0.06] line-clamp-3">
                     {formData.description || lead.description || "No comment logged"}
                   </p>

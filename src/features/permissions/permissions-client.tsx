@@ -225,6 +225,7 @@ const MODULE_SPECS: ModuleSpec[] = [
       { key: "tips", label: "Tips" },
       { key: "invoice", label: "Invoice" },
       { key: "gst", label: "GST" },
+      { key: "exportCsv", label: "Download / Export CSV" },
     ],
   },
   {

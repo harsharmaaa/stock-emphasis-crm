@@ -9,6 +9,7 @@ import {
   ScrollText,
   CreditCard,
   Receipt,
+  TrendingUp,
   MessageSquare,
   Mail,
   PhoneCall,
@@ -107,6 +108,27 @@ const NAVIGATION_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: "reports",
+    title: "Reports",
+    collapsible: true,
+    items: [
+      {
+        title: "Invoice",
+        href: "/employee/reports/invoices",
+        icon: Receipt,
+        status: "active",
+      },
+      {
+        title: "Tips",
+        href: "/employee/reports/tips",
+        icon: TrendingUp,
+        badge: "Upcoming",
+        status: "upcoming",
+        tooltip: "Advisory stock tips & recommendation logs scheduled for Phase 2.",
+      },
+    ],
+  },
+  {
     id: "communication",
     title: "Communication",
     collapsible: true,
@@ -160,6 +182,7 @@ export function EmployeeNav({
   const pathname = usePathname();
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({
     history: false,
+    reports: false,
     communication: false,
   });
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
@@ -178,6 +201,10 @@ export function EmployeeNav({
         return eff.payment.enabled;
       case "/employee/invoices":
         return eff.invoice.enabled;
+      case "/employee/reports/invoices":
+        return eff.report.enabled && eff.report.invoice;
+      case "/employee/reports/tips":
+        return eff.report.enabled && eff.report.tips;
       case "/employee/chat":
         return eff.communication.enabled && eff.communication.chating;
       case "/employee/email":
