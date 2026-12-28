@@ -2,8 +2,7 @@
 import { getActiveLeadSourceNames } from "@/src/lib/lead-sources-helper";
 import { getActiveLeadResponseNames } from "@/src/lib/lead-responses-helper";
 
-import { requireAdminSession, requireEmployeeSession, assertNotImpersonating, handleActionError } from "@/src/lib/auth-guard";
-import { getUserPermissionContext } from "@/src/features/permissions/server";
+import { requireAdminSession, requireEmployeeSession, handleActionError } from "@/src/lib/auth-guard";
 import { logActivity } from "@/src/lib/activity-logger";
 import { prisma } from "@/src/lib/prisma";
 import {
@@ -14,8 +13,6 @@ import {
   rankLeadSearchResults,
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
-  LEAD_KRA_OPTIONS,
-  LEAD_KRA_STATUS_OPTIONS,
   mapStatusToLifecycleKey,
 } from "@/src/lib/utils";
 import { revalidatePath } from "next/cache";
@@ -120,9 +117,6 @@ export interface CreateLeadInput {
   city?: string;
   pan?: string;
   gstin?: string;
-  kra?: string | null;
-  kraStatus?: string | null;
-  kycConsent?: boolean;
   occupation?: string;
   segment?: string;
   investment?: string;
@@ -430,10 +424,6 @@ export interface LeadDetailItem {
   city: string | null;
   pan: string | null;
   gstin: string | null;
-  kra: string | null;
-  kraStatus: string | null;
-  kycConsent: boolean;
-  kycConsentAt: string | null;
   occupation: string | null;
   segment: string | null;
   investment: string | null;
@@ -831,10 +821,6 @@ export async function getLeadByIdAction(leadId: string): Promise<{
       lead: {
         ...lead,
         dob: lead.dob ? lead.dob.toISOString() : null,
-        kra: lead.kra || null,
-        kraStatus: lead.kraStatus || null,
-        kycConsent: Boolean(lead.kycConsent),
-        kycConsentAt: lead.kycConsentAt ? lead.kycConsentAt.toISOString() : null,
         callbackDate: lead.callbackDate ? lead.callbackDate.toISOString() : null,
         createdAt: lead.createdAt.toISOString(),
         updatedAt: lead.updatedAt.toISOString(),
@@ -868,9 +854,6 @@ export interface UpdateLeadDetailsInput {
   city?: string;
   pan?: string;
   gstin?: string;
-  kra?: string | null;
-  kraStatus?: string | null;
-  kycConsent?: boolean;
   occupation?: string;
   segment?: string;
   investment?: string;
@@ -1148,25 +1131,6 @@ export async function updateLeadDetailsAction(
     if (input.aadhar !== undefined) updateData.aadhar = input.aadhar?.trim() || null;
     if (input.pan !== undefined) updateData.pan = input.pan?.trim().toUpperCase() || null;
     if (input.gstin !== undefined) updateData.gstin = input.gstin?.trim().toUpperCase() || null;
-    if (input.kra !== undefined) {
-      const nextKra = input.kra?.trim() || null;
-      if (nextKra && !(LEAD_KRA_OPTIONS as readonly string[]).includes(nextKra)) {
-        return { success: false, error: "Invalid KRA selected." };
-      }
-      updateData.kra = nextKra;
-    }
-    if (input.kraStatus !== undefined) {
-      const nextKraStatus = input.kraStatus?.trim() || null;
-      if (nextKraStatus && !(LEAD_KRA_STATUS_OPTIONS as readonly string[]).includes(nextKraStatus)) {
-        return { success: false, error: "Invalid KRA Status selected." };
-      }
-      updateData.kraStatus = nextKraStatus;
-    }
-    if (input.kycConsent !== undefined) {
-      const nextConsent = Boolean(input.kycConsent);
-      updateData.kycConsent = nextConsent;
-      updateData.kycConsentAt = nextConsent ? new Date() : null;
-    }
     if (input.occupation !== undefined) updateData.occupation = input.occupation?.trim() || null;
 
     // Update investment & segment if supplied
@@ -1411,10 +1375,6 @@ export async function searchLeadsWithLifecycleAction(
         leadSource: l.leadSource || null,
         description: l.description || null,
         experience: l.experience || null,
-        kra: l.kra || null,
-        kraStatus: l.kraStatus || null,
-        kycConsent: Boolean(l.kycConsent),
-        kycConsentAt: l.kycConsentAt ? l.kycConsentAt.toISOString() : null,
         status: l.status,
         callbackDate: l.callbackDate ? l.callbackDate.toISOString() : null,
         allotToId: l.allotToId || null,
@@ -3334,224 +3294,5 @@ export async function getAdminLeadTimelineAction(leadId: string): Promise<{
     };
   } catch (err) {
     return handleActionError(err, "Failed to load lead timeline.");
-  }
-}
-
-export interface UpdateLeadKycKraInput {
-  leadId: string;
-  kra?: string | null;
-  kraStatus?: string | null;
-  kycConsent?: boolean;
-}
-
-export interface UpdateLeadKycKraResult {
-  success: boolean;
-  error?: string;
-  data?: {
-    leadId: string;
-    kra: string | null;
-    kraStatus: string | null;
-    kycConsent: boolean;
-    kycConsentAt: string | null;
-  };
-}
-
-export async function updateLeadKycKraAction(
-  input: UpdateLeadKycKraInput
-): Promise<UpdateLeadKycKraResult> {
-  try {
-    const sessionUser = await requireEmployeeSession({ redirect: false });
-    assertNotImpersonating(sessionUser);
-
-    const leadId = input.leadId?.trim();
-    if (!leadId) {
-      return { success: false, error: "Lead ID is required." };
-    }
-
-    let canEdit = sessionUser.role === "ADMIN";
-    let isManagerScoped = false;
-    let isEmployeeScoped = false;
-
-    if (!canEdit) {
-      const permCtx = await getUserPermissionContext(
-        sessionUser.id,
-        sessionUser.role
-      );
-      const hasComplianceOrLeadEdit =
-        (permCtx.effective.compliance.enabled &&
-          (permCtx.effective.compliance.kycEnabled ||
-            permCtx.effective.compliance.kycUpload)) ||
-        permCtx.effective.leadUpdate.enabled;
-
-      if (sessionUser.role === "MANAGER" && hasComplianceOrLeadEdit) {
-        canEdit = true;
-        isManagerScoped = true;
-      } else if (sessionUser.role === "EMPLOYEE" && hasComplianceOrLeadEdit) {
-        canEdit = true;
-        isEmployeeScoped = true;
-      }
-    }
-
-    if (!canEdit) {
-      return {
-        success: false,
-        error: "You do not have permission to update KRA / KYC details.",
-      };
-    }
-
-    const existing = await prisma.lead.findUnique({
-      where: { id: leadId },
-      select: {
-        id: true,
-        name: true,
-        allotToId: true,
-        teamId: true,
-        kra: true,
-        kraStatus: true,
-        kycConsent: true,
-        kycConsentAt: true,
-      },
-    });
-
-    if (!existing) {
-      return { success: false, error: "Lead not found." };
-    }
-
-    if (isManagerScoped) {
-      const subordinates = await prisma.user.findMany({
-        where: {
-          managerId: sessionUser.id,
-          isActive: true,
-          deletedAt: null,
-        },
-        select: { id: true },
-      });
-      const allowedIds = new Set([
-        sessionUser.id,
-        ...subordinates.map((u) => u.id),
-      ]);
-      const inManagerTeam =
-        (existing.allotToId && allowedIds.has(existing.allotToId)) ||
-        (sessionUser.teamId && existing.teamId === sessionUser.teamId);
-
-      if (!inManagerTeam) {
-        return {
-          success: false,
-          error: "Access denied: Lead is outside your team scope.",
-        };
-      }
-    } else if (isEmployeeScoped) {
-      if (existing.allotToId !== sessionUser.id) {
-        return {
-          success: false,
-          error: "Access denied: You can only update KRA / KYC for your assigned leads.",
-        };
-      }
-    }
-
-    const normalizedKra =
-      input.kra !== undefined
-        ? input.kra?.trim()
-          ? input.kra.trim().toUpperCase()
-          : null
-        : existing.kra;
-
-    if (
-      normalizedKra &&
-      !(LEAD_KRA_OPTIONS as readonly string[]).includes(normalizedKra)
-    ) {
-      return { success: false, error: "Invalid KRA option selected." };
-    }
-
-    const normalizedKraStatus =
-      input.kraStatus !== undefined
-        ? input.kraStatus?.trim()
-          ? input.kraStatus.trim().toUpperCase()
-          : null
-        : existing.kraStatus;
-
-    if (
-      normalizedKraStatus &&
-      !(LEAD_KRA_STATUS_OPTIONS as readonly string[]).includes(
-        normalizedKraStatus
-      )
-    ) {
-      return { success: false, error: "Invalid KRA Status option selected." };
-    }
-
-    const nextConsent =
-      typeof input.kycConsent === "boolean"
-        ? input.kycConsent
-        : existing.kycConsent;
-    const nextConsentAt =
-      typeof input.kycConsent === "boolean"
-        ? input.kycConsent
-          ? new Date()
-          : null
-        : existing.kycConsentAt;
-
-    const updated = await prisma.lead.update({
-      where: { id: leadId },
-      data: {
-        kra: normalizedKra,
-        kraStatus: normalizedKraStatus,
-        kycConsent: nextConsent,
-        kycConsentAt: nextConsentAt,
-      },
-      select: {
-        id: true,
-        kra: true,
-        kraStatus: true,
-        kycConsent: true,
-        kycConsentAt: true,
-      },
-    });
-
-    const changes: string[] = [];
-    if (updated.kra !== existing.kra) {
-      changes.push(`KRA: ${existing.kra || "—"} -> ${updated.kra || "—"}`);
-    }
-    if (updated.kraStatus !== existing.kraStatus) {
-      changes.push(
-        `KRA Status: ${existing.kraStatus || "—"} -> ${updated.kraStatus || "—"}`
-      );
-    }
-    if (updated.kycConsent !== existing.kycConsent) {
-      changes.push(
-        `KYC Consent: ${existing.kycConsent ? "YES" : "NO"} -> ${
-          updated.kycConsent ? "YES" : "NO"
-        }`
-      );
-    }
-
-    await logActivity({
-      actorId: sessionUser.id,
-      action: "LEAD_KYC_KRA_UPDATED",
-      details:
-        changes.length > 0
-          ? `Updated KRA/KYC for ${existing.name} (${leadId}): ${changes.join(", ")}`
-          : `Saved KRA/KYC for ${existing.name} (${leadId})`,
-    });
-
-    revalidatePath("/admin/reports");
-    revalidatePath("/manager/reports/invoices");
-    revalidatePath("/employee/reports/invoices");
-    revalidatePath("/admin/leads");
-    revalidatePath("/manager/leads");
-
-    return {
-      success: true,
-      data: {
-        leadId: updated.id,
-        kra: updated.kra,
-        kraStatus: updated.kraStatus,
-        kycConsent: updated.kycConsent,
-        kycConsentAt: updated.kycConsentAt
-          ? updated.kycConsentAt.toISOString()
-          : null,
-      },
-    };
-  } catch (err) {
-    return handleActionError(err, "Failed to update KRA / KYC details.");
   }
 }

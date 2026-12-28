@@ -274,15 +274,11 @@ async function hydrateInvoiceReportRows(
     totalAmount: Prisma.Decimal;
     status: string;
     lead: {
-      id: string;
       name: string;
       mobile: string;
       alternateMobile: string | null;
       pan: string | null;
       dob: Date | null;
-      kra: string | null;
-      kraStatus: string | null;
-      kycConsent: boolean;
       status: string;
       email: string | null;
       fatherName: string | null;
@@ -352,7 +348,6 @@ async function hydrateInvoiceReportRows(
 
     return {
       id: inv.id,
-      leadId: inv.lead.id,
       sNo: skipOffset + idx + 1,
       datePayment: formatDisplayDate(linked?.paymentDate || inv.invoiceDate),
       invoiceNo: inv.serialNo,
@@ -366,8 +361,6 @@ async function hydrateInvoiceReportRows(
         : "—",
       pan: inv.lead.pan || "—",
       dob: formatDob(inv.lead.dob),
-      kra: inv.lead.kra || "—",
-      kraStatus: inv.lead.kraStatus || "—",
       clientStatus: inv.lead.status || "—",
       mail: inv.lead.email || "—",
       fatherSpouse: inv.lead.fatherName || "—",
@@ -376,8 +369,6 @@ async function hydrateInvoiceReportRows(
       state: inv.lead.state || "—",
       executive,
       manager,
-      kycConsent: inv.lead.kycConsent ? "YES" : "NO",
-      kycConsentBool: Boolean(inv.lead.kycConsent),
       cgst,
       sgst,
       igst,
@@ -560,15 +551,11 @@ export async function getInvoiceReportAction(
           status: true,
           lead: {
             select: {
-              id: true,
               name: true,
               mobile: true,
               alternateMobile: true,
               pan: true,
               dob: true,
-              kra: true,
-              kraStatus: true,
-              kycConsent: true,
               status: true,
               email: true,
               fatherName: true,
@@ -677,15 +664,11 @@ export async function exportInvoiceReportCsvAction(
         status: true,
         lead: {
           select: {
-            id: true,
             name: true,
             mobile: true,
             alternateMobile: true,
             pan: true,
             dob: true,
-            kra: true,
-            kraStatus: true,
-            kycConsent: true,
             status: true,
             email: true,
             fatherName: true,
@@ -723,8 +706,6 @@ export async function exportInvoiceReportCsvAction(
       "ALTERNET NO.",
       "PAN",
       "DATE OF BIRTH",
-      "KRA",
-      "KRA STATUS",
       "CLIENT STATUS",
       "MAIL",
       "FATHER/SPOUSE",
@@ -733,7 +714,6 @@ export async function exportInvoiceReportCsvAction(
       "STATE",
       "EXECUTIVE",
       "MANAGER",
-      "KYC CONSENT",
       "CGST",
       "SGST",
       "IGST",
@@ -758,8 +738,6 @@ export async function exportInvoiceReportCsvAction(
           r.alternateMobile,
           r.pan,
           r.dob,
-          r.kra,
-          r.kraStatus,
           r.clientStatus,
           r.mail,
           r.fatherSpouse,
@@ -768,7 +746,6 @@ export async function exportInvoiceReportCsvAction(
           r.state,
           r.executive,
           r.manager,
-          r.kycConsent,
           r.cgst.toFixed(2),
           r.sgst.toFixed(2),
           r.igst.toFixed(2),

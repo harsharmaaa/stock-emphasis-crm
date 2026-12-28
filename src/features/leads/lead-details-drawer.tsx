@@ -13,8 +13,6 @@ import {
 import {
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
-  LEAD_KRA_OPTIONS,
-  LEAD_KRA_STATUS_OPTIONS,
   cn,
 } from "@/src/lib/utils";
 import {
@@ -83,9 +81,6 @@ export function LeadDetailsDrawer({
   const [editAllotToId, setEditAllotToId] = useState<string>("");
   const [editDescription, setEditDescription] = useState<string>("");
   const [editStatus, setEditStatus] = useState<string>("");
-  const [editKra, setEditKra] = useState<string>("");
-  const [editKraStatus, setEditKraStatus] = useState<string>("");
-  const [editKycConsent, setEditKycConsent] = useState<boolean>(false);
 
   const [isPending, startTransition] = useTransition();
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
@@ -167,9 +162,6 @@ export function LeadDetailsDrawer({
             setEditAllotToId(res.lead.allotToId || "");
             setEditDescription(res.lead.description || "");
             setEditStatus(res.lead.status || "UNFOLLOWED");
-            setEditKra(res.lead.kra || "");
-            setEditKraStatus(res.lead.kraStatus || "");
-            setEditKycConsent(Boolean(res.lead.kycConsent));
           } else {
             setFetchError(res.error || "Failed to retrieve lead details.");
           }
@@ -208,9 +200,6 @@ export function LeadDetailsDrawer({
           description: editDescription,
           allotToId: editAllotToId || null,
           status: editStatus,
-          kra: editKra || null,
-          kraStatus: editKraStatus || null,
-          kycConsent: editKycConsent,
         });
 
         if (!res.success) {
@@ -235,10 +224,6 @@ export function LeadDetailsDrawer({
                 description: editDescription,
                 allotToId: editAllotToId || null,
                 status: editStatus,
-                kra: editKra || null,
-                kraStatus: editKraStatus || null,
-                kycConsent: editKycConsent,
-                kycConsentAt: editKycConsent ? new Date().toISOString() : null,
                 allotTo: editAllotToId
                   ? allotmentUsers.find((u) => u.id === editAllotToId)
                     ? {
@@ -536,55 +521,6 @@ export function LeadDetailsDrawer({
                             {opt}
                           </option>
                         ))}
-                      </Select>
-                    </Field>
-                    <Field label="KRA" id="edit-kra">
-                      <Select
-                        id="edit-kra"
-                        value={editKra}
-                        onChange={(e) => setEditKra(e.target.value)}
-                        className="w-full text-xs"
-                      >
-                        <option value="">Select KRA</option>
-                        {editKra &&
-                          !(LEAD_KRA_OPTIONS as readonly string[]).includes(editKra) && (
-                            <option value={editKra}>{editKra}</option>
-                          )}
-                        {LEAD_KRA_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label="KRA Status" id="edit-kra-status">
-                      <Select
-                        id="edit-kra-status"
-                        value={editKraStatus}
-                        onChange={(e) => setEditKraStatus(e.target.value)}
-                        className="w-full text-xs"
-                      >
-                        <option value="">Select KRA Status</option>
-                        {editKraStatus &&
-                          !(LEAD_KRA_STATUS_OPTIONS as readonly string[]).includes(editKraStatus) && (
-                            <option value={editKraStatus}>{editKraStatus}</option>
-                          )}
-                        {LEAD_KRA_STATUS_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt.replace(/_/g, " ")}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label="KYC Consent" id="edit-kyc-consent">
-                      <Select
-                        id="edit-kyc-consent"
-                        value={editKycConsent ? "YES" : "NO"}
-                        onChange={(e) => setEditKycConsent(e.target.value === "YES")}
-                        className="w-full text-xs"
-                      >
-                        <option value="NO">NO</option>
-                        <option value="YES">YES</option>
                       </Select>
                     </Field>
 

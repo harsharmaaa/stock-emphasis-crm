@@ -53,12 +53,6 @@ async function ManagerInvoiceReportLoader({ searchParams }: ManagerInvoiceReport
   const canExportCsv =
     manager.role === "ADMIN" ||
     (permCtx.effective.report.enabled && permCtx.effective.report.invoice && permCtx.effective.report.exportCsv);
-  const canEditKycKra =
-    manager.role === "ADMIN" ||
-    (permCtx.effective.compliance.enabled &&
-      (permCtx.effective.compliance.kycEnabled ||
-        permCtx.effective.compliance.kycUpload)) ||
-    permCtx.effective.leadUpdate.enabled;
 
   const resolvedParams = searchParams ? await searchParams : {};
   const page = Math.max(1, Number(resolvedParams.page) || 1);
@@ -117,7 +111,6 @@ async function ManagerInvoiceReportLoader({ searchParams }: ManagerInvoiceReport
       portalRole="MANAGER"
       baseRoute="/manager/reports/invoices"
       canExportCsv={canExportCsv}
-      canEditKycKra={canEditKycKra}
     />
   );
 }

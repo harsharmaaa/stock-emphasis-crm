@@ -1,6 +1,5 @@
 export interface InvoiceReportRow {
   id: string;
-  leadId: string;
   sNo: number;
   datePayment: string;
   invoiceNo: string;
@@ -10,8 +9,6 @@ export interface InvoiceReportRow {
   alternateMobile: string;
   pan: string;
   dob: string;
-  kra: string;
-  kraStatus: string;
   clientStatus: string;
   mail: string;
   fatherSpouse: string;
@@ -20,8 +17,6 @@ export interface InvoiceReportRow {
   state: string;
   executive: string;
   manager: string;
-  kycConsent: string;
-  kycConsentBool: boolean;
   cgst: number;
   sgst: number;
   igst: number;

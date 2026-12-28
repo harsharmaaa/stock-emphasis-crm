@@ -50,11 +50,6 @@ async function EmployeeInvoiceReportLoader({ searchParams }: EmployeeInvoiceRepo
   const canExportCsv =
     employee.role === "ADMIN" ||
     (permCtx.effective.report.enabled && permCtx.effective.report.invoice && permCtx.effective.report.exportCsv);
-  const canEditKycKra =
-    (permCtx.effective.compliance.enabled &&
-      (permCtx.effective.compliance.kycEnabled ||
-        permCtx.effective.compliance.kycUpload)) ||
-    permCtx.effective.leadUpdate.enabled;
 
   const resolvedParams = searchParams ? await searchParams : {};
   const page = Math.max(1, Number(resolvedParams.page) || 1);
@@ -107,7 +102,6 @@ async function EmployeeInvoiceReportLoader({ searchParams }: EmployeeInvoiceRepo
       portalRole="EMPLOYEE"
       baseRoute="/employee/reports/invoices"
       canExportCsv={canExportCsv}
-      canEditKycKra={canEditKycKra}
     />
   );
 }

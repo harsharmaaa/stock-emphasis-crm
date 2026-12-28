@@ -197,10 +197,6 @@ model Lead {
   city            String?
   pan             String?
   gstin           String?
-  kra             String?
-  kraStatus       String?
-  kycConsent      Boolean   @default(false)
-  kycConsentAt    DateTime?
   occupation      String?
   segment         String?
   investment      String?

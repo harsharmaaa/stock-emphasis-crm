@@ -22,8 +22,6 @@ import { LeadCallUpdateModal } from "./lead-call-update-modal";
 import {
   LEAD_PROFILE_OPTIONS,
   LEAD_EXPERIENCE_OPTIONS,
-  LEAD_KRA_OPTIONS,
-  LEAD_KRA_STATUS_OPTIONS,
   mapStatusToLifecycleKey,
 } from "@/src/lib/utils";
 import { Select } from "@/src/components/ui/Select";
@@ -129,9 +127,6 @@ export function LeadEditTimeline({
     pan: lead.pan || "",
     gstin: lead.gstin || "",
     occupation: lead.occupation || "",
-    kra: lead.kra || "",
-    kraStatus: lead.kraStatus || "",
-    kycConsent: Boolean(lead.kycConsent),
     profile: lead.profile || "",
     experience: lead.experience || "",
     leadSource: lead.leadSource || "",
@@ -162,9 +157,6 @@ export function LeadEditTimeline({
       pan: lead.pan || "",
       gstin: lead.gstin || "",
       occupation: lead.occupation || "",
-      kra: lead.kra || "",
-      kraStatus: lead.kraStatus || "",
-      kycConsent: Boolean(lead.kycConsent),
       profile: lead.profile || "",
       experience: lead.experience || "",
       leadSource: lead.leadSource || "",
@@ -224,9 +216,6 @@ export function LeadEditTimeline({
           pan: formData.pan,
           gstin: formData.gstin,
           occupation: formData.occupation,
-          kra: formData.kra || null,
-          kraStatus: formData.kraStatus || null,
-          kycConsent: formData.kycConsent,
           profile: formData.profile,
           experience: formData.experience,
           leadSource: formData.leadSource,
@@ -259,10 +248,6 @@ export function LeadEditTimeline({
             pan: formData.pan || null,
             gstin: formData.gstin || null,
             occupation: formData.occupation || null,
-            kra: formData.kra || null,
-            kraStatus: formData.kraStatus || null,
-            kycConsent: formData.kycConsent,
-            kycConsentAt: formData.kycConsent ? new Date().toISOString() : null,
             profile: formData.profile || null,
             experience: formData.experience || null,
             leadSource: formData.leadSource || null,
@@ -968,64 +953,6 @@ export function LeadEditTimeline({
                     placeholder="GSTIN"
                     className="inp px-3 py-2 text-xs font-mono uppercase rounded-lg"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-                    KRA
-                  </label>
-                  <select
-                    name="kra"
-                    value={formData.kra}
-                    onChange={handleInputChange}
-                    className="inp px-3 py-2 text-xs rounded-lg"
-                  >
-                    <option value="">Select KRA</option>
-                    {LEAD_KRA_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-                    KRA Status
-                  </label>
-                  <select
-                    name="kraStatus"
-                    value={formData.kraStatus}
-                    onChange={handleInputChange}
-                    className="inp px-3 py-2 text-xs rounded-lg"
-                  >
-                    <option value="">Select KRA Status</option>
-                    {LEAD_KRA_STATUS_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt.replace(/_/g, " ")}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-                    KYC Consent
-                  </label>
-                  <select
-                    name="kycConsent"
-                    value={formData.kycConsent ? "YES" : "NO"}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        kycConsent: e.target.value === "YES",
-                      }))
-                    }
-                    className="inp px-3 py-2 text-xs rounded-lg"
-                  >
-                    <option value="NO">NO</option>
-                    <option value="YES">YES</option>
-                  </select>
                 </div>
 
                 <div>

@@ -8,7 +8,6 @@ import {
   Search,
   RotateCcw,
   Calendar,
-  Pencil,
 } from "lucide-react";
 import {
   PageHeader,
@@ -23,9 +22,6 @@ import {
   getInvoiceReportAction,
   exportInvoiceReportCsvAction,
 } from "./invoice-report-actions";
-import { updateLeadKycKraAction } from "@/src/features/leads/actions";
-import { LeadDetailsDrawer } from "@/src/features/leads/lead-details-drawer";
-import { LEAD_KRA_OPTIONS, LEAD_KRA_STATUS_OPTIONS } from "@/src/lib/utils";
 import { getInvoiceStatusMeta } from "@/src/features/invoices/types";
 import type {
   InvoiceReportRow,
@@ -46,7 +42,6 @@ interface InvoiceReportClientProps {
   portalRole: "ADMIN" | "MANAGER" | "EMPLOYEE";
   baseRoute: string;
   canExportCsv: boolean;
-  canEditKycKra?: boolean;
 }
 
 export function InvoiceReportClient({
@@ -62,20 +57,12 @@ export function InvoiceReportClient({
   portalRole,
   baseRoute,
   canExportCsv,
-  canEditKycKra = false,
 }: InvoiceReportClientProps) {
   const router = useRouter();
   const toast = useToast();
 
   const [rows, setRows] = useState<InvoiceReportRow[]>(initialRows);
   const [totalCount, setTotalCount] = useState<number>(initialTotalCount);
-  const [savingRowKey, setSavingRowKey] = useState<string | null>(null);
-  const [editDrawerLeadId, setEditDrawerLeadId] = useState<string | null>(null);
-  const [kycModalRow, setKycModalRow] = useState<InvoiceReportRow | null>(null);
-  const [modalKra, setModalKra] = useState<string>("");
-  const [modalKraStatus, setModalKraStatus] = useState<string>("");
-  const [modalKycConsent, setModalKycConsent] = useState<boolean>(false);
-  const [isModalSaving, setIsModalSaving] = useState<boolean>(false);
   const [totalPages, setTotalPages] = useState<number>(initialTotalPages);
   const [currentPage, setCurrentPage] = useState<number>(initialPage);
   const [pageSize, setPageSize] = useState<number>(initialPageSize);
@@ -228,90 +215,6 @@ export function InvoiceReportClient({
       setIsExporting(false);
     }
   };
-
-  const handleKycKraInlineChange = async (
-    row: InvoiceReportRow,
-    patch: { kra?: string | null; kraStatus?: string | null; kycConsent?: boolean }
-  ) => {
-    const key = `${row.id}-kyc-kra`;
-    setSavingRowKey(key);
-    try {
-      const res = await updateLeadKycKraAction({
-        leadId: row.leadId,
-        ...patch,
-      });
-      if (!res.success || !res.data) {
-        toast.error(res.error || "Failed to update KRA / KYC details.");
-        return;
-      }
-      const updated = res.data;
-      setRows((prev) =>
-        prev.map((item) =>
-          item.leadId === row.leadId
-            ? {
-                ...item,
-                kra: updated.kra || "—",
-                kraStatus: updated.kraStatus || "—",
-                kycConsent: updated.kycConsent ? "YES" : "NO",
-                kycConsentBool: updated.kycConsent,
-              }
-            : item
-        )
-      );
-      toast.success("KRA / KYC updated");
-    } catch {
-      toast.error("Failed to update KRA / KYC details.");
-    } finally {
-      setSavingRowKey(null);
-    }
-  };
-
-  const openKycKraModal = (row: InvoiceReportRow) => {
-    setKycModalRow(row);
-    setModalKra(row.kra === "—" ? "" : row.kra);
-    setModalKraStatus(row.kraStatus === "—" ? "" : row.kraStatus);
-    setModalKycConsent(row.kycConsentBool);
-  };
-
-  const handleSaveKycKraModal = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!kycModalRow) return;
-    setIsModalSaving(true);
-    try {
-      const res = await updateLeadKycKraAction({
-        leadId: kycModalRow.leadId,
-        kra: modalKra || null,
-        kraStatus: modalKraStatus || null,
-        kycConsent: modalKycConsent,
-      });
-      if (!res.success || !res.data) {
-        toast.error(res.error || "Failed to update KRA / KYC details.");
-        return;
-      }
-      const updated = res.data;
-      setRows((prev) =>
-        prev.map((item) =>
-          item.leadId === kycModalRow.leadId
-            ? {
-                ...item,
-                kra: updated.kra || "—",
-                kraStatus: updated.kraStatus || "—",
-                kycConsent: updated.kycConsent ? "YES" : "NO",
-                kycConsentBool: updated.kycConsent,
-              }
-            : item
-        )
-      );
-      toast.success("KRA / KYC updated");
-      setKycModalRow(null);
-    } catch {
-      toast.error("Failed to update KRA / KYC details.");
-    } finally {
-      setIsModalSaving(false);
-    }
-  };
-
-  const showEditColumn = portalRole === "ADMIN" || canEditKycKra;
 
   return (
     <div className="space-y-4">
@@ -638,8 +541,6 @@ export function InvoiceReportClient({
                 <th className="py-2.5 px-3">Alternet No.</th>
                 <th className="py-2.5 px-3">PAN</th>
                 <th className="py-2.5 px-3">Date of Birth</th>
-                <th className="py-2.5 px-3">KRA</th>
-                <th className="py-2.5 px-3">KRA Status</th>
                 <th className="py-2.5 px-3">Client Status</th>
                 <th className="py-2.5 px-3">Mail</th>
                 <th className="py-2.5 px-3">Father/Spouse</th>
@@ -648,7 +549,6 @@ export function InvoiceReportClient({
                 <th className="py-2.5 px-3">State</th>
                 <th className="py-2.5 px-3">Executive</th>
                 <th className="py-2.5 px-3">Manager</th>
-                <th className="py-2.5 px-3">KYC Consent</th>
                 <th className="py-2.5 px-3 text-right">CGST</th>
                 <th className="py-2.5 px-3 text-right">SGST</th>
                 <th className="py-2.5 px-3 text-right">IGST</th>
@@ -658,19 +558,18 @@ export function InvoiceReportClient({
                 <th className="py-2.5 px-3">Service To</th>
                 <th className="py-2.5 px-3">Duration</th>
                 <th className="py-2.5 px-3">Payment Mode</th>
-                {showEditColumn && <th className="py-2.5 px-3 text-right">Edit</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {isPending && rows.length === 0 ? (
                 <tr>
-                  <td colSpan={showEditColumn ? 31 : 30} className="py-12 text-center text-[var(--muted-foreground)]">
+                  <td colSpan={27} className="py-12 text-center text-[var(--muted-foreground)]">
                     Loading invoice report...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={showEditColumn ? 31 : 30} className="py-12 text-center text-[var(--muted-foreground)]">
+                  <td colSpan={27} className="py-12 text-center text-[var(--muted-foreground)]">
                     No invoice records found matching your filters.
                   </td>
                 </tr>
@@ -698,56 +597,6 @@ export function InvoiceReportClient({
                       <td className="py-2.5 px-3 font-mono">{r.alternateMobile}</td>
                       <td className="py-2.5 px-3 font-mono">{r.pan}</td>
                       <td className="py-2.5 px-3">{r.dob}</td>
-                      <td className="py-2.5 px-3">
-                        {canEditKycKra ? (
-                          <select
-                            aria-label={`KRA for ${r.client}`}
-                            value={r.kra === "—" ? "" : r.kra}
-                            disabled={savingRowKey === `${r.id}-kyc-kra`}
-                            onChange={(e) =>
-                              handleKycKraInlineChange(r, {
-                                kra: e.target.value || null,
-                              })
-                            }
-                            className="h-7 rounded-md border border-[var(--border)] bg-[var(--panel-solid)] px-2 text-xs text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--brand)] disabled:opacity-60"
-                          >
-                            <option value="">—</option>
-                            {LEAD_KRA_OPTIONS.map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span className="text-[var(--muted-foreground)]">{r.kra}</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        {canEditKycKra ? (
-                          <select
-                            aria-label={`KRA Status for ${r.client}`}
-                            value={r.kraStatus === "—" ? "" : r.kraStatus}
-                            disabled={savingRowKey === `${r.id}-kyc-kra`}
-                            onChange={(e) =>
-                              handleKycKraInlineChange(r, {
-                                kraStatus: e.target.value || null,
-                              })
-                            }
-                            className="h-7 rounded-md border border-[var(--border)] bg-[var(--panel-solid)] px-2 text-xs text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--brand)] disabled:opacity-60"
-                          >
-                            <option value="">—</option>
-                            {LEAD_KRA_STATUS_OPTIONS.map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt.replace(/_/g, " ")}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span className="text-[var(--muted-foreground)]">
-                            {r.kraStatus === "—" ? "—" : r.kraStatus.replace(/_/g, " ")}
-                          </span>
-                        )}
-                      </td>
                       <td className="py-2.5 px-3">{r.clientStatus}</td>
                       <td className="py-2.5 px-3">{r.mail}</td>
                       <td className="py-2.5 px-3">{r.fatherSpouse}</td>
@@ -758,26 +607,6 @@ export function InvoiceReportClient({
                       <td className="py-2.5 px-3">{r.state}</td>
                       <td className="py-2.5 px-3">{r.executive}</td>
                       <td className="py-2.5 px-3">{r.manager}</td>
-                      <td className="py-2.5 px-3">
-                        {canEditKycKra ? (
-                          <select
-                            aria-label={`KYC Consent for ${r.client}`}
-                            value={r.kycConsentBool ? "YES" : "NO"}
-                            disabled={savingRowKey === `${r.id}-kyc-kra`}
-                            onChange={(e) =>
-                              handleKycKraInlineChange(r, {
-                                kycConsent: e.target.value === "YES",
-                              })
-                            }
-                            className="h-7 rounded-md border border-[var(--border)] bg-[var(--panel-solid)] px-2 text-xs text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--brand)] disabled:opacity-60"
-                          >
-                            <option value="NO">NO</option>
-                            <option value="YES">YES</option>
-                          </select>
-                        ) : (
-                          <span className="text-[var(--muted-foreground)]">{r.kycConsent}</span>
-                        )}
-                      </td>
                       <td className="py-2.5 px-3 text-right font-mono">
                         ₹{r.cgst.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                       </td>
@@ -795,25 +624,6 @@ export function InvoiceReportClient({
                       <td className="py-2.5 px-3">{r.serviceTo}</td>
                       <td className="py-2.5 px-3">{r.duration}</td>
                       <td className="py-2.5 px-3">{r.paymentMode}</td>
-                      {showEditColumn && (
-                        <td className="py-2.5 px-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (portalRole === "ADMIN") {
-                                setEditDrawerLeadId(r.leadId);
-                              } else {
-                                openKycKraModal(r);
-                              }
-                            }}
-                            className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--panel-solid)] px-2 py-1 text-[11px] font-medium text-[var(--text)] hover:border-[var(--brand)]/50 hover:text-[var(--brand)] transition-colors"
-                            title={portalRole === "ADMIN" ? "Edit Lead & KRA/KYC" : "Edit KRA / KYC"}
-                          >
-                            <Pencil className="w-3 h-3" />
-                            <span>Edit</span>
-                          </button>
-                        </td>
-                      )}
                     </tr>
                   );
                 })
@@ -835,141 +645,6 @@ export function InvoiceReportClient({
           />
         </div>
       </Card>
-
-      {portalRole === "ADMIN" && (
-        <LeadDetailsDrawer
-          leadId={editDrawerLeadId}
-          isOpen={Boolean(editDrawerLeadId)}
-          onClose={() => setEditDrawerLeadId(null)}
-          onLeadUpdated={() => {
-            executeFetch({ page: currentPage });
-          }}
-          allotmentUsers={[]}
-        />
-      )}
-
-      {portalRole !== "ADMIN" && canEditKycKra && kycModalRow && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-black/70 backdrop-blur-[2px] p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-kyc-kra-title"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <h3
-                  id="edit-kyc-kra-title"
-                  className="text-base font-semibold text-slate-900 dark:text-slate-100"
-                >
-                  Edit KRA / KYC
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  {kycModalRow.client} · {kycModalRow.invoiceNo}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setKycModalRow(null)}
-                disabled={isModalSaving}
-                className="rounded-lg px-2 py-1 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 disabled:opacity-50"
-                aria-label="Close modal"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveKycKraModal} className="space-y-3.5">
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  KRA
-                </label>
-                <select
-                  value={modalKra}
-                  onChange={(e) => setModalKra(e.target.value)}
-                  disabled={isModalSaving}
-                  className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-blue-400 dark:focus:bg-slate-800 disabled:opacity-60"
-                >
-                  <option value="" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
-                    Select KRA
-                  </option>
-                  {LEAD_KRA_OPTIONS.map((opt) => (
-                    <option
-                      key={opt}
-                      value={opt}
-                      className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100"
-                    >
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  KRA Status
-                </label>
-                <select
-                  value={modalKraStatus}
-                  onChange={(e) => setModalKraStatus(e.target.value)}
-                  disabled={isModalSaving}
-                  className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-blue-400 dark:focus:bg-slate-800 disabled:opacity-60"
-                >
-                  <option value="" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
-                    Select KRA Status
-                  </option>
-                  {LEAD_KRA_STATUS_OPTIONS.map((opt) => (
-                    <option
-                      key={opt}
-                      value={opt}
-                      className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100"
-                    >
-                      {opt.replace(/_/g, " ")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  KYC Consent
-                </label>
-                <select
-                  value={modalKycConsent ? "YES" : "NO"}
-                  onChange={(e) => setModalKycConsent(e.target.value === "YES")}
-                  disabled={isModalSaving}
-                  className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-blue-400 dark:focus:bg-slate-800 disabled:opacity-60"
-                >
-                  <option value="NO" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
-                    NO
-                  </option>
-                  <option value="YES" className="bg-white text-slate-900 dark:bg-slate-800 dark:text-slate-100">
-                    YES
-                  </option>
-                </select>
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setKycModalRow(null)}
-                  disabled={isModalSaving}
-                  className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isModalSaving}
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 disabled:opacity-50 transition-colors"
-                >
-                  {isModalSaving ? "Saving..." : "Save Changes"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

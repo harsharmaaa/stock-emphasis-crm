@@ -100,7 +100,6 @@ async function AdminReportsLoader({ searchParams }: AdminReportsPageProps) {
       portalRole="ADMIN"
       baseRoute="/admin/reports"
       canExportCsv={true}
-      canEditKycKra={true}
     />
   );
 }
