@@ -13,6 +13,9 @@ import {
   Users,
   CheckCircle2,
   AlertCircle,
+  X,
+  ChevronsUpDown,
+  RotateCcw,
 } from "lucide-react";
 import {
   PageHeader,
@@ -507,19 +510,111 @@ function SearchableSelector({
   );
 }
 
+function countMatrixDifferences(
+  current: PermissionMatrix,
+  saved: PermissionMatrix
+): number {
+  let diff = 0;
+  if (current.leads.enabled !== saved.leads.enabled) diff++;
+  if (current.leads.scopeMode !== saved.leads.scopeMode) diff++;
+  if (current.leads.accessLevel !== saved.leads.accessLevel) diff++;
+  for (const sec of LEADS_SECTION_FIELDS) {
+    if (current.leads.sections[sec.key] !== saved.leads.sections[sec.key]) {
+      diff++;
+    }
+  }
+  for (const spec of MODULE_SPECS) {
+    const curMod = current[spec.key] as unknown as Record<string, boolean>;
+    const savMod = saved[spec.key] as unknown as Record<string, boolean>;
+    if (Boolean(curMod.enabled) !== Boolean(savMod.enabled)) diff++;
+    for (const f of spec.fields) {
+      if (Boolean(curMod[f.key]) !== Boolean(savMod[f.key])) diff++;
+    }
+  }
+  return diff;
+}
+
 /* -------------------------------------------------------------------------- */
-/* Shared 15-Module Matrix Editor (Interactive or Strict Read-Only)           */
+/* Shared 15-Module Matrix Editor (Collapsible Accordions)                    */
 /* -------------------------------------------------------------------------- */
 
 function PermissionMatrixEditor({
   matrix,
   readOnly,
   onChange,
+  showToolbar = true,
 }: {
   matrix: PermissionMatrix;
   readOnly: boolean;
   onChange?: (next: PermissionMatrix) => void;
+  showToolbar?: boolean;
 }) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const isSearching = normalizedQuery.length > 0;
+
+  const toggleModuleExpanded = (key: string) => {
+    setExpandedModules((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
+  const expandAll = () => {
+    const next: Record<string, boolean> = { leads: true };
+    for (const spec of MODULE_SPECS) next[spec.key] = true;
+    setExpandedModules(next);
+  };
+
+  const collapseAll = () => {
+    setExpandedModules({});
+  };
+
+  const leadsMatchesHeader =
+    !isSearching ||
+    "leads".includes(normalizedQuery) ||
+    "lead visibility scope, access hierarchy, and workspace sections.".includes(normalizedQuery) ||
+    "scope".includes(normalizedQuery) ||
+    "access level".includes(normalizedQuery);
+
+  const matchingLeadsSections = useMemo(() => {
+    if (!isSearching || leadsMatchesHeader) return LEADS_SECTION_FIELDS;
+    return LEADS_SECTION_FIELDS.filter(
+      (sec) =>
+        sec.label.toLowerCase().includes(normalizedQuery) ||
+        sec.key.toLowerCase().includes(normalizedQuery)
+    );
+  }, [isSearching, leadsMatchesHeader, normalizedQuery]);
+
+  const showLeads = leadsMatchesHeader || matchingLeadsSections.length > 0;
+  const leadsEnabledCount = LEADS_SECTION_FIELDS.filter(
+    (sec) => matrix.leads.sections[sec.key]
+  ).length;
+  const isLeadsExpanded = isSearching ? showLeads : Boolean(expandedModules.leads);
+
+  const filteredModules = useMemo(() => {
+    return MODULE_SPECS.map((spec) => {
+      const headerMatch =
+        !isSearching ||
+        spec.title.toLowerCase().includes(normalizedQuery) ||
+        spec.description.toLowerCase().includes(normalizedQuery) ||
+        spec.key.toLowerCase().includes(normalizedQuery);
+      const matchingFields = headerMatch
+        ? spec.fields
+        : spec.fields.filter(
+            (f) =>
+              f.label.toLowerCase().includes(normalizedQuery) ||
+              f.key.toLowerCase().includes(normalizedQuery)
+          );
+      return {
+        spec,
+        visible: headerMatch || matchingFields.length > 0,
+        fieldsToRender: matchingFields,
+      };
+    }).filter((item) => item.visible);
+  }, [isSearching, normalizedQuery]);
   const updateLeads = (patch: Partial<PermissionMatrix["leads"]>) => {
     if (readOnly || !onChange) return;
     onChange({
@@ -577,136 +672,242 @@ function PermissionMatrixEditor({
 
   return (
     <div className="space-y-4">
-      {/* 1. LEADS MODULE (Special Scope + Access Level + Sections) */}
-      <Card className="p-0 overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Leads
-              </h3>
-              <Badge tone={matrix.leads.enabled ? "ok" : "warn"}>
-                {matrix.leads.enabled ? "Enabled" : "Disabled"}
-              </Badge>
-            </div>
-            <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-              Lead visibility scope, access hierarchy, and workspace sections.
-            </p>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <span className="text-xs font-medium text-[var(--muted-foreground)]">
-              Module Access
-            </span>
-            <ToggleSwitch
-              checked={matrix.leads.enabled}
-              disabled={readOnly}
-              label="Enable Leads module"
-              onChange={(next) => updateLeads({ enabled: next })}
+      {showToolbar && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative w-full sm:max-w-sm">
+            <Search className="size-3.5 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search modules or permissions..."
+              className="pl-8 pr-8 h-9 text-xs"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={expandAll}
+            >
+              <ChevronsUpDown className="size-3.5 mr-1" />
+              Expand All
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={collapseAll}
+            >
+              Collapse All
+            </Button>
           </div>
         </div>
+      )}
 
-        <div
-          className={cn(
-            "p-4 sm:p-5 space-y-5 transition-opacity",
-            !matrix.leads.enabled && "opacity-60"
-          )}
-        >
-          {/* Scope Mode & Access Level */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                Lead Scope Mode
-              </div>
-              <div className="inline-flex rounded-xl bg-slate-100/80 dark:bg-white/[0.04] p-1 border border-slate-200/80 dark:border-white/[0.08]">
-                {(["ASSIGNED", "CREATED"] as LeadScopeMode[]).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    disabled={readOnly}
-                    onClick={() => updateLeads({ scopeMode: mode })}
-                    className={cn(
-                      "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all",
-                      matrix.leads.scopeMode === mode
-                        ? "bg-[#4F6DF5] text-white shadow-xs"
-                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white",
-                      readOnly ? "cursor-not-allowed" : "cursor-pointer"
-                    )}
-                  >
-                    {mode}
-                  </button>
-                ))}
-              </div>
-            </div>
+      {isSearching && !showLeads && filteredModules.length === 0 && (
+        <Card className="p-8 text-center text-xs text-[var(--muted-foreground)]">
+          No modules or permissions match &ldquo;{searchQuery.trim()}&rdquo;.
+        </Card>
+      )}
 
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                Access Level Hierarchy
+      {/* 1. LEADS MODULE (Special Scope + Access Level + Sections) */}
+      {showLeads && (
+        <Card className="p-0 overflow-hidden">
+          <div
+            role="button"
+            tabIndex={0}
+            aria-expanded={isLeadsExpanded}
+            onClick={() => !isSearching && toggleModuleExpanded("leads")}
+            onKeyDown={(e) => {
+              if (!isSearching && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                toggleModuleExpanded("leads");
+              }
+            }}
+            className={cn(
+              "p-4 sm:p-5 bg-slate-50/50 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-3 select-none transition-colors",
+              isLeadsExpanded && "border-b border-slate-200/80 dark:border-white/[0.08]",
+              !isSearching && "cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.04]"
+            )}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Leads
+                </h3>
+                <Badge tone={matrix.leads.enabled ? "ok" : "warn"}>
+                  {matrix.leads.enabled
+                    ? `${leadsEnabledCount} / ${LEADS_SECTION_FIELDS.length} enabled`
+                    : "Disabled"}
+                </Badge>
               </div>
-              <div className="inline-flex rounded-xl bg-slate-100/80 dark:bg-white/[0.04] p-1 border border-slate-200/80 dark:border-white/[0.08]">
-                {(["SELF", "TEAM", "ALL"] as LeadAccessLevel[]).map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    disabled={readOnly}
-                    onClick={() => updateLeads({ accessLevel: lvl })}
-                    className={cn(
-                      "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all",
-                      matrix.leads.accessLevel === lvl
-                        ? "bg-[#4F6DF5] text-white shadow-xs"
-                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white",
-                      readOnly ? "cursor-not-allowed" : "cursor-pointer"
-                    )}
-                  >
-                    {lvl}
-                  </button>
-                ))}
-              </div>
+              <p className="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">
+                Lead visibility scope, access hierarchy, and workspace sections.
+              </p>
             </div>
-          </div>
-
-          {/* Sections */}
-          <div className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-              Lead Sections & Controls
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
-              {LEADS_SECTION_FIELDS.map((sec) => (
-                <PermissionCheckbox
-                  key={sec.key}
-                  label={sec.label}
-                  checked={matrix.leads.sections[sec.key]}
-                  disabled={readOnly}
-                  onChange={(next) => updateLeadsSection(sec.key, next)}
+            <div
+              className="flex items-center gap-3 shrink-0"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <ToggleSwitch
+                checked={matrix.leads.enabled}
+                disabled={readOnly}
+                label="Enable Leads module"
+                onChange={(next) => updateLeads({ enabled: next })}
+              />
+              <button
+                type="button"
+                aria-label={isLeadsExpanded ? "Collapse Leads" : "Expand Leads"}
+                onClick={() => !isSearching && toggleModuleExpanded("leads")}
+                className="p-1 rounded-lg text-[var(--muted-foreground)] hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              >
+                <ChevronDown
+                  className={cn(
+                    "size-4 transition-transform duration-200",
+                    isLeadsExpanded && "rotate-180"
+                  )}
                 />
-              ))}
+              </button>
             </div>
           </div>
-        </div>
-      </Card>
+
+          {isLeadsExpanded && (
+            <div
+              className={cn(
+                "p-4 sm:p-5 space-y-5 transition-opacity",
+                !matrix.leads.enabled && "opacity-60"
+              )}
+            >
+              {/* Scope Mode & Access Level */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                    Lead Scope Mode
+                  </div>
+                  <div className="inline-flex rounded-xl bg-slate-100/80 dark:bg-white/[0.04] p-1 border border-slate-200/80 dark:border-white/[0.08]">
+                    {(["ASSIGNED", "CREATED"] as LeadScopeMode[]).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        disabled={readOnly}
+                        onClick={() => updateLeads({ scopeMode: mode })}
+                        className={cn(
+                          "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all",
+                          matrix.leads.scopeMode === mode
+                            ? "bg-[#4F6DF5] text-white shadow-xs"
+                            : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white",
+                          readOnly ? "cursor-not-allowed" : "cursor-pointer"
+                        )}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                    Access Level Hierarchy
+                  </div>
+                  <div className="inline-flex rounded-xl bg-slate-100/80 dark:bg-white/[0.04] p-1 border border-slate-200/80 dark:border-white/[0.08]">
+                    {(["SELF", "TEAM", "ALL"] as LeadAccessLevel[]).map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        disabled={readOnly}
+                        onClick={() => updateLeads({ accessLevel: lvl })}
+                        className={cn(
+                          "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all",
+                          matrix.leads.accessLevel === lvl
+                            ? "bg-[#4F6DF5] text-white shadow-xs"
+                            : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white",
+                          readOnly ? "cursor-not-allowed" : "cursor-pointer"
+                        )}
+                      >
+                        {lvl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Sections */}
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                  Lead Sections & Controls
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                  {matchingLeadsSections.map((sec) => (
+                    <PermissionCheckbox
+                      key={sec.key}
+                      label={sec.label}
+                      checked={matrix.leads.sections[sec.key]}
+                      disabled={readOnly}
+                      onChange={(next) => updateLeadsSection(sec.key, next)}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* 2..15 STANDARD BOOLEAN MODULES */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {MODULE_SPECS.map((spec) => {
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        {filteredModules.map(({ spec, fieldsToRender }) => {
           const modObj = matrix[spec.key] as unknown as Record<string, boolean>;
           const isEnabled = Boolean(modObj.enabled);
+          const enabledCount = spec.fields.filter((f) => Boolean(modObj[f.key])).length;
+          const isExpanded = isSearching ? true : Boolean(expandedModules[spec.key]);
 
           return (
             <Card
               key={spec.key}
               className={cn(
                 "p-0 overflow-hidden flex flex-col",
-                spec.key === "settings" && "lg:col-span-2"
+                spec.key === "settings" && isExpanded && "lg:col-span-2"
               )}
             >
-              <div className="p-4 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+              <div
+                role="button"
+                tabIndex={0}
+                aria-expanded={isExpanded}
+                onClick={() => !isSearching && toggleModuleExpanded(spec.key)}
+                onKeyDown={(e) => {
+                  if (!isSearching && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    toggleModuleExpanded(spec.key);
+                  }
+                }}
+                className={cn(
+                  "p-4 bg-slate-50/50 dark:bg-white/[0.02] flex items-center justify-between gap-3 select-none transition-colors",
+                  isExpanded && "border-b border-slate-200/80 dark:border-white/[0.08]",
+                  !isSearching && "cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.04]"
+                )}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                       {spec.title}
                     </h3>
                     <Badge tone={isEnabled ? "ok" : "warn"}>
-                      {isEnabled ? "Enabled" : "Disabled"}
+                      {isEnabled
+                        ? `${enabledCount} / ${spec.fields.length} enabled`
+                        : "Disabled"}
                     </Badge>
                   </div>
                   <p className="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">
@@ -714,8 +915,11 @@ function PermissionMatrixEditor({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {!readOnly && (
+                <div
+                  className="flex items-center gap-2.5 shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {!readOnly && isExpanded && (
                     <button
                       type="button"
                       onClick={() => toggleAllInModule(spec.key, !isEnabled)}
@@ -732,30 +936,45 @@ function PermissionMatrixEditor({
                       updateBooleanModule(spec.key, "enabled", next)
                     }
                   />
+                  <button
+                    type="button"
+                    aria-label={isExpanded ? `Collapse ${spec.title}` : `Expand ${spec.title}`}
+                    onClick={() => !isSearching && toggleModuleExpanded(spec.key)}
+                    className="p-1 rounded-lg text-[var(--muted-foreground)] hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                  >
+                    <ChevronDown
+                      className={cn(
+                        "size-4 transition-transform duration-200",
+                        isExpanded && "rotate-180"
+                      )}
+                    />
+                  </button>
                 </div>
               </div>
 
-              <div
-                className={cn(
-                  "p-4 grid gap-2.5 transition-opacity",
-                  spec.key === "settings"
-                    ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
-                    : "grid-cols-1 sm:grid-cols-2",
-                  !isEnabled && "opacity-60"
-                )}
-              >
-                {spec.fields.map((f) => (
-                  <PermissionCheckbox
-                    key={f.key}
-                    label={f.label}
-                    checked={Boolean(modObj[f.key])}
-                    disabled={readOnly}
-                    onChange={(next) =>
-                      updateBooleanModule(spec.key, f.key, next)
-                    }
-                  />
-                ))}
-              </div>
+              {isExpanded && (
+                <div
+                  className={cn(
+                    "p-4 grid gap-2.5 transition-opacity",
+                    spec.key === "settings"
+                      ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+                      : "grid-cols-1 sm:grid-cols-2",
+                    !isEnabled && "opacity-60"
+                  )}
+                >
+                  {fieldsToRender.map((f) => (
+                    <PermissionCheckbox
+                      key={f.key}
+                      label={f.label}
+                      checked={Boolean(modObj[f.key])}
+                      disabled={readOnly}
+                      onChange={(next) =>
+                        updateBooleanModule(spec.key, f.key, next)
+                      }
+                    />
+                  ))}
+                </div>
+              )}
             </Card>
           );
         })}
@@ -778,12 +997,14 @@ export function PermissionsClient({
 
   // Master Tab State
   const [masterMatrix, setMasterMatrix] = useState<PermissionMatrix>(initialMaster);
+  const [savedMasterMatrix, setSavedMasterMatrix] = useState<PermissionMatrix>(initialMaster);
   const [isSavingMaster, setIsSavingMaster] = useState(false);
 
   // Profile Tab State
   const [profiles, setProfiles] = useState<PermissionProfileOption[]>(initialProfiles);
   const [selectedProfileId, setSelectedProfileId] = useState<string>("");
   const [profileMatrix, setProfileMatrix] = useState<PermissionMatrix | null>(null);
+  const [savedProfileMatrix, setSavedProfileMatrix] = useState<PermissionMatrix | null>(null);
   const [profileHasCustom, setProfileHasCustom] = useState<boolean>(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -827,6 +1048,7 @@ export function PermissionsClient({
         return;
       }
       setMasterMatrix(res.permissions);
+      setSavedMasterMatrix(res.permissions);
       toast.success("Master Permissions Allotted", "Global master permission matrix saved.");
     } catch {
       toast.error("Error", "Unexpected error while saving master permissions.");
@@ -846,6 +1068,7 @@ export function PermissionsClient({
         return;
       }
       setProfileMatrix(res.permissions);
+      setSavedProfileMatrix(res.permissions);
       setProfileHasCustom(Boolean(res.hasCustomPermissions));
     } catch {
       toast.error("Error", "Unexpected error while loading profile permissions.");
@@ -893,6 +1116,7 @@ export function PermissionsClient({
         return;
       }
       setProfileMatrix(res.permissions);
+      setSavedProfileMatrix(res.permissions);
       setProfileHasCustom(true);
       setProfiles((prev) =>
         prev.map((p) =>
@@ -936,6 +1160,27 @@ export function PermissionsClient({
     [initialEmployees, selectedEmployeeId]
   );
 
+  const masterDirtyCount = useMemo(
+    () => countMatrixDifferences(masterMatrix, savedMasterMatrix),
+    [masterMatrix, savedMasterMatrix]
+  );
+
+  const profileDirtyCount = useMemo(() => {
+    if (!profileMatrix || !savedProfileMatrix) return 0;
+    return countMatrixDifferences(profileMatrix, savedProfileMatrix);
+  }, [profileMatrix, savedProfileMatrix]);
+
+  const handleDiscardMaster = () => {
+    setMasterMatrix(savedMasterMatrix);
+    toast.info("Changes Discarded", "Reverted Master permissions to last saved state.");
+  };
+
+  const handleDiscardProfile = () => {
+    if (!savedProfileMatrix) return;
+    setProfileMatrix(savedProfileMatrix);
+    toast.info("Changes Discarded", "Reverted Profile permissions to last saved state.");
+  };
+
   const masterPanel = (
     <div className="space-y-5">
       <Card className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[#4F6DF5]/20">
@@ -971,18 +1216,40 @@ export function PermissionsClient({
         matrix={masterMatrix}
         readOnly={false}
         onChange={setMasterMatrix}
+        showToolbar={true}
       />
 
-      <div className="flex justify-end pt-2">
-        <Button
-          variant="primary"
-          size="md"
-          loading={isSavingMaster}
-          onClick={handleSaveMaster}
-        >
-          Allot
-        </Button>
-      </div>
+      {masterDirtyCount > 0 && (
+        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#4F6DF5]/35 bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-xl px-4 py-3 shadow-2xl">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+            <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
+            <span>
+              {masterDirtyCount} unsaved {masterDirtyCount === 1 ? "change" : "changes"} in Master
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={isSavingMaster}
+              onClick={handleDiscardMaster}
+            >
+              <RotateCcw className="size-3.5 mr-1" />
+              Discard
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              loading={isSavingMaster}
+              onClick={handleSaveMaster}
+            >
+              Save Changes
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -1059,17 +1326,40 @@ export function PermissionsClient({
             matrix={profileMatrix}
             readOnly={false}
             onChange={setProfileMatrix}
+            showToolbar={true}
           />
-          <div className="flex justify-end pt-2">
-            <Button
-              variant="primary"
-              size="md"
-              loading={isSavingProfile}
-              onClick={handleSaveProfile}
-            >
-              Allot
-            </Button>
-          </div>
+          {profileDirtyCount > 0 && (
+            <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#4F6DF5]/35 bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-xl px-4 py-3 shadow-2xl">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
+                <span>
+                  {profileDirtyCount} unsaved {profileDirtyCount === 1 ? "change" : "changes"}
+                  {selectedProfile ? ` in ${selectedProfile.name}` : ""}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={isSavingProfile}
+                  onClick={handleDiscardProfile}
+                >
+                  <RotateCcw className="size-3.5 mr-1" />
+                  Discard
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  loading={isSavingProfile}
+                  onClick={handleSaveProfile}
+                >
+                  Save Changes
+                </Button>
+              </div>
+            </div>
+          )}
         </>
       ) : null}
     </div>
