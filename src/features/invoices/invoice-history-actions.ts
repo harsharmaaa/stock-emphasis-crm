@@ -322,7 +322,7 @@ export async function getInvoiceHistoryAction(
             where,
             {
               status: {
-                notIn: ["CANCELLED", "REJECTED", "START_REFUND", "END_REFUND"],
+                notIn: ["CANCELLED", "REJECTED", "REFUND", "START_REFUND", "END_REFUND"],
               },
             },
           ],

@@ -222,8 +222,9 @@ export const INVOICE_BASE_STATUS_OPTIONS: InvoiceStatusOption[] = [
 
 export const INVOICE_EXTENDED_STATUS_OPTIONS: InvoiceStatusOption[] = [
   { value: "HOLD", label: "Hold", tone: "warn", isExtended: true },
-  { value: "START_REFUND", label: "Start Refund", tone: "err", isExtended: true },
-  { value: "END_REFUND", label: "End Refund", tone: "info", isExtended: true },
+  { value: "START", label: "Start", tone: "ok", isExtended: true },
+  { value: "END", label: "End", tone: "info", isExtended: true },
+  { value: "REFUND", label: "Refund", tone: "err", isExtended: true },
   { value: "UPGRADATION", label: "Upgradation", tone: "info", isExtended: true },
   { value: "CROSS_SELLING", label: "Cross Selling", tone: "info", isExtended: true },
 ];
@@ -239,6 +240,13 @@ for (const opt of ALL_INVOICE_STATUS_OPTIONS) {
   STATUS_LOOKUP.set(opt.label.toUpperCase(), opt);
   STATUS_LOOKUP.set(opt.label.toUpperCase().replace(/\s+/g, "_"), opt);
 }
+
+// Backward-compatible lookup for legacy DB rows
+const LEGACY_REFUND_OPT = INVOICE_EXTENDED_STATUS_OPTIONS.find((o) => o.value === "REFUND")!;
+STATUS_LOOKUP.set("START_REFUND", LEGACY_REFUND_OPT);
+STATUS_LOOKUP.set("START REFUND", LEGACY_REFUND_OPT);
+STATUS_LOOKUP.set("END_REFUND", LEGACY_REFUND_OPT);
+STATUS_LOOKUP.set("END REFUND", LEGACY_REFUND_OPT);
 
 export function normalizeInvoiceStatusKey(raw?: string | null): string | null {
   if (!raw) return null;

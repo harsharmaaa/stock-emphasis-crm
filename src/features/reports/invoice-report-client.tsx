@@ -18,10 +18,7 @@ import {
   Select,
   useToast,
 } from "@/src/components/ui";
-import {
-  getInvoiceReportAction,
-  exportInvoiceReportCsvAction,
-} from "./invoice-report-actions";
+import { getInvoiceReportAction } from "./invoice-report-actions";
 import { getInvoiceStatusMeta } from "@/src/features/invoices/types";
 import type {
   InvoiceReportRow,
@@ -194,21 +191,48 @@ export function InvoiceReportClient({
     if (!canExportCsv || isExporting) return;
     setIsExporting(true);
     try {
-      const res = await exportInvoiceReportCsvAction(buildInput({ page: 1 }), portalRole);
-      if (res.success && res.csv) {
-        const blob = new Blob([res.csv], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = res.filename || "invoice-report.csv";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        toast?.success("CSV Exported", `Downloaded ${res.count ?? 0} invoice record(s).`);
-      } else {
-        toast?.error("Export Failed", res.error || "Unable to export invoice report.");
+      const input = buildInput({ page: 1 });
+      const params = new URLSearchParams();
+      params.set("portalRole", portalRole);
+      if (input.fromDate) params.set("fromDate", input.fromDate);
+      if (input.toDate) params.set("toDate", input.toDate);
+      if (input.dateType) params.set("dateType", input.dateType);
+      if (input.status) params.set("status", input.status);
+      if (input.productId) params.set("productId", input.productId);
+      if (input.executiveId) params.set("executiveId", input.executiveId);
+      if (input.managerId) params.set("managerId", input.managerId);
+      if (input.teamId) params.set("teamId", input.teamId);
+      if (input.state) params.set("state", input.state);
+      if (input.paymentModeId) params.set("paymentModeId", input.paymentModeId);
+      if (input.search) params.set("search", input.search);
+
+      const res = await fetch(`/api/reports/invoices/export?${params.toString()}`, {
+        method: "GET",
+      });
+
+      if (!res.ok) {
+        const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+        toast?.error(
+          "Export Failed",
+          errBody?.error || `Unable to export invoice report (HTTP ${res.status}).`
+        );
+        return;
       }
+
+      const blob = await res.blob();
+      const contentDisposition = res.headers.get("Content-Disposition") || "";
+      const filenameMatch = /filename="([^"]+)"/i.exec(contentDisposition);
+      const filename = filenameMatch?.[1] || "invoice-report.csv";
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      toast?.success("CSV Exported", "Invoice report CSV downloaded.");
     } catch {
       toast?.error("Export Failed", "An unexpected error occurred while exporting CSV.");
     } finally {
