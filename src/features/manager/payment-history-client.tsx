@@ -9,6 +9,7 @@ import {
 } from "@/src/features/payments/types";
 import { getManagerPaymentHistoryAction } from "./payment-history-actions";
 import { EditPaymentModal } from "@/src/features/payments/edit-payment-modal";
+import { useViewAsReadOnly } from "@/src/components/layout/view-as-context";
 import {
   Search,
   RotateCcw,
@@ -121,6 +122,7 @@ export function PaymentHistoryClient({
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">(initialParams.sortOrder || "desc");
 
   const [, startTransition] = useTransition();
+  const isImpersonating = useViewAsReadOnly();
   const [editingPayment, setEditingPayment] = useState<PaymentHistoryItem | null>(null);
 
   const hasActiveFilters = Boolean(
@@ -797,9 +799,10 @@ export function PaymentHistoryClient({
                       <td className="py-3 px-3 whitespace-nowrap text-center">
                         <button
                           type="button"
+                          disabled={isImpersonating}
                           onClick={() => setEditingPayment(p)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 hover:bg-[#4F6DF5] hover:text-white transition-colors"
-                          title="Edit payment details"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 hover:bg-[#4F6DF5] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          title={isImpersonating ? "Read-only View As mode" : "Edit payment details"}
                         >
                           <Pencil className="size-3" />
                           <span>Edit</span>

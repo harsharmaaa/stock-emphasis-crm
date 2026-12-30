@@ -294,12 +294,19 @@ export async function getManagerLeadsAction(
       const subordinateIds = subordinates.map((u) => u.id);
       const allowedUserIds = Array.from(new Set([manager.id, ...subordinateIds]));
 
-      // Construct the strict manager boundary filter
-      // Only show leads explicitly allotted to this manager or their subordinates
-      // Central pool unassigned leads (allotToId: null) must NEVER appear
-      managerLeadsFilter = {
-        allotToId: { in: allowedUserIds },
-      };
+      // Construct the manager boundary filter matching Manager Dashboard
+      // Central pool unassigned leads (allotToId: null, teamId: null) still never appear
+      managerLeadsFilter =
+        relevantTeamIds.length > 0
+          ? {
+              OR: [
+                { allotToId: { in: allowedUserIds } },
+                { teamId: { in: relevantTeamIds } },
+              ],
+            }
+          : {
+              allotToId: { in: allowedUserIds },
+            };
     }
 
     // Build status filter condition supporting aliases like UNFOLLOWED/UNREAD, FOLLOWUPS, TRIALS

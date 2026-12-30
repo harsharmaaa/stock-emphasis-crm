@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { cookies } from "next/headers";
 
 export const VIEW_AS_COOKIE_NAME = "se_view_as";
-const VIEW_AS_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+const VIEW_AS_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export interface ViewAsPayload {
   targetUserId: string;

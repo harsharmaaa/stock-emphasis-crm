@@ -4,6 +4,28 @@ import { requireAdminSession, handleActionError } from "@/src/lib/auth-guard";
 import { prisma } from "@/src/lib/prisma";
 import { getSharedLeaderboardsData } from "./leaderboard-service";
 
+const IST_OFFSET_MS = 330 * 60 * 1000; // +05:30
+
+function getIstDayBounds(referenceDate: Date = new Date()): {
+  startOfDay: Date;
+  endOfDay: Date;
+  startOfMonth: Date;
+  endOfMonth: Date;
+  daysLeftInMonth: number;
+} {
+  const istShifted = new Date(referenceDate.getTime() + IST_OFFSET_MS);
+  const istYear = istShifted.getUTCFullYear();
+  const istMonth = istShifted.getUTCMonth();
+  const istDate = istShifted.getUTCDate();
+  const startOfDay = new Date(Date.UTC(istYear, istMonth, istDate, 0, 0, 0, 0) - IST_OFFSET_MS);
+  const endOfDay = new Date(Date.UTC(istYear, istMonth, istDate, 23, 59, 59, 999) - IST_OFFSET_MS);
+  const startOfMonth = new Date(Date.UTC(istYear, istMonth, 1, 0, 0, 0, 0) - IST_OFFSET_MS);
+  const daysInMonth = new Date(Date.UTC(istYear, istMonth + 1, 0)).getUTCDate();
+  const endOfMonth = new Date(Date.UTC(istYear, istMonth, daysInMonth, 23, 59, 59, 999) - IST_OFFSET_MS);
+  const daysLeftInMonth = Math.max(0, daysInMonth - istDate);
+  return { startOfDay, endOfDay, startOfMonth, endOfMonth, daysLeftInMonth };
+}
+
 export interface DashboardLeadReminder {
   id: string;
   name: string;
@@ -222,7 +244,9 @@ export interface AdminOverviewStep1Data {
     unreadCount: number;
     readCount: number;
     followupCount: number;
+    trialCount: number;
     clientCount: number;
+    disposedCount: number;
     totalLeadsCount: number;
   };
   remindersTab: {
@@ -244,16 +268,8 @@ export async function getAdminOverviewStep1Action(): Promise<{
     const admin = await requireAdminSession({ redirect: false });
 
     const now = new Date();
-    const startOfDay = new Date(now);
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const endOfDay = new Date(now);
-    endOfDay.setHours(23, 59, 59, 999);
-
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    const daysLeftInMonth = Math.max(0, daysInMonth - now.getDate());
+    const { startOfDay, endOfDay, startOfMonth, endOfMonth, daysLeftInMonth } =
+      getIstDayBounds(now);
 
     // Execute queries in parallel for peak performance
     const [
@@ -362,7 +378,7 @@ export async function getAdminOverviewStep1Action(): Promise<{
       prisma.activityLog.count({
         where: {
           action: { in: ["LEAD_ALLOTMENT", "LEAD_BULK_ALLOT"] },
-          createdAt: { gte: startOfDay },
+          createdAt: { gte: startOfDay, lte: endOfDay },
         },
       }),
 
@@ -370,29 +386,38 @@ export async function getAdminOverviewStep1Action(): Promise<{
       prisma.activityLog.count({
         where: {
           action: { in: ["LEAD_BULK_TRANSFER", "LEAD_TRANSFER"] },
-          createdAt: { gte: startOfDay },
+          createdAt: { gte: startOfDay, lte: endOfDay },
         },
       }),
 
       // 18. Fetched Today from LeadFetchLog
       prisma.leadFetchLog.aggregate({
         _sum: { leadsCount: true },
-        where: { createdAt: { gte: startOfDay } },
+        where: { createdAt: { gte: startOfDay, lte: endOfDay } },
       }),
 
       // 19. Fetched Today ActivityLog fallback
       prisma.activityLog.count({
         where: {
-          action: { in: ["LEAD_FETCH", "LEAD_FETCHED"] },
-          createdAt: { gte: startOfDay },
+          action: { in: ["LEAD_FETCH", "LEAD_FETCHED", "LEAD_SELF_FETCH", "LEAD_MANAGER_FETCH"] },
+          createdAt: { gte: startOfDay, lte: endOfDay },
         },
       }),
 
       // 20. Updated Today Activity
       prisma.activityLog.count({
         where: {
-          action: { in: ["LEAD_UPDATED", "LEAD_CALL_UPDATED", "LEAD_DETAILS_UPDATED"] },
-          createdAt: { gte: startOfDay },
+          action: {
+            in: [
+              "LEAD_UPDATED",
+              "LEAD_CALL_UPDATED",
+              "LEAD_DETAILS_UPDATED",
+              "LEAD_DISPOSED",
+              "LEAD_RESTORED",
+              "LEAD_CALL_DISPOSED",
+            ],
+          },
+          createdAt: { gte: startOfDay, lte: endOfDay },
         },
       }),
 
@@ -692,17 +717,21 @@ export async function getAdminOverviewStep1Action(): Promise<{
     let unreadCount = 0;
     let readCount = 0;
     let followupCount = 0;
+    let trialCount = 0;
     let clientStatusCount = 0;
+    let disposedCount = 0;
     let totalLeadsCount = 0;
 
     for (const group of statusGroups) {
       const cnt = group._count._all;
       totalLeadsCount += cnt;
       const s = group.status.toUpperCase();
-      if (s === "UNREAD") unreadCount += cnt;
+      if (s === "UNREAD" || s === "UNFOLLOWED") unreadCount += cnt;
       else if (s === "READ") readCount += cnt;
       else if (s === "FOLLOW_UP" || s === "FOLLOWUP") followupCount += cnt;
+      else if (s === "TRIAL" || s === "TRIALS") trialCount += cnt;
       else if (s === "CLIENT" || s === "CLIENTS") clientStatusCount += cnt;
+      else if (s === "DISPOSED" || s === "DISPOSE") disposedCount += cnt;
     }
 
     // Transform Right Strip data
@@ -1089,7 +1118,9 @@ export async function getAdminOverviewStep1Action(): Promise<{
           unreadCount,
           readCount,
           followupCount,
+          trialCount,
           clientCount: clientStatusCount,
+          disposedCount,
           totalLeadsCount,
         },
         remindersTab: {

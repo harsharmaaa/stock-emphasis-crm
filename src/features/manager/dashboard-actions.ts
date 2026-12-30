@@ -2,6 +2,7 @@
 
 import { requireManagerSession, handleActionError } from "@/src/lib/auth-guard";
 import { prisma } from "@/src/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { getSharedLeaderboardsData } from "@/src/features/dashboard/leaderboard-service";
 import type {
   ManagerOverviewStep1Data,
@@ -142,6 +143,31 @@ export async function getManagerDashboardStep1Action(): Promise<{
 
     const allowedUserIds = Array.from(new Set([manager.id, ...subordinateUserIds]));
 
+    const managerPaymentScope: Prisma.PaymentWhereInput = {
+      OR: [
+        { createdById: { in: allowedUserIds } },
+        { leadOwnerId: { in: allowedUserIds } },
+        { leadAddedById: { in: allowedUserIds } },
+        ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
+        { lead: { allotToId: { in: allowedUserIds } } },
+      ],
+    };
+
+    const managerLeadScope: Prisma.LeadWhereInput =
+      relevantTeamIds.length > 0
+        ? {
+            OR: [
+              { allotToId: { in: allowedUserIds } },
+              { teamId: { in: relevantTeamIds } },
+            ],
+          }
+        : { allotToId: { in: allowedUserIds } };
+
+    const leadScopeSql =
+      relevantTeamIds.length > 0
+        ? Prisma.sql`("allotToId" = ANY(${allowedUserIds}) OR "teamId" = ANY(${relevantTeamIds}))`
+        : Prisma.sql`"allotToId" = ANY(${allowedUserIds})`;
+
     // 2. Execute strictly-scoped parallel queries
     const [
       approvedPaymentAggregate,
@@ -176,7 +202,7 @@ export async function getManagerDashboardStep1Action(): Promise<{
         _sum: { amount: true },
         where: {
           status: "APPROVED",
-          leadOwnerId: { in: allowedUserIds },
+          ...managerPaymentScope,
         },
       }),
 
@@ -186,7 +212,7 @@ export async function getManagerDashboardStep1Action(): Promise<{
         _count: { _all: true },
         where: {
           status: "APPROVED",
-          leadOwnerId: { in: allowedUserIds },
+          ...managerPaymentScope,
           paymentDate: { gte: startOfDay, lte: endOfDay },
         },
       }),
@@ -196,7 +222,7 @@ export async function getManagerDashboardStep1Action(): Promise<{
         _sum: { amount: true },
         where: {
           status: "APPROVED",
-          leadOwnerId: { in: allowedUserIds },
+          ...managerPaymentScope,
           paymentDate: { gte: startOfYesterday, lte: endOfYesterday },
         },
       }),
@@ -205,7 +231,7 @@ export async function getManagerDashboardStep1Action(): Promise<{
       prisma.payment.findFirst({
         where: {
           status: "APPROVED",
-          leadOwnerId: { in: allowedUserIds },
+          ...managerPaymentScope,
         },
         orderBy: { paymentDate: "desc" },
         select: { amount: true, paymentDate: true },
@@ -215,7 +241,7 @@ export async function getManagerDashboardStep1Action(): Promise<{
       prisma.payment.count({
         where: {
           status: "APPROVED",
-          leadOwnerId: { in: allowedUserIds },
+          ...managerPaymentScope,
         },
       }),
 
@@ -244,16 +270,14 @@ export async function getManagerDashboardStep1Action(): Promise<{
           COUNT(*) FILTER (WHERE "status" = 'FOLLOW_UP' AND "createdAt" >= ${startOfDay})::int AS "newFollowupsCount",
           COUNT(*) FILTER (WHERE "status" = 'FOLLOW_UP' AND "updatedAt" >= ${startOfDay} AND "createdAt" < ${startOfDay})::int AS "updatedFollowupsCount"
         FROM "Lead"
-        WHERE "allotToId" = ANY(${allowedUserIds})
+        WHERE ${leadScopeSql}
       `,
 
       // 9. Expired Invoices Count (indicative of expired client cohort for scoped leads)
       prisma.invoice.count({
         where: {
           status: { in: ["CANCELLED", "EXPIRED"] },
-          lead: {
-            allotToId: { in: allowedUserIds },
-          },
+          lead: managerLeadScope,
         },
       }),
 
@@ -295,7 +319,7 @@ export async function getManagerDashboardStep1Action(): Promise<{
       // 20. Fetched Today ActivityLog fallback
       prisma.activityLog.count({
         where: {
-          action: { in: ["LEAD_FETCH", "LEAD_FETCHED", "LEAD_SELF_FETCH"] },
+          action: { in: ["LEAD_FETCH", "LEAD_FETCHED", "LEAD_SELF_FETCH", "LEAD_MANAGER_FETCH"] },
           createdAt: { gte: startOfDay, lte: endOfDay },
           OR: [
             { actorId: { in: allowedUserIds } },
@@ -314,6 +338,7 @@ export async function getManagerDashboardStep1Action(): Promise<{
               "LEAD_DETAILS_UPDATED",
               "LEAD_DISPOSED",
               "LEAD_RESTORED",
+              "LEAD_CALL_DISPOSED",
             ],
           },
           createdAt: { gte: startOfDay, lte: endOfDay },
@@ -329,9 +354,7 @@ export async function getManagerDashboardStep1Action(): Promise<{
       prisma.lead.groupBy({
         by: ["status"],
         _count: { _all: true },
-        where: {
-          allotToId: { in: allowedUserIds },
-        },
+        where: managerLeadScope,
       }),
 
       // 23. Upcoming / Today Callback Leads for Reminders Tab

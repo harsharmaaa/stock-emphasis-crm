@@ -12,6 +12,7 @@ import {
 } from "./types";
 import { getInvoiceHistoryAction } from "./invoice-history-actions";
 import { updateInvoiceStatusAction } from "./actions";
+import { useViewAsReadOnly } from "@/src/components/layout/view-as-context";
 import {
   Search,
   RotateCcw,
@@ -82,6 +83,7 @@ export function InvoiceHistoryClient({
 }: InvoiceHistoryClientProps) {
   const router = useRouter();
   const toast = useToast();
+  const isImpersonating = useViewAsReadOnly();
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
   const [invoices, setInvoices] = useState<InvoiceHistoryItem[]>(initialInvoices);
@@ -696,10 +698,11 @@ export function InvoiceHistoryClient({
                         {canUpdateInvoiceStatus ? (
                           <select
                             aria-label={`Change status for invoice ${inv.serialNo}`}
+                            title={isImpersonating ? "Read-only View As mode" : "Change invoice status"}
                             value={normalizeInvoiceStatusKey(inv.status) || "PENDING"}
-                            disabled={updatingStatusId === inv.id}
+                            disabled={isImpersonating || updatingStatusId === inv.id}
                             onChange={(e) => void handleStatusChange(inv, e.target.value)}
-                            className="h-7 px-2 rounded-lg text-[11px] font-semibold border border-[var(--border)] bg-[var(--panel-solid)] text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/40 disabled:opacity-60 cursor-pointer"
+                            className="h-7 px-2 rounded-lg text-[11px] font-semibold border border-[var(--border)] bg-[var(--panel-solid)] text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/40 disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
                           >
                             {ALL_INVOICE_STATUS_OPTIONS.map((opt) => (
                               <option key={opt.value} value={opt.value}>
@@ -757,8 +760,9 @@ export function InvoiceHistoryClient({
                             <button
                               type="button"
                               onClick={() => setEditingInvoice(inv)}
-                              title="Edit Invoice Details"
-                              className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors"
+                              disabled={isImpersonating}
+                              title={isImpersonating ? "Read-only View As mode" : "Edit Invoice Details"}
+                              className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>

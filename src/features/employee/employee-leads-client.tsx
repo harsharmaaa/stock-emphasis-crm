@@ -21,6 +21,7 @@ import { EmployeeLeadDrawer } from "./employee-lead-drawer";
 import { EmployeeFetchModal } from "./employee-fetch-modal";
 import { EmployeeLeadDetailsModal } from "./employee-lead-details-modal";
 import { EmployeeLeadTimelineModal } from "./employee-lead-timeline-modal";
+import { useViewAsReadOnly } from "@/src/components/layout/view-as-context";
 import {
   AddFreeTrialModal,
   ViewTrialModal,
@@ -213,6 +214,7 @@ export function EmployeeLeadsClient({
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [leads, setLeads] = useState<EmployeeLeadItem[]>(initialLeads);
+  const isImpersonating = useViewAsReadOnly();
   const [activeStatus, setActiveStatus] = useState<string>(initialStatus || "ALL");
   const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
   const [statusCountsState, setStatusCountsState] = useState<EmployeeStatusCounts | null>(
@@ -920,7 +922,7 @@ export function EmployeeLeadsClient({
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Left: + Add Button + Quick Status Filter Pills with live counts */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none flex-wrap sm:flex-nowrap">
-          {canAddLead && (
+          {canAddLead && !isImpersonating && (
             <Link
               href="/employee/leads/add"
               className="btn btn-primary text-xs px-3.5 py-1.5 h-8 rounded-xl font-bold inline-flex items-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all shrink-0 cursor-pointer"
@@ -956,9 +958,10 @@ export function EmployeeLeadsClient({
             <Button
               variant="primary"
               size="sm"
+              disabled={isImpersonating}
               onClick={() => setIsFetchModalOpen(true)}
               className="rounded-xl font-bold text-xs bg-[#4F6DF5] hover:bg-[#3b5bd9]"
-              title="Open Select Source to claim leads"
+              title={isImpersonating ? "Read-only View As mode" : "Open Select Source to claim leads"}
             >
               <Download className="size-3.5" />
               <span>Fetch</span>
@@ -1513,8 +1516,8 @@ export function EmployeeLeadsClient({
                       {/* Quick Call Response Dropdown */}
                       <select
                         aria-label={`Call response for ${lead.name}`}
-                        title="Update call response"
-                        disabled={!canUpdateLead || updatingResponseId === lead.id}
+                        title={isImpersonating ? "Read-only View As mode" : "Update call response"}
+                        disabled={isImpersonating || !canUpdateLead || updatingResponseId === lead.id}
                         value={lead.leadResponse || ""}
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => {
@@ -1539,9 +1542,10 @@ export function EmployeeLeadsClient({
                       {/* 1. Add Update / Disposition Modal */}
                       <button
                         type="button"
+                        disabled={isImpersonating}
                         onClick={() => setCallUpdateModalLead(lead)}
-                        title="Add Call Update / Disposition"
-                        className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-[#4F6DF5]/12 dark:bg-[#4F6DF5]/20 text-[#3B5BDB] dark:text-[#93C5FD] border border-[#4F6DF5]/30 dark:border-[#60A5FA]/30 hover:text-white hover:bg-slate-900 hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer"
+                        title={isImpersonating ? "Read-only View As mode" : "Add Call Update / Disposition"}
+                        className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-[#4F6DF5]/12 dark:bg-[#4F6DF5]/20 text-[#3B5BDB] dark:text-[#93C5FD] border border-[#4F6DF5]/30 dark:border-[#60A5FA]/30 hover:text-white hover:bg-slate-900 hover:border-slate-900 dark:hover:bg-[#4F6DF5] dark:hover:text-white dark:hover:border-[#4F6DF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5] focus-visible:bg-slate-900 focus-visible:text-white dark:focus-visible:bg-[#4F6DF5] shadow-2xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <CheckCircle2 className="size-3.5" />
                       </button>
@@ -1615,13 +1619,14 @@ export function EmployeeLeadsClient({
                                   <div className="flex items-center gap-1">
                                     <button
                                       type="button"
+                                      disabled={isImpersonating}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setOpenActionsLeadId(null);
                                         setAddTrialModalLead(lead);
                                       }}
-                                      title="Add Free Trial"
-                                      className="p-1 rounded-md hover:bg-[#4F6DF5] hover:text-white dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:outline-none focus-visible:bg-[#4F6DF5] focus-visible:text-white text-[#4F6DF5] dark:text-[#60A5FA] transition-colors cursor-pointer"
+                                      title={isImpersonating ? "Read-only View As mode" : "Add Free Trial"}
+                                      className="p-1 rounded-md hover:bg-[#4F6DF5] hover:text-white dark:hover:bg-[#4F6DF5] dark:hover:text-white focus-visible:outline-none focus-visible:bg-[#4F6DF5] focus-visible:text-white text-[#4F6DF5] dark:text-[#60A5FA] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                       <Plus className="size-3.5 stroke-[2.5]" />
                                     </button>
@@ -1649,13 +1654,14 @@ export function EmployeeLeadsClient({
                                     {canAddPayment && (
                                       <button
                                         type="button"
+                                        disabled={isImpersonating}
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           setOpenActionsLeadId(null);
                                           setAddPaymentModalLead(lead);
                                         }}
-                                        title="Add Payment"
-                                        className="p-1 rounded-md hover:bg-emerald-700 hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-emerald-700 focus-visible:text-white text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer"
+                                        title={isImpersonating ? "Read-only View As mode" : "Add Payment"}
+                                        className="p-1 rounded-md hover:bg-emerald-700 hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white focus-visible:outline-none focus-visible:bg-emerald-700 focus-visible:text-white text-emerald-600 dark:text-emerald-400 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                       >
                                         <Plus className="size-3.5 stroke-[2.5]" />
                                       </button>
@@ -1704,9 +1710,10 @@ export function EmployeeLeadsClient({
                       {/* 4. Edit Lead Details Drawer */}
                       <button
                         type="button"
+                        disabled={isImpersonating}
                         onClick={() => setEditDrawerLeadId(lead.id)}
-                        title="Edit Lead Details"
-                        className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-amber-500/12 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 dark:border-amber-400/30 hover:text-white hover:bg-amber-600 hover:border-amber-600 dark:hover:bg-amber-600 dark:hover:text-white dark:hover:border-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:bg-amber-600 focus-visible:text-white shadow-2xs transition-all cursor-pointer"
+                        title={isImpersonating ? "Read-only View As mode" : "Edit Lead Details"}
+                        className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-amber-500/12 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 dark:border-amber-400/30 hover:text-white hover:bg-amber-600 hover:border-amber-600 dark:hover:bg-amber-600 dark:hover:text-white dark:hover:border-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:bg-amber-600 focus-visible:text-white shadow-2xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <Pencil className="size-3.5" />
                       </button>
@@ -1725,10 +1732,10 @@ export function EmployeeLeadsClient({
                       {canUpdateLead && (lead.status === "DISPOSED" ? (
                         <button
                           type="button"
-                          disabled={isRestoringId === lead.id}
+                          disabled={isImpersonating || isRestoringId === lead.id}
                           onClick={() => handleRestoreLead(lead, "READ")}
-                          title="Restore Lead to Active Pipeline (Read)"
-                          className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 dark:border-emerald-400/35 hover:text-white hover:bg-emerald-700 hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                          title={isImpersonating ? "Read-only View As mode" : "Restore Lead to Active Pipeline (Read)"}
+                          className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 dark:border-emerald-400/35 hover:text-white hover:bg-emerald-700 hover:border-emerald-700 dark:hover:bg-emerald-600 dark:hover:text-white dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:bg-emerald-700 focus-visible:text-white shadow-2xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {isRestoringId === lead.id ? (
                             <Loader2 className="size-3.5 animate-spin" />
@@ -1739,13 +1746,13 @@ export function EmployeeLeadsClient({
                       ) : (
                         <button
                           type="button"
-                          disabled={isDisposingId === lead.id}
+                          disabled={isImpersonating || isDisposingId === lead.id}
                           onClick={() => {
                             setDisposeReason("");
                             setConfirmDisposeLead(lead);
                           }}
-                          title="Dispose Lead"
-                          className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center transition-all cursor-pointer shadow-2xs bg-rose-500/12 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 dark:border-rose-400/30 hover:text-white hover:bg-rose-700 hover:border-rose-700 dark:hover:bg-rose-600 dark:hover:text-white dark:hover:border-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:bg-rose-700 focus-visible:text-white"
+                          title={isImpersonating ? "Read-only View As mode" : "Dispose Lead"}
+                          className="size-6 sm:size-7 shrink-0 rounded-lg flex items-center justify-center transition-all cursor-pointer shadow-2xs bg-rose-500/12 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 dark:border-rose-400/30 hover:text-white hover:bg-rose-700 hover:border-rose-700 dark:hover:bg-rose-600 dark:hover:text-white dark:hover:border-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:bg-rose-700 focus-visible:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <CircleOff className="size-3.5" />
                         </button>

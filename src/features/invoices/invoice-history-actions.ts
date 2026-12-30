@@ -113,12 +113,15 @@ export async function getInvoiceHistoryFiltersAction(portalRole?: "ADMIN" | "MAN
       );
 
     let userWhere: Prisma.UserWhereInput = { isActive: true };
+    let teamWhere: Prisma.TeamWhereInput = {};
 
     if (role === "MANAGER") {
-      const { allowedUserIds } = await getManagerScoping(userId, false);
+      const { allowedUserIds, relevantTeamIds } = await getManagerScoping(userId, false);
       userWhere = { id: { in: allowedUserIds }, isActive: true };
+      teamWhere = relevantTeamIds.length > 0 ? { id: { in: relevantTeamIds } } : { id: "__NONE__" };
     } else if (role === "EMPLOYEE") {
       userWhere = { id: userId, isActive: true };
+      teamWhere = sessionUser.teamId ? { id: sessionUser.teamId } : { id: "__NONE__" };
     }
 
     const [scopedUsers, products, teams, profileAgg] = await Promise.all([
@@ -133,6 +136,7 @@ export async function getInvoiceHistoryFiltersAction(portalRole?: "ADMIN" | "MAN
         orderBy: { name: "asc" },
       }),
       prisma.team.findMany({
+        where: teamWhere,
         select: { id: true, name: true },
         orderBy: { name: "asc" },
       }),

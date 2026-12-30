@@ -1306,6 +1306,32 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 </div>
               </Link>
 
+              {/* Trials & Disposed compact row */}
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/admin/leads?status=TRIAL"
+                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-violet-500/5 border border-violet-500/20 hover:border-violet-500/40 hover:bg-violet-500/10 transition-all group"
+                >
+                  <span className="text-xs font-semibold text-violet-700 dark:text-violet-300">
+                    Trials
+                  </span>
+                  <span className="text-sm font-black text-violet-600 dark:text-violet-400">
+                    {leadStatusStrip.trialCount}
+                  </span>
+                </Link>
+                <Link
+                  href="/admin/leads?status=DISPOSED"
+                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-rose-500/5 border border-rose-500/20 hover:border-rose-500/40 hover:bg-rose-500/10 transition-all group"
+                >
+                  <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                    Disposed
+                  </span>
+                  <span className="text-sm font-black text-rose-600 dark:text-rose-400">
+                    {leadStatusStrip.disposedCount}
+                  </span>
+                </Link>
+              </div>
+
               {/* Total Leads */}
               <Link
                 href="/admin/leads"

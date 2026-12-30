@@ -8,6 +8,7 @@ import { EmployeeNav } from "./employee-nav";
 import { EmailQuickMenu } from "./email-quick-menu";
 import { WelcomeToast } from "@/src/components/shared/welcome-toast";
 import { stopViewAsAction } from "@/src/features/auth/view-as-actions";
+import { ViewAsReadOnlyProvider } from "./view-as-context";
 import type { PermissionMatrix } from "@/src/features/permissions/types";
 import { usePermission } from "@/src/features/permissions/permission-context";
 import { isLeadStatusTabAllowed } from "@/src/features/permissions/utils";
@@ -1076,7 +1077,9 @@ export function EmployeeShell({
 
           {/* Page Content Body */}
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto min-w-0">
-            {children}
+            <ViewAsReadOnlyProvider isImpersonating={Boolean(impersonatedByAdminId)}>
+              {children}
+            </ViewAsReadOnlyProvider>
           </main>
         </div>
       </div>
