@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useTransition, useMemo } from "react";
+import { useState, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Target,
   IndianRupee,
@@ -14,7 +13,6 @@ import {
   CreditCard,
   History,
   FileText,
-  Sparkles,
   UserCheck,
   ArrowRight,
   Maximize2,
@@ -29,7 +27,6 @@ import {
 import { Card } from "@/src/components/ui/Card";
 import { Badge } from "@/src/components/ui/Badge";
 import { Select } from "@/src/components/ui/Select";
-import { Button } from "@/src/components/ui/Button";
 import { Tabs } from "@/src/components/ui/Tabs";
 import { TargetProgress } from "@/src/components/ui/TargetProgress";
 import { LeaderboardCard } from "@/src/features/dashboard/leaderboard-card";
@@ -37,6 +34,32 @@ import type { EmployeeOverviewStep1Data } from "./overview-types";
 
 interface EmployeeOverviewClientProps {
   initialData: EmployeeOverviewStep1Data;
+}
+
+const subscribeNoop = () => () => { };
+
+function getIstGreetingAndDate() {
+  const now = new Date();
+  const hourStr = new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    hour12: false,
+    timeZone: "Asia/Kolkata",
+  }).format(now);
+  const hour = Number.parseInt(hourStr, 10);
+  let greeting = "Welcome back";
+  if (hour >= 5 && hour < 12) greeting = "Good morning";
+  else if (hour >= 12 && hour < 17) greeting = "Good afternoon";
+  else if (hour >= 17 && hour < 21) greeting = "Good evening";
+
+  const dateText = new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(now);
+
+  return { greeting, dateText };
 }
 
 function formatShortDate(label: string): string {
@@ -77,11 +100,13 @@ const HORIZONTAL_BAR_CATEGORIES = [
 ] as const;
 
 export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientProps) {
-  const router = useRouter();
   const [data] = useState<EmployeeOverviewStep1Data>(initialData);
   const [activeTab, setActiveTab] = useState<"notice" | "reminders" | "payments" | "events">("reminders");
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const isClientMounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const { greeting: istGreeting, dateText: istDateText } = isClientMounted
+    ? getIstGreetingAndDate()
+    : { greeting: "Welcome back", dateText: "" };
 
   // Hover states for tooltips across the 4 analytical charts
   const [hoveredFollowupKey, setHoveredFollowupKey] = useState<string | null>(null);
@@ -107,12 +132,6 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
     setReportSourceFilter("ALL");
     setReportStartDate("");
     setReportEndDate("");
-  };
-
-  const handleRefresh = () => {
-    startTransition(() => {
-      router.refresh();
-    });
   };
 
   const toggleFullscreen = () => {
@@ -450,249 +469,210 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300 w-full min-w-0">
-      {/* 1. Operational Welcome Header */}
-      <Card className="p-6 sm:p-7 relative overflow-hidden text-slate-900 dark:text-white border border-slate-200/80 dark:border-white/[0.08] shadow-sm min-w-0 glass">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 size-64 rounded-full bg-[#4F6DF5]/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-10 size-48 rounded-full bg-[#60A5FA]/10 blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10 min-w-0">
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge tone="info">
-                <Sparkles className="size-3.5 mr-1 inline" />
-                Staff Workspace
-              </Badge>
-              {teamName && (
-                <Badge tone="info" dot>
-                  Team: {teamName}
-                </Badge>
-              )}
-              {departmentName && (
-                <Badge tone="ok">
-                  {departmentName}
-                </Badge>
-              )}
+      {/* 1. Compact Dynamic Greeting Header */}
+      <Card className="px-5 py-4 sm:px-6 relative overflow-hidden text-slate-900 dark:text-white border border-slate-200/80 dark:border-white/[0.08] shadow-sm min-w-0 glass">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                {istGreeting}, {employeeName}
+              </h1>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
+                <UserCheck className="size-3" />
+                <span>Employee</span>
+              </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-              Welcome back, {employeeName}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl leading-relaxed">
-              Personal sales performance, assigned client collections, and real-time operational lead metrics.
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Employee Dashboard
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleRefresh}
-              disabled={isPending}
-              loading={isPending}
-              icon="RefreshCw"
-            >
-              {isPending ? "Syncing..." : "Sync DB"}
-            </Button>
-            <Link
-              href="/employee/leads"
-              className="btn btn-sec inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl transition-all shrink-0 text-slate-700 dark:text-slate-200"
-            >
-              <Layers className="size-3.5 text-[#4F6DF5]" />
-              <span>My Leads</span>
-            </Link>
-            <Link
-              href="/employee/payments"
-              className="btn btn-sec inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl transition-all shrink-0 text-slate-700 dark:text-slate-200"
-            >
-              <CreditCard className="size-3.5 text-emerald-500" />
-              <span>Payments</span>
-            </Link>
-            <Link
-              href="/employee/leads?status=FOLLOW_UP"
-              className="btn btn-grad inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white transition-all hover:scale-[1.02] active:scale-[0.98] shrink-0"
-            >
-              <span>Follow-ups</span>
-              <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
+          {istDateText && (
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">
+              {istDateText}
+            </div>
+          )}
         </div>
       </Card>
 
       {/* 2. Top Overview: Target vs Achieved Milestone Card (7 cols) + Reminders Panel (5 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 lg:items-stretch gap-5 sm:gap-6 min-w-0">
         {/* Monthly Target Milestone Card (Matches empDashOverView1.jpg) */}
         <Link
           href="/employee/payments"
-          className="lg:col-span-7 block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+          className="lg:col-span-7 flex flex-col h-full group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
         >
-        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
-          <div className="flex items-center justify-between gap-3 mb-4 flex-wrap sm:flex-nowrap">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 flex items-center justify-center shrink-0 shadow-xs" aria-hidden="true">
-                <Target className="size-5 text-[#4F6DF5] dark:text-[#60A5FA]" />
+          <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
+            <div className="flex items-center justify-between gap-3 mb-4 flex-wrap sm:flex-nowrap">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 flex items-center justify-center shrink-0 shadow-xs" aria-hidden="true">
+                  <Target className="size-5 text-[#4F6DF5] dark:text-[#60A5FA]" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider truncate">
+                    Monthly Target Milestone
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    Personal target vs verified approved payment collections
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider truncate">
-                  Monthly Target Milestone
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                  Personal target vs verified approved payment collections
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
-              <Badge tone={target.achievementPercent >= 100 ? "ok" : "info"}>
-                {target.achievementPercent}%
-              </Badge>
-              <Badge tone={targetPacing.tone} dot>
-                {targetPacing.label}
-              </Badge>
-              <span className="text-amber-500 dark:text-amber-400 font-semibold text-xs flex items-center gap-1.5">
-                <Clock className="size-3.5" />
-                <span>
-                  {target.daysLeftInMonth} Day{target.daysLeftInMonth === 1 ? "" : "s"} Left
-                </span>
-              </span>
-            </div>
-          </div>
-
-          {/* Progress Bar & Amounts */}
-          <div className="space-y-3 min-w-0">
-            <div className="flex items-baseline justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-[#4F6DF5] shrink-0" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate">
-                    Achieved
+              <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
+                <Badge tone={target.achievementPercent >= 100 ? "ok" : "info"}>
+                  {target.achievementPercent}%
+                </Badge>
+                <Badge tone={targetPacing.tone} dot>
+                  {targetPacing.label}
+                </Badge>
+                <span className="text-amber-500 dark:text-amber-400 font-semibold text-xs flex items-center gap-1.5">
+                  <Clock className="size-3.5" />
+                  <span>
+                    {target.daysLeftInMonth} Day{target.daysLeftInMonth === 1 ? "" : "s"} Left
                   </span>
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-baseline gap-1 mt-0.5 truncate">
-                  <span className="text-slate-600 dark:text-slate-400 text-lg font-bold">₹</span>
-                  <span>{formatINR(target.achievedAmount)}</span>
-                </div>
-              </div>
-              <div className="text-right min-w-0">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                  Target
                 </span>
-                <div className="text-xl sm:text-2xl font-bold text-slate-700 dark:text-slate-300 tracking-tight flex items-baseline justify-end gap-1 mt-0.5 truncate">
-                  <span className="text-slate-600 dark:text-slate-400 text-sm font-semibold">₹</span>
-                  <span>{formatINR(target.targetAmount)}</span>
-                </div>
               </div>
             </div>
 
-            <TargetProgress
-              title="Milestone Completion"
-              caption={`${targetPacing.text} • ₹${formatINR(target.achievedAmount)} of ₹${formatINR(target.targetAmount)} goal`}
-              percent={target.achievementPercent}
-              className="mt-2 bg-white/40 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/[0.06]"
-            />
-          </div>
-        </Card>
+            {/* Progress Bar & Amounts */}
+            <div className="space-y-3 min-w-0">
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-[#4F6DF5] shrink-0" />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate">
+                      Achieved
+                    </span>
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-baseline gap-1 mt-0.5 truncate">
+                    <span className="text-slate-600 dark:text-slate-400 text-lg font-bold">₹</span>
+                    <span>{formatINR(target.achievedAmount)}</span>
+                  </div>
+                </div>
+                <div className="text-right min-w-0">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                    Target
+                  </span>
+                  <div className="text-xl sm:text-2xl font-bold text-slate-700 dark:text-slate-300 tracking-tight flex items-baseline justify-end gap-1 mt-0.5 truncate">
+                    <span className="text-slate-600 dark:text-slate-400 text-sm font-semibold">₹</span>
+                    <span>{formatINR(target.targetAmount)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <TargetProgress
+                title="Milestone Completion"
+                caption={`${targetPacing.text} • ₹${formatINR(target.achievedAmount)} of ₹${formatINR(target.targetAmount)} goal`}
+                percent={target.achievementPercent}
+                className="mt-2 bg-white/40 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/[0.06]"
+              />
+            </div>
+          </Card>
         </Link>
 
         {/* Reminders & Notifications Strip Panel (5 cols - Matches empDashOverView1.jpg) */}
-        <Card className="lg:col-span-5 p-0 overflow-hidden flex flex-col h-[280px] sm:h-auto justify-between min-w-0">
-          {/* Top Strip Navigation Header */}
-          <div className="p-2 sm:p-2.5 bg-slate-100/70 dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1 overflow-x-auto">
-            <div className="flex items-center gap-1 min-w-0">
-              {/* Notice / Announcement Tab */}
-              <button
-                type="button"
-                onClick={() => setActiveTab("notice")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "notice"
-                  ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
-                  }`}
-              >
-                <Megaphone className="size-3.5" />
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "notice"
-                    ? "bg-white/20 text-white"
-                    : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+        <div className="lg:col-span-5 min-w-0 flex flex-col h-full">
+          <Card className="p-0 overflow-hidden flex flex-col h-[260px] lg:h-0 lg:min-h-full">
+            {/* Top Strip Navigation Header */}
+            <div className="px-2.5 py-2 bg-slate-100/70 dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                {/* Notice / Announcement Tab */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("notice")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "notice"
+                    ? "bg-[#4F6DF5] text-white shadow-sm shadow-[#4F6DF5]/30"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
                     }`}
                 >
-                  {hasNotice ? 1 : 0}
-                </span>
-              </button>
+                  <Megaphone className="size-3.5 shrink-0" />
+                  <span
+                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "notice"
+                      ? "bg-white/20 text-white"
+                      : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+                      }`}
+                  >
+                    {hasNotice ? 1 : 0}
+                  </span>
+                </button>
 
-              {/* Lead Reminder Tab */}
-              <button
-                type="button"
-                onClick={() => setActiveTab("reminders")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "reminders"
-                  ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
-                  }`}
-              >
-                <Bell className="size-3.5" />
-                <span>Lead Reminder</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "reminders"
-                    ? "bg-white/20 text-white"
-                    : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                {/* Lead Reminder Tab */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("reminders")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "reminders"
+                    ? "bg-[#4F6DF5] text-white shadow-sm shadow-[#4F6DF5]/30"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
                     }`}
                 >
-                  {totalTabReminders}
-                </span>
-              </button>
+                  <Bell className="size-3.5 shrink-0" />
+                  <span>Lead Reminder</span>
+                  <span
+                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "reminders"
+                      ? "bg-white/20 text-white"
+                      : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                      }`}
+                  >
+                    {totalTabReminders}
+                  </span>
+                </button>
 
-              {/* Payments Tab */}
-              <button
-                type="button"
-                onClick={() => setActiveTab("payments")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "payments"
-                  ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
-                  }`}
-              >
-                <CreditCard className="size-3.5" />
-                <span>Payments</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "payments"
-                    ? "bg-white/20 text-white"
-                    : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                {/* Payments Tab */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("payments")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "payments"
+                    ? "bg-[#4F6DF5] text-white shadow-sm shadow-[#4F6DF5]/30"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
                     }`}
                 >
-                  {totalTabPayments}
-                </span>
-              </button>
+                  <CreditCard className="size-3.5 shrink-0" />
+                  <span>Payments</span>
+                  <span
+                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "payments"
+                      ? "bg-white/20 text-white"
+                      : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                      }`}
+                  >
+                    {totalTabPayments}
+                  </span>
+                </button>
 
-              {/* Event Tab */}
-              <button
-                type="button"
-                onClick={() => setActiveTab("events")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "events"
-                  ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
-                  }`}
-              >
-                <History className="size-3.5" />
-                <span>Event</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "events"
-                    ? "bg-white/20 text-white"
-                    : "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20"
+                {/* Event Tab */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("events")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "events"
+                    ? "bg-[#4F6DF5] text-white shadow-sm shadow-[#4F6DF5]/30"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
                     }`}
                 >
-                  {totalTabEvents}
-                </span>
+                  <History className="size-3.5 shrink-0" />
+                  <span>Event</span>
+                  <span
+                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "events"
+                      ? "bg-white/20 text-white"
+                      : "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20"
+                      }`}
+                  >
+                    {totalTabEvents}
+                  </span>
+                </button>
+              </div>
+
+              {/* Fullscreen Toggle Button */}
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                className="p-1.5 rounded-lg text-xs text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors shrink-0 cursor-pointer"
+                title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+              >
+                {isFullscreen ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
               </button>
             </div>
 
-            {/* Fullscreen Toggle Button */}
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className="p-1.5 rounded-lg text-xs text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors shrink-0"
-              title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
-            >
-              {isFullscreen ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
-            </button>
-          </div>
-
-          {/* Strip Content Feed */}
-          <div className="flex-1 overflow-y-auto p-3 sm:p-4 divide-y divide-slate-150 dark:divide-white/[0.05] max-h-[190px]">
+            {/* Strip Content Feed */}
+            <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 divide-y divide-slate-150 dark:divide-white/[0.05]">
             {/* TAB 0: Notice / Announcement */}
             {activeTab === "notice" && (
               <div className="py-2 space-y-2">
@@ -854,7 +834,8 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
               </>
             )}
           </div>
-        </Card>
+          </Card>
+        </div>
       </div>
 
       {/* 3. 2x2 Metric Cards Grid (Matches empDashOverView1.jpg exactly) */}
@@ -864,42 +845,42 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
           href="/employee/payments"
           className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
         >
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-emerald-500/5">
-          <div>
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
-                Payment
-              </span>
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform" aria-hidden="true">
-                <IndianRupee className="size-4.5" />
+          <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-emerald-500/5">
+            <div>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                  Payment
+                </span>
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform" aria-hidden="true">
+                  <IndianRupee className="size-4.5" />
+                </div>
+              </div>
+
+              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
+                ₹{formatINR(payment.totalApprovedAmount)}
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium">
+                <span className="text-slate-500 dark:text-slate-400 truncate">
+                  {payment.lastPaymentDaysAgo !== null
+                    ? `${payment.lastPaymentDaysAgo} Days ago`
+                    : "No past payment"}:{" "}
+                  <span className="font-bold text-slate-700 dark:text-slate-200">₹{formatINR(payment.lastPaymentAmount)}</span>
+                </span>
+                <span className="text-emerald-600 dark:text-emerald-400 truncate">
+                  Today: <span className="font-bold">₹{formatINR(payment.todayApprovedAmount)}</span>
+                </span>
               </div>
             </div>
 
-            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-              ₹{formatINR(payment.totalApprovedAmount)}
-            </div>
-            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium">
-              <span className="text-slate-500 dark:text-slate-400 truncate">
-                {payment.lastPaymentDaysAgo !== null
-                  ? `${payment.lastPaymentDaysAgo} Days ago`
-                  : "No past payment"}:{" "}
-                <span className="font-bold text-slate-700 dark:text-slate-200">₹{formatINR(payment.lastPaymentAmount)}</span>
+            <div className="pt-3.5 mt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs flex-wrap">
+              <span className="text-slate-500 dark:text-slate-400 text-[11px] truncate">
+                My Collections
               </span>
-              <span className="text-emerald-600 dark:text-emerald-400 truncate">
-                Today: <span className="font-bold">₹{formatINR(payment.todayApprovedAmount)}</span>
-              </span>
+              <Badge tone="ok" className="shrink-0">
+                {payment.totalApprovedCount} approved
+              </Badge>
             </div>
-          </div>
-
-          <div className="pt-3.5 mt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs flex-wrap">
-            <span className="text-slate-500 dark:text-slate-400 text-[11px] truncate">
-              My Collections
-            </span>
-            <Badge tone="ok" className="shrink-0">
-              {payment.totalApprovedCount} approved
-            </Badge>
-          </div>
-        </Card>
+          </Card>
         </Link>
 
         {/* Card 2: Clients (New, Active, Expired + Donut) */}
@@ -907,85 +888,85 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
           href="/employee/leads?status=CLIENT"
           className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
         >
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
-          <div>
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
-                Clients
-              </span>
-              <div className="w-9 h-9 rounded-xl bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/20 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform" aria-hidden="true">
-                <UserCheck className="size-4.5" />
+          <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
+            <div>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                  Clients
+                </span>
+                <div className="w-9 h-9 rounded-xl bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/20 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform" aria-hidden="true">
+                  <UserCheck className="size-4.5" />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-baseline gap-3 min-w-0">
+                  <div>
+                    <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">
+                      {clients.newThisMonth}
+                    </div>
+                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+                      New
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-xl sm:text-2xl font-black text-[#4F6DF5] dark:text-[#60A5FA] tracking-tight truncate">
+                      {clients.activeClients}
+                    </div>
+                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+                      Active
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-xl sm:text-2xl font-black text-slate-400 dark:text-slate-500 tracking-tight truncate">
+                      {clients.expiredClients}
+                    </div>
+                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+                      Expired
+                    </span>
+                  </div>
+                </div>
+
+                {/* SVG Donut Ring */}
+                <div className="relative size-12 shrink-0">
+                  <svg className="size-full -rotate-90" viewBox="0 0 36 36">
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15.5"
+                      fill="none"
+                      className="stroke-slate-200 dark:stroke-slate-800"
+                      strokeWidth="3.5"
+                    />
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15.5"
+                      fill="none"
+                      className="stroke-[#4F6DF5] transition-all duration-500"
+                      strokeWidth="3.5"
+                      strokeDasharray={calculateCircleDash(
+                        clients.activeClients,
+                        clients.totalClients || 1,
+                        97.4
+                      )}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                    {Math.round(((clients.activeClients || 0) / (clients.totalClients || 1)) * 100)}%
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-baseline gap-3 min-w-0">
-                <div>
-                  <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-                    {clients.newThisMonth}
-                  </div>
-                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
-                    New
-                  </span>
-                </div>
-                <div>
-                  <div className="text-xl sm:text-2xl font-black text-[#4F6DF5] dark:text-[#60A5FA] tracking-tight truncate">
-                    {clients.activeClients}
-                  </div>
-                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
-                    Active
-                  </span>
-                </div>
-                <div>
-                  <div className="text-xl sm:text-2xl font-black text-slate-400 dark:text-slate-500 tracking-tight truncate">
-                    {clients.expiredClients}
-                  </div>
-                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
-                    Expired
-                  </span>
-                </div>
-              </div>
-
-              {/* SVG Donut Ring */}
-              <div className="relative size-12 shrink-0">
-                <svg className="size-full -rotate-90" viewBox="0 0 36 36">
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="15.5"
-                    fill="none"
-                    className="stroke-slate-200 dark:stroke-slate-800"
-                    strokeWidth="3.5"
-                  />
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="15.5"
-                    fill="none"
-                    className="stroke-[#4F6DF5] transition-all duration-500"
-                    strokeWidth="3.5"
-                    strokeDasharray={calculateCircleDash(
-                      clients.activeClients,
-                      clients.totalClients || 1,
-                      97.4
-                    )}
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-700 dark:text-slate-200">
-                  {Math.round(((clients.activeClients || 0) / (clients.totalClients || 1)) * 100)}%
-                </div>
-              </div>
+            <div className="pt-3.5 mt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
+              <span className="text-[11px] truncate">Active Ratio</span>
+              <Badge tone="info" className="shrink-0">
+                {clients.totalClients} Total
+              </Badge>
             </div>
-          </div>
-
-          <div className="pt-3.5 mt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
-            <span className="text-[11px] truncate">Active Ratio</span>
-            <Badge tone="info" className="shrink-0">
-              {clients.totalClients} Total
-            </Badge>
-          </div>
-        </Card>
+          </Card>
         </Link>
 
         {/* Card 3: Callback (Pending, Today, Upcoming) */}
@@ -993,52 +974,52 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
           href="/employee/leads?status=FOLLOW_UP"
           className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
         >
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-amber-500/5">
-          <div>
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
-                Callback
-              </span>
-              <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform" aria-hidden="true">
-                <Bell className="size-4.5" />
+          <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-amber-500/5">
+            <div>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                  Callback
+                </span>
+                <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform" aria-hidden="true">
+                  <Bell className="size-4.5" />
+                </div>
+              </div>
+
+              <div className="flex items-baseline justify-between gap-2">
+                <div>
+                  <div className="text-xl sm:text-2xl font-black text-rose-500 dark:text-rose-400 tracking-tight truncate">
+                    {callbacks.pendingCallbacks}
+                  </div>
+                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+                    Pending
+                  </span>
+                </div>
+                <div>
+                  <div className="text-xl sm:text-2xl font-black text-amber-500 dark:text-amber-400 tracking-tight truncate">
+                    {callbacks.todayCallbacks}
+                  </div>
+                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+                    Today
+                  </span>
+                </div>
+                <div>
+                  <div className="text-xl sm:text-2xl font-black text-[#4F6DF5] dark:text-[#60A5FA] tracking-tight truncate">
+                    {callbacks.upcomingCallbacks}
+                  </div>
+                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+                    Upcoming
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-baseline justify-between gap-2">
-              <div>
-                <div className="text-xl sm:text-2xl font-black text-rose-500 dark:text-rose-400 tracking-tight truncate">
-                  {callbacks.pendingCallbacks}
-                </div>
-                <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
-                  Pending
-                </span>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-black text-amber-500 dark:text-amber-400 tracking-tight truncate">
-                  {callbacks.todayCallbacks}
-                </div>
-                <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
-                  Today
-                </span>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-black text-[#4F6DF5] dark:text-[#60A5FA] tracking-tight truncate">
-                  {callbacks.upcomingCallbacks}
-                </div>
-                <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
-                  Upcoming
-                </span>
-              </div>
+            <div className="pt-3.5 mt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
+              <span className="text-[11px] truncate">My Callbacks</span>
+              <Badge tone="warn" className="shrink-0">
+                {callbacks.totalCallbacks} Total
+              </Badge>
             </div>
-          </div>
-
-          <div className="pt-3.5 mt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
-            <span className="text-[11px] truncate">My Callbacks</span>
-            <Badge tone="warn" className="shrink-0">
-              {callbacks.totalCallbacks} Total
-            </Badge>
-          </div>
-        </Card>
+          </Card>
         </Link>
 
         {/* Card 4: Followups (New, Pending, Updated + Donut) */}
@@ -1046,85 +1027,85 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
           href="/employee/leads?status=FOLLOW_UP"
           className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
         >
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
-          <div>
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
-                Followups
-              </span>
-              <div className="w-9 h-9 rounded-xl bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/20 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform" aria-hidden="true">
-                <Calendar className="size-4.5" />
+          <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all h-full min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
+            <div>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                  Followups
+                </span>
+                <div className="w-9 h-9 rounded-xl bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/20 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform" aria-hidden="true">
+                  <Calendar className="size-4.5" />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-baseline gap-3 min-w-0">
+                  <div>
+                    <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">
+                      {followups.newFollowups}
+                    </div>
+                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+                      New
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight truncate">
+                      {followups.pendingFollowups}
+                    </div>
+                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+                      Pending
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight truncate">
+                      {followups.updatedFollowups}
+                    </div>
+                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+                      Updated
+                    </span>
+                  </div>
+                </div>
+
+                {/* SVG Donut Ring */}
+                <div className="relative size-12 shrink-0">
+                  <svg className="size-full -rotate-90" viewBox="0 0 36 36">
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15.5"
+                      fill="none"
+                      className="stroke-slate-200 dark:stroke-slate-800"
+                      strokeWidth="3.5"
+                    />
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15.5"
+                      fill="none"
+                      className="stroke-[#4F6DF5] transition-all duration-500"
+                      strokeWidth="3.5"
+                      strokeDasharray={calculateCircleDash(
+                        followups.pendingFollowups,
+                        followups.totalFollowups || 1,
+                        97.4
+                      )}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                    {Math.round(((followups.pendingFollowups || 0) / (followups.totalFollowups || 1)) * 100)}%
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-baseline gap-3 min-w-0">
-                <div>
-                  <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-                    {followups.newFollowups}
-                  </div>
-                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
-                    New
-                  </span>
-                </div>
-                <div>
-                  <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight truncate">
-                    {followups.pendingFollowups}
-                  </div>
-                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
-                    Pending
-                  </span>
-                </div>
-                <div>
-                  <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight truncate">
-                    {followups.updatedFollowups}
-                  </div>
-                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block truncate">
-                    Updated
-                  </span>
-                </div>
-              </div>
-
-              {/* SVG Donut Ring */}
-              <div className="relative size-12 shrink-0">
-                <svg className="size-full -rotate-90" viewBox="0 0 36 36">
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="15.5"
-                    fill="none"
-                    className="stroke-slate-200 dark:stroke-slate-800"
-                    strokeWidth="3.5"
-                  />
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="15.5"
-                    fill="none"
-                    className="stroke-[#4F6DF5] transition-all duration-500"
-                    strokeWidth="3.5"
-                    strokeDasharray={calculateCircleDash(
-                      followups.pendingFollowups,
-                      followups.totalFollowups || 1,
-                      97.4
-                    )}
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-700 dark:text-slate-200">
-                  {Math.round(((followups.pendingFollowups || 0) / (followups.totalFollowups || 1)) * 100)}%
-                </div>
-              </div>
+            <div className="pt-3.5 mt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
+              <span className="text-[11px] truncate">My Followups</span>
+              <Badge tone="info" className="shrink-0">
+                {followups.totalFollowups} Total
+              </Badge>
             </div>
-          </div>
-
-          <div className="pt-3.5 mt-4 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
-            <span className="text-[11px] truncate">My Followups</span>
-            <Badge tone="info" className="shrink-0">
-              {followups.totalFollowups} Total
-            </Badge>
-          </div>
-        </Card>
+          </Card>
         </Link>
       </div>
 
@@ -1135,56 +1116,56 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
           href="/employee/leads"
           className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
         >
-        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between min-w-0 glass hover:border-primary/40 transition-all hover:shadow-lg hover:shadow-[#4F6DF5]/5">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-9 h-9 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 flex items-center justify-center shrink-0 shadow-xs" aria-hidden="true">
-              <FileText className="size-4.5" />
+          <Card className="h-full p-5 sm:p-6 flex flex-col justify-between min-w-0 glass hover:border-primary/40 transition-all hover:shadow-lg hover:shadow-[#4F6DF5]/5">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-9 h-9 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 flex items-center justify-center shrink-0 shadow-xs" aria-hidden="true">
+                <FileText className="size-4.5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider truncate">
+                  Today Activity
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  Daily operational workflow logs recorded today
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider truncate">
-                Today Activity
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                Daily operational workflow logs recorded today
-              </p>
-            </div>
-          </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center min-w-0">
-            <div className="p-3.5 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all min-w-0">
-              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-                {todayActivity.allotedToday}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center min-w-0">
+              <div className="p-3.5 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all min-w-0">
+                <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">
+                  {todayActivity.allotedToday}
+                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1.5 block truncate">
+                  Alloted
+                </span>
               </div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1.5 block truncate">
-                Alloted
-              </span>
-            </div>
-            <div className="p-3.5 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all min-w-0">
-              <div className="text-xl sm:text-2xl font-black text-slate-700 dark:text-slate-200 tracking-tight truncate">
-                {todayActivity.transferredToday}
+              <div className="p-3.5 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all min-w-0">
+                <div className="text-xl sm:text-2xl font-black text-slate-700 dark:text-slate-200 tracking-tight truncate">
+                  {todayActivity.transferredToday}
+                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1.5 block truncate">
+                  Transferred
+                </span>
               </div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1.5 block truncate">
-                Transferred
-              </span>
-            </div>
-            <div className="p-3.5 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all min-w-0">
-              <div className="text-xl sm:text-2xl font-black text-cyan-600 dark:text-cyan-400 tracking-tight truncate">
-                {todayActivity.fetchedToday}
+              <div className="p-3.5 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all min-w-0">
+                <div className="text-xl sm:text-2xl font-black text-cyan-600 dark:text-cyan-400 tracking-tight truncate">
+                  {todayActivity.fetchedToday}
+                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1.5 block truncate">
+                  Fetched
+                </span>
               </div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1.5 block truncate">
-                Fetched
-              </span>
-            </div>
-            <div className="p-3.5 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all min-w-0">
-              <div className="text-xl sm:text-2xl font-black text-[#4F6DF5] dark:text-[#60A5FA] tracking-tight truncate">
-                {todayActivity.updatedToday}
+              <div className="p-3.5 rounded-xl bg-white/40 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all min-w-0">
+                <div className="text-xl sm:text-2xl font-black text-[#4F6DF5] dark:text-[#60A5FA] tracking-tight truncate">
+                  {todayActivity.updatedToday}
+                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1.5 block truncate">
+                  Updated
+                </span>
               </div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-1.5 block truncate">
-                Updated
-              </span>
             </div>
-          </div>
-        </Card>
+          </Card>
         </Link>
 
         {/* Total Leads Card */}
@@ -2369,11 +2350,10 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
                           )}
 
                           <div
-                            className={`w-full rounded-t-md transition-all duration-300 shadow-sm ${
-                              bar.amount > 0
-                                ? "bg-[#4F6DF5] hover:bg-[#3d5bd9] dark:hover:bg-[#60A5FA]"
-                                : "bg-slate-200/50 dark:bg-white/[0.04]"
-                            }`}
+                            className={`w-full rounded-t-md transition-all duration-300 shadow-sm ${bar.amount > 0
+                              ? "bg-[#4F6DF5] hover:bg-[#3d5bd9] dark:hover:bg-[#60A5FA]"
+                              : "bg-slate-200/50 dark:bg-white/[0.04]"
+                              }`}
                             style={{ height: `${heightPercent}%` }}
                           />
                         </div>

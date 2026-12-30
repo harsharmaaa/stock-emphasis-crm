@@ -62,50 +62,44 @@ interface NavItem {
 interface NavGroup {
   id: string;
   title: string;
-  collapsible: boolean;
   items: NavItem[];
 }
 
-const NAVIGATION_GROUPS: NavGroup[] = [
+const QUICK_ITEMS: NavItem[] = [
   {
-    id: "home",
-    title: "Home",
-    collapsible: false,
-    items: [
-      {
-        title: "Dashboard",
-        href: "/manager",
-        icon: LayoutDashboard,
-        exact: true,
-        status: "active",
-      },
-      {
-        title: "Teams Led",
-        href: "/manager/teams",
-        icon: Layers,
-        exact: false,
-        status: "active",
-      },
-      {
-        title: "Direct Reports",
-        href: "/manager/employees",
-        icon: Users,
-        exact: false,
-        status: "active",
-      },
-      {
-        title: "Operations Activity",
-        href: "/manager/activity",
-        icon: History,
-        exact: false,
-        status: "active",
-      },
-    ],
+    title: "Dashboard",
+    href: "/manager",
+    icon: LayoutDashboard,
+    exact: true,
+    status: "active",
   },
+  {
+    title: "Teams Led",
+    href: "/manager/teams",
+    icon: Layers,
+    exact: false,
+    status: "active",
+  },
+  {
+    title: "Direct Reports",
+    href: "/manager/employees",
+    icon: Users,
+    exact: false,
+    status: "active",
+  },
+  {
+    title: "Operations Activity",
+    href: "/manager/activity",
+    icon: History,
+    exact: false,
+    status: "active",
+  },
+];
+
+const ACCORDION_GROUPS: NavGroup[] = [
   {
     id: "history",
     title: "History",
-    collapsible: true,
     items: [
       {
         title: "Trial History",
@@ -130,7 +124,6 @@ const NAVIGATION_GROUPS: NavGroup[] = [
   {
     id: "calling",
     title: "Calling",
-    collapsible: true,
     items: [
       {
         title: "Call Report",
@@ -167,7 +160,6 @@ const NAVIGATION_GROUPS: NavGroup[] = [
   {
     id: "reports",
     title: "Reports",
-    collapsible: true,
     items: [
       {
         title: "Tips",
@@ -189,7 +181,6 @@ const NAVIGATION_GROUPS: NavGroup[] = [
   {
     id: "communication",
     title: "Communication",
-    collapsible: true,
     items: [
       {
         title: "Team Chat",
@@ -209,6 +200,16 @@ const NAVIGATION_GROUPS: NavGroup[] = [
   },
 ];
 
+function getActiveGroupId(pathname: string): string | null {
+  if (pathname.startsWith("/manager/history")) return "history";
+  if (pathname.startsWith("/manager/calling")) return "calling";
+  if (pathname.startsWith("/manager/reports")) return "reports";
+  if (pathname.startsWith("/manager/chat") || pathname.startsWith("/manager/email")) {
+    return "communication";
+  }
+  return null;
+}
+
 export function ManagerNav({
   isOpen,
   onClose,
@@ -223,13 +224,19 @@ export function ManagerNav({
   asideRef,
 }: ManagerNavProps) {
   const pathname = usePathname();
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({
-    history: false,
-    calling: false,
-    reports: false,
-    communication: false,
-  });
+  const [openGroupId, setOpenGroupId] = useState<string | null>(() =>
+    getActiveGroupId(pathname)
+  );
+  const [prevPathname, setPrevPathname] = useState(pathname);
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
+
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    const matched = getActiveGroupId(pathname);
+    if (matched) {
+      setOpenGroupId(matched);
+    }
+  }
 
   const isItemVisible = (item: NavItem): boolean => {
     if (!permissionContext || permissionContext.bypassAll) {
@@ -264,23 +271,6 @@ export function ManagerNav({
     }
   };
 
-  const visibleGroups = NAVIGATION_GROUPS.map((group) => ({
-    ...group,
-    items: group.items.filter(isItemVisible),
-  })).filter((group) => group.items.length > 0);
-
-  // Auto-expand group if any of its active children match current pathname
-  useEffect(() => {
-    NAVIGATION_GROUPS.forEach((group) => {
-      if (group.collapsible && group.items.some((i) => i.href && pathname.startsWith(i.href))) {
-        setCollapsedGroups((prev) => ({
-          ...prev,
-          [group.id]: false,
-        }));
-      }
-    });
-  }, [pathname]);
-
   // Close mobile drawer on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -299,11 +289,8 @@ export function ManagerNav({
     return () => clearTimeout(timer);
   }, [activeNotice]);
 
-  const toggleGroupCollapse = (groupId: string) => {
-    setCollapsedGroups((prev) => ({
-      ...prev,
-      [groupId]: !prev[groupId],
-    }));
+  const toggleAccordionGroup = (groupId: string) => {
+    setOpenGroupId((prev) => (prev === groupId ? null : groupId));
   };
 
   const isLinkActive = (item: NavItem) => {
@@ -312,6 +299,74 @@ export function ManagerNav({
       return pathname === item.href;
     }
     return pathname.startsWith(item.href);
+  };
+
+  const renderNavItem = (item: NavItem, collapsed: boolean) => {
+    const IconComponent = item.icon;
+
+    if (item.status === "active" && item.href) {
+      const active = isLinkActive(item);
+
+      return (
+        <Link
+          key={item.href}
+          href={item.href}
+          prefetch={true}
+          onClick={onClose}
+          title={collapsed ? item.title : undefined}
+          className={`group relative flex items-center ${
+            collapsed ? "justify-center px-2 py-2.5" : "justify-between px-3.5 py-2"
+          } rounded-xl text-xs font-medium transition-all ${
+            active
+              ? "bg-[#4F6DF5]/12 dark:bg-[#4F6DF5]/20 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/30 dark:border-[#4F6DF5]/40 font-semibold shadow-2xs"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/70 dark:hover:bg-white/[0.06] border border-transparent"
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <IconComponent
+              className={`size-4.5 shrink-0 transition-colors ${
+                active
+                  ? "text-[#4F6DF5] dark:text-[#60A5FA]"
+                  : "text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200"
+              }`}
+            />
+            {!collapsed && <span className="truncate">{item.title}</span>}
+          </div>
+
+          {active && !collapsed && (
+            <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-l-full bg-[#4F6DF5] dark:bg-[#60A5FA] shadow-[0_0_8px_rgba(79,109,245,0.6)]" />
+          )}
+        </Link>
+      );
+    }
+
+    return (
+      <button
+        key={item.title}
+        type="button"
+        onClick={() =>
+          setActiveNotice(
+            item.tooltip || `${item.title} is scheduled for Phase 2 development.`
+          )
+        }
+        title={collapsed ? `${item.title} (Upcoming)` : item.tooltip}
+        className={`w-full group relative flex items-center ${
+          collapsed ? "justify-center px-2 py-2.5" : "justify-between px-3.5 py-2"
+        } rounded-xl text-xs font-medium text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-all border border-transparent cursor-pointer`}
+        aria-disabled="true"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <IconComponent className="size-4 shrink-0 text-slate-400 dark:text-slate-400 group-hover:text-slate-500 dark:group-hover:text-slate-400 transition-colors" />
+          {!collapsed && (
+            <span className="truncate text-slate-500 dark:text-slate-400">
+              {item.title}
+            </span>
+          )}
+        </div>
+
+        {!collapsed && item.badge && <Badge tone="info">{item.badge}</Badge>}
+      </button>
+    );
   };
 
   const renderNavContent = (collapsed: boolean) => (
@@ -333,7 +388,6 @@ export function ManagerNav({
             <BrandLogo variant="sidebar" collapsed={collapsed} />
           </Link>
 
-          {/* Mobile close button */}
           <button
             onClick={onClose}
             className="lg:hidden p-1.5 rounded-lg text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
@@ -363,116 +417,67 @@ export function ManagerNav({
           </div>
         )}
 
-        {/* Primary Navigation Groups */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5 scrollbar-thin">
-          {visibleGroups.map((group) => {
-            const isGroupCollapsed = collapsedGroups[group.id] && !collapsed;
+        {/* Navigation Content */}
+        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4 scrollbar-thin">
+          {/* Top-Level Quick Items */}
+          <nav className="space-y-1">
+            {QUICK_ITEMS.filter(isItemVisible).map((item) =>
+              renderNavItem(item, collapsed)
+            )}
+          </nav>
 
-            return (
-              <div key={group.id} className="space-y-1">
-                {/* Group Header */}
-                {!collapsed && (
-                  <div className="px-3 pb-1">
-                    {group.collapsible ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleGroupCollapse(group.id)}
-                        className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors focus:outline-none"
-                        aria-expanded={!isGroupCollapsed}
-                      >
-                        <span>{group.title}</span>
-                        {isGroupCollapsed ? (
-                          <ChevronRight className="size-3 text-slate-600 dark:text-slate-300" />
-                        ) : (
-                          <ChevronDown className="size-3 text-slate-600 dark:text-slate-300" />
-                        )}
-                      </button>
-                    ) : (
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        {group.title}
-                      </div>
-                    )}
+          <div className="border-t border-slate-200/70 dark:border-white/[0.06]" />
+
+          {/* Single-Open Accordion Groups */}
+          <div className="space-y-2">
+            {ACCORDION_GROUPS.map((group) => {
+              const visibleItems = group.items.filter(isItemVisible);
+              if (visibleItems.length === 0) return null;
+
+              const isOpenGroup = openGroupId === group.id;
+
+              if (collapsed) {
+                return (
+                  <div key={group.id} className="space-y-1">
+                    {visibleItems.slice(0, 2).map((item) => renderNavItem(item, true))}
                   </div>
-                )}
+                );
+              }
 
-                {/* Group Items */}
-                {!isGroupCollapsed && (
-                  <nav className="space-y-1">
-                    {group.items.map((item) => {
-                      const IconComponent = item.icon;
+              return (
+                <div key={group.id} className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleAccordionGroup(group.id)}
+                    aria-expanded={isOpenGroup}
+                    className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                      isOpenGroup
+                        ? "text-[#4F6DF5] dark:text-[#60A5FA] bg-[#4F6DF5]/5"
+                        : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100/60 dark:hover:bg-white/[0.04]"
+                    }`}
+                  >
+                    <span>{group.title}</span>
+                    {isOpenGroup ? (
+                      <ChevronDown className="size-3.5" />
+                    ) : (
+                      <ChevronRight className="size-3.5" />
+                    )}
+                  </button>
 
-                      if (item.status === "active" && item.href) {
-                        const active = isLinkActive(item);
-
-                        return (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            prefetch={true}
-                            onClick={onClose}
-                            title={collapsed ? item.title : undefined}
-                            className={`group relative flex items-center ${
-                              collapsed ? "justify-center px-2 py-2.5" : "justify-between px-3.5 py-2.5"
-                            } rounded-xl text-xs font-medium transition-all ${
-                              active
-                                ? "bg-[#4F6DF5]/12 dark:bg-[#4F6DF5]/20 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/30 dark:border-[#4F6DF5]/40 font-semibold shadow-2xs"
-                                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/70 dark:hover:bg-white/[0.06] border border-transparent"
-                            }`}
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <IconComponent
-                                className={`size-4.5 shrink-0 transition-colors ${
-                                  active
-                                    ? "text-[#4F6DF5] dark:text-[#60A5FA]"
-                                    : "text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200"
-                                }`}
-                              />
-                              {!collapsed && <span className="truncate">{item.title}</span>}
-                            </div>
-
-                            {active && !collapsed && (
-                              <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-l-full bg-[#4F6DF5] dark:bg-[#60A5FA] shadow-[0_0_8px_rgba(79,109,245,0.6)]" />
-                            )}
-                          </Link>
-                        );
-                      }
-
-                      // Upcoming / Roadmap items (Non-functional placeholders without 404s)
-                      return (
-                        <button
-                          key={item.title}
-                          type="button"
-                          onClick={() => setActiveNotice(item.tooltip || `${item.title} is scheduled for Phase 2 development.`)}
-                          title={collapsed ? `${item.title} (Upcoming)` : item.tooltip}
-                          className={`w-full group relative flex items-center ${
-                            collapsed ? "justify-center px-2 py-2.5" : "justify-between px-3.5 py-2"
-                          } rounded-xl text-xs font-medium text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-all border border-transparent cursor-pointer`}
-                          aria-disabled="true"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <IconComponent className="size-4 shrink-0 text-slate-400 dark:text-slate-400 group-hover:text-slate-500 dark:group-hover:text-slate-400 transition-colors" />
-                            {!collapsed && <span className="truncate text-slate-500 dark:text-slate-400">{item.title}</span>}
-                          </div>
-
-                          {!collapsed && item.badge && (
-                            <Badge tone="info">
-                              {item.badge}
-                            </Badge>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </nav>
-                )}
-              </div>
-            );
-          })}
+                  {isOpenGroup && (
+                    <nav className="space-y-0.5 pl-0.5">
+                      {visibleItems.map((item) => renderNavItem(item, false))}
+                    </nav>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* Manager Identity & Collapse Footer */}
       <div className="p-3 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] space-y-2">
-        {/* Identity preview */}
         <div
           className={`flex items-center ${
             collapsed ? "justify-center p-2" : "gap-3 p-2.5"
@@ -487,9 +492,7 @@ export function ManagerNav({
                 <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
                   {managerName}
                 </span>
-                <Badge tone="info">
-                  {managerRole}
-                </Badge>
+                <Badge tone="info">{managerRole}</Badge>
                 <Briefcase className="size-3 text-[#4F6DF5] dark:text-[#60A5FA] shrink-0" />
               </div>
               <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
@@ -499,7 +502,6 @@ export function ManagerNav({
           )}
         </div>
 
-        {/* Desktop Collapse / Expand Toggle Button */}
         {onToggleCollapse && (
           <button
             type="button"

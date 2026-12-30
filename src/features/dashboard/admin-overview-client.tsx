@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useTransition, useMemo } from "react";
+import { useState, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Target,
   IndianRupee,
@@ -28,7 +27,6 @@ import {
 } from "lucide-react";
 import { Card } from "@/src/components/ui/Card";
 import { Badge } from "@/src/components/ui/Badge";
-import { Button } from "@/src/components/ui/Button";
 import { Select } from "@/src/components/ui/Select";
 import { TargetProgress } from "@/src/components/ui/TargetProgress";
 import { LeaderboardCard } from "./leaderboard-card";
@@ -36,6 +34,32 @@ import type { AdminOverviewStep1Data, PerformerBarItem } from "./actions";
 
 interface AdminOverviewClientProps {
   initialData: AdminOverviewStep1Data;
+}
+
+const subscribeNoop = () => () => {};
+
+function getIstGreetingAndDate() {
+  const now = new Date();
+  const hourStr = new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    hour12: false,
+    timeZone: "Asia/Kolkata",
+  }).format(now);
+  const hour = Number.parseInt(hourStr, 10);
+  let greeting = "Welcome back";
+  if (hour >= 5 && hour < 12) greeting = "Good morning";
+  else if (hour >= 12 && hour < 17) greeting = "Good afternoon";
+  else if (hour >= 17 && hour < 21) greeting = "Good evening";
+
+  const dateText = new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(now);
+
+  return { greeting, dateText };
 }
 
 function formatShortDate(label: string): string {
@@ -56,10 +80,12 @@ function getShortSource(source: string): string {
 }
 
 export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
-  const router = useRouter();
   const [data] = useState<AdminOverviewStep1Data>(initialData);
   const [activeTab, setActiveTab] = useState<"all" | "reminders" | "payments" | "events">("reminders");
-  const [isPending, startTransition] = useTransition();
+  const isClientMounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const { greeting: istGreeting, dateText: istDateText } = isClientMounted
+    ? getIstGreetingAndDate()
+    : { greeting: "Welcome back", dateText: "" };
 
   // Step 2 Filter States
   const [followupEmployeeFilter, setFollowupEmployeeFilter] = useState<string>("ALL");
@@ -92,12 +118,6 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
   const [hoveredLeadBarLabel, setHoveredLeadBarLabel] = useState<string | null>(null);
   const [showSalesMenu, setShowSalesMenu] = useState(false);
   const [hoveredMonthlyBarKey, setHoveredMonthlyBarKey] = useState<string | null>(null);
-
-  const handleRefresh = () => {
-    startTransition(() => {
-      router.refresh();
-    });
-  };
 
   const handleResetReportFilters = () => {
     setReportSourceFilter("ALL");
@@ -610,53 +630,38 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300 w-full min-w-0">
-      {/* Executive Welcome & Telemetry Header */}
-      <Card className="p-6 sm:p-7 relative overflow-hidden text-slate-900 dark:text-white border border-slate-200/80 dark:border-white/[0.08] shadow-sm min-w-0">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 size-64 rounded-full bg-[#4F6DF5]/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-10 size-48 rounded-full bg-[#60A5FA]/10 blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10 min-w-0">
-          <div className="space-y-1 min-w-0">
-            <Badge tone="info">
-              <ShieldCheck className="size-3.5 mr-1 inline" />
-              Admin Control Center
-            </Badge>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight truncate">
-              Welcome back, {adminName}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl leading-relaxed">
-              Live operational dashboard with real-time Prisma metrics. Monitor financial milestones, lead activity, and pending client callbacks.
+      {/* Compact Dynamic Greeting Header */}
+      <Card className="px-5 py-4 sm:px-6 relative overflow-hidden text-slate-900 dark:text-white border border-slate-200/80 dark:border-white/[0.08] shadow-sm min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                {istGreeting}, {adminName}
+              </h1>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 shrink-0">
+                <ShieldCheck className="size-3" />
+                <span>Admin</span>
+              </span>
+            </div>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Admin Dashboard
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleRefresh}
-              disabled={isPending}
-              loading={isPending}
-              icon="RefreshCw"
-            >
-              {isPending ? "Syncing..." : "Sync DB"}
-            </Button>
-            <Link
-              href="/admin/leads"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#4F6DF5] to-[#60A5FA] hover:opacity-90 shadow-md shadow-[#4F6DF5]/25 transition-all hover:scale-[1.02] active:scale-[0.98] shrink-0"
-            >
-              <span>All Leads</span>
-              <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
+          {istDateText && (
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">
+              {istDateText}
+            </div>
+          )}
         </div>
       </Card>
 
       {/* STEP 1: Top Milestone & Tabbed Feed Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 lg:items-stretch gap-5 sm:gap-6 min-w-0">
         {/* Monthly Target Milestone Card (7 cols) */}
         <Link
           href="/admin/history/payments"
-          className="lg:col-span-7 block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+          className="lg:col-span-7 flex flex-col h-full group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
         >
         <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
           <div className="flex items-center justify-between gap-3 mb-4 flex-wrap sm:flex-nowrap">
@@ -726,22 +731,23 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
         </Link>
 
         {/* Interactive Reminders / Payments / Events Tab Panel (5 cols) */}
-        <div className="lg:col-span-5 min-w-0">
-          <Card className="overflow-hidden flex flex-col h-[260px] lg:h-[240px]">
+        <div className="lg:col-span-5 min-w-0 flex flex-col h-full">
+          <Card className="overflow-hidden flex flex-col h-[260px] lg:h-0 lg:min-h-full">
             {/* Tab Navigation Bar */}
-            <div className="p-2 sm:p-2.5 bg-slate-100/70 dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1 overflow-x-auto">
-              <div className="flex items-center gap-1 min-w-0">
+            <div className="px-2.5 py-2 bg-slate-100/70 dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 <button
+                  type="button"
                   onClick={() => setActiveTab("reminders")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "reminders"
-                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "reminders"
+                    ? "bg-[#4F6DF5] text-white shadow-sm shadow-[#4F6DF5]/30"
                     : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
                     }`}
                 >
-                  <Bell className="size-3.5" />
+                  <Bell className="size-3.5 shrink-0" />
                   <span>Lead Reminder</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === "reminders"
+                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "reminders"
                       ? "bg-white/20 text-white"
                       : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
                       }`}
@@ -751,16 +757,17 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setActiveTab("payments")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "payments"
-                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "payments"
+                    ? "bg-[#4F6DF5] text-white shadow-sm shadow-[#4F6DF5]/30"
                     : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
                     }`}
                 >
-                  <CreditCard className="size-3.5" />
+                  <CreditCard className="size-3.5 shrink-0" />
                   <span>Payments</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === "payments"
+                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "payments"
                       ? "bg-white/20 text-white"
                       : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
                       }`}
@@ -770,16 +777,17 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setActiveTab("events")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "events"
-                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "events"
+                    ? "bg-[#4F6DF5] text-white shadow-sm shadow-[#4F6DF5]/30"
                     : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
                     }`}
                 >
-                  <History className="size-3.5" />
+                  <History className="size-3.5 shrink-0" />
                   <span>Event</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === "events"
+                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "events"
                       ? "bg-white/20 text-white"
                       : "bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20"
                       }`}
@@ -790,19 +798,21 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               </div>
 
               <button
+                type="button"
                 onClick={() => setActiveTab("all")}
-                className={`p-1.5 rounded-lg text-xs transition-colors shrink-0 ${activeTab === "all"
+                className={`p-1.5 rounded-lg text-xs transition-colors shrink-0 cursor-pointer ${activeTab === "all"
                   ? "bg-slate-300 dark:bg-slate-700 text-slate-900 dark:text-white"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
                   }`}
                 title={`View All (${allTabsCount})`}
+                aria-label={`View All (${allTabsCount})`}
               >
                 <Layers className="size-3.5" />
               </button>
             </div>
 
             {/* Tab Feed Content Area */}
-            <div className="flex-1 overflow-y-auto p-3 sm:p-4 divide-y divide-slate-150 dark:divide-white/[0.05]">
+            <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 divide-y divide-slate-150 dark:divide-white/[0.05]">
               {/* TAB 1: Lead Reminders */}
               {(activeTab === "reminders" || activeTab === "all") && (
                 <>
