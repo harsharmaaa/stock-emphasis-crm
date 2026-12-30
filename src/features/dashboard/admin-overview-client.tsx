@@ -30,6 +30,7 @@ import { Card } from "@/src/components/ui/Card";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import { Select } from "@/src/components/ui/Select";
+import { TargetProgress } from "@/src/components/ui/TargetProgress";
 import { LeaderboardCard } from "./leaderboard-card";
 import type { AdminOverviewStep1Data, PerformerBarItem } from "./actions";
 
@@ -134,6 +135,26 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
       maximumFractionDigits: 0,
     }).format(val);
   };
+
+  // Target Pacing calculation (Current achievement vs expected progress based on days elapsed)
+  const targetPacing = useMemo(() => {
+    const now = new Date();
+    const totalDaysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const daysElapsed = Math.max(1, totalDaysInMonth - target.daysLeftInMonth);
+    const expectedPercent = Math.round((daysElapsed / totalDaysInMonth) * 100);
+    const diff = target.achievementPercent - expectedPercent;
+
+    if (target.achievementPercent >= 100) {
+      return { label: "Target Met", tone: "ok" as const, text: "Goal accomplished" };
+    }
+    if (diff >= 5) {
+      return { label: "Ahead of Pace", tone: "ok" as const, text: `+${diff}% vs month pacing` };
+    }
+    if (diff >= -10) {
+      return { label: "On Track", tone: "info" as const, text: "Meeting month trajectory" };
+    }
+    return { label: "Behind Pace", tone: "warn" as const, text: `${Math.abs(diff)}% behind pacing` };
+  }, [target.achievementPercent, target.daysLeftInMonth]);
 
   // Safe percentage helper for SVG Donut
   const calculateCircleDash = (value: number, total: number, circumference: number) => {
@@ -630,17 +651,17 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
         </div>
       </Card>
 
-      {/* STEP 1: Top Milestone & Operations Row */}
+      {/* STEP 1: Top Milestone & Tabbed Feed Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 min-w-0">
         {/* Monthly Target Milestone Card (7 cols) */}
         <Link
           href="/admin/history/payments"
           className="lg:col-span-7 block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
         >
-        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0">
+        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
           <div className="flex items-center justify-between gap-3 mb-4 flex-wrap sm:flex-nowrap">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2.5 rounded-2xl bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 shrink-0 shadow-xs">
+              <div className="w-10 h-10 rounded-2xl bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 flex items-center justify-center shrink-0 shadow-xs" aria-hidden="true">
                 <Target className="size-5 text-[#4F6DF5] dark:text-[#60A5FA]" />
               </div>
               <div className="min-w-0">
@@ -652,11 +673,14 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Badge tone="info">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
+              <Badge tone={target.achievementPercent >= 100 ? "ok" : "info"}>
                 {target.achievementPercent}%
               </Badge>
-              <span className="text-amber-500 dark:text-amber-400 font-semibold text-xs flex items-center gap-1">
+              <Badge tone={targetPacing.tone} dot>
+                {targetPacing.label}
+              </Badge>
+              <span className="text-amber-500 dark:text-amber-400 font-semibold text-xs flex items-center gap-1.5">
                 <Clock className="size-3.5" />
                 <span>
                   {target.daysLeftInMonth} Day{target.daysLeftInMonth === 1 ? "" : "s"} Left
@@ -669,9 +693,12 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
           <div className="space-y-3 min-w-0">
             <div className="flex items-baseline justify-between gap-2">
               <div className="min-w-0">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                  Achieved
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-[#4F6DF5] shrink-0" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block truncate">
+                    Achieved
+                  </span>
+                </div>
                 <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-baseline gap-1 mt-0.5 truncate">
                   <span className="text-slate-600 dark:text-slate-400 text-lg font-bold">₹</span>
                   <span>{formatINR(target.achievedAmount)}</span>
@@ -688,29 +715,248 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               </div>
             </div>
 
-            <div
-              role="progressbar"
-              aria-label="Monthly Target Progress"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={target.achievementPercent}
-              className="h-3 w-full rounded-full bg-slate-200/80 dark:bg-slate-800/80 overflow-hidden p-0.5"
-            >
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#4F6DF5] to-[#60A5FA] transition-all duration-700 shadow-sm"
-                style={{ width: `${Math.min(100, Math.max(3, target.achievementPercent))}%` }}
-              />
-            </div>
+            <TargetProgress
+              title="Milestone Completion"
+              caption={`${targetPacing.text} • ₹${formatINR(target.achievedAmount)} of ₹${formatINR(target.targetAmount)} goal`}
+              percent={target.achievementPercent}
+              className="mt-2 bg-white/40 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/[0.06]"
+            />
           </div>
         </Card>
         </Link>
 
-        {/* Today Activity Strip Card (5 cols) */}
-        <Link
-          href="/admin/activity"
-          className="lg:col-span-5 block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
-        >
-        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0">
+        {/* Interactive Reminders / Payments / Events Tab Panel (5 cols) */}
+        <div className="lg:col-span-5 min-w-0">
+          <Card className="overflow-hidden flex flex-col h-[260px] lg:h-[240px]">
+            {/* Tab Navigation Bar */}
+            <div className="p-2 sm:p-2.5 bg-slate-100/70 dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1 overflow-x-auto">
+              <div className="flex items-center gap-1 min-w-0">
+                <button
+                  onClick={() => setActiveTab("reminders")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "reminders"
+                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
+                    }`}
+                >
+                  <Bell className="size-3.5" />
+                  <span>Lead Reminder</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === "reminders"
+                      ? "bg-white/20 text-white"
+                      : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                      }`}
+                  >
+                    {totalTabReminders}
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab("payments")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "payments"
+                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
+                    }`}
+                >
+                  <CreditCard className="size-3.5" />
+                  <span>Payments</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === "payments"
+                      ? "bg-white/20 text-white"
+                      : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                      }`}
+                  >
+                    {totalTabPayments}
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab("events")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "events"
+                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
+                    }`}
+                >
+                  <History className="size-3.5" />
+                  <span>Event</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === "events"
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20"
+                      }`}
+                  >
+                    {totalTabEvents}
+                  </span>
+                </button>
+              </div>
+
+              <button
+                onClick={() => setActiveTab("all")}
+                className={`p-1.5 rounded-lg text-xs transition-colors shrink-0 ${activeTab === "all"
+                  ? "bg-slate-300 dark:bg-slate-700 text-slate-900 dark:text-white"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                  }`}
+                title={`View All (${allTabsCount})`}
+              >
+                <Layers className="size-3.5" />
+              </button>
+            </div>
+
+            {/* Tab Feed Content Area */}
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4 divide-y divide-slate-150 dark:divide-white/[0.05]">
+              {/* TAB 1: Lead Reminders */}
+              {(activeTab === "reminders" || activeTab === "all") && (
+                <>
+                  {remindersTab.leadReminders.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-2">
+                      <Bell className="size-8 text-slate-300 dark:text-slate-600" />
+                      <p className="text-xs font-medium">No pending lead reminders.</p>
+                      <span className="text-xs text-slate-500">
+                        Callbacks scheduled by telecallers will appear here.
+                      </span>
+                    </div>
+                  ) : (
+                    remindersTab.leadReminders.map((reminder) => (
+                      <div
+                        key={reminder.id}
+                        className="py-2.5 flex items-center justify-between gap-3 group hover:bg-slate-50/50 dark:hover:bg-white/[0.02] px-2 rounded-xl transition-colors"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA]">
+                              {reminder.name}
+                            </span>
+                            {reminder.leadResponse && (
+                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/20">
+                                {reminder.leadResponse}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono">
+                            <span className="flex items-center gap-1">
+                              <Phone className="size-3" />
+                              {reminder.mobile}
+                            </span>
+                            {reminder.assignedToName && (
+                              <span>• {reminder.assignedToName}</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 block">
+                            {new Date(reminder.callbackDate).toLocaleDateString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              timeZone: "Asia/Kolkata",
+                            })}
+                          </span>
+                          <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
+                            {new Date(reminder.callbackDate).toLocaleTimeString("en-IN", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: true,
+                              timeZone: "Asia/Kolkata",
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </>
+              )}
+
+              {/* TAB 2: Payments */}
+              {activeTab === "payments" && (
+                <>
+                  {remindersTab.recentPayments.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-2">
+                      <CreditCard className="size-8 text-slate-300 dark:text-slate-600" />
+                      <p className="text-xs font-medium">No recent payments recorded.</p>
+                      <span className="text-xs text-slate-500">
+                        Approved transactions will appear here in real-time.
+                      </span>
+                    </div>
+                  ) : (
+                    remindersTab.recentPayments.map((p) => (
+                      <div
+                        key={p.id}
+                        className="py-2.5 flex items-center justify-between gap-3 group px-2 rounded-xl"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                            {p.leadName}
+                          </p>
+                          <p className="text-xs text-slate-600 dark:text-slate-400 font-mono">
+                            {p.modeName || "Standard Mode"} {p.ownerName ? `• ${p.ownerName}` : ""}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
+                            +₹{formatINR(p.amount)}
+                          </div>
+                          <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
+                            {new Date(p.paymentDate).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              year: "numeric",
+                              timeZone: "Asia/Kolkata",
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </>
+              )}
+
+              {/* TAB 3: Events */}
+              {activeTab === "events" && (
+                <>
+                  {remindersTab.recentEvents.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-2">
+                      <History className="size-8 text-slate-300 dark:text-slate-600" />
+                      <p className="text-xs font-medium">No activity logged today.</p>
+                    </div>
+                  ) : (
+                    remindersTab.recentEvents.map((evt) => (
+                      <div
+                        key={evt.id}
+                        className="py-2.5 flex items-start justify-between gap-3 px-2 rounded-xl text-xs"
+                      >
+                        <div className="space-y-0.5 min-w-0">
+                          <span className="font-semibold text-slate-800 dark:text-slate-200 block truncate">
+                            {evt.action.replace(/_/g, " ")}
+                          </span>
+                          {evt.details && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
+                              {evt.details}
+                            </p>
+                          )}
+                        </div>
+                        <span className="text-xs text-slate-600 dark:text-slate-400 font-mono shrink-0">
+                          {new Date(evt.createdAt).toLocaleTimeString("en-IN", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: true,
+                            timeZone: "Asia/Kolkata",
+                          })}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </>
+              )}
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {/* STEP 1A: Full-Width Today Activity Strip */}
+      <Link
+        href="/admin/activity"
+        className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
+      >
+        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shrink-0">
               <Activity className="size-5" />
@@ -725,8 +971,8 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center min-w-0">
-            <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06] min-w-0">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center min-w-0">
+            <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06] min-w-0">
               <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
                 {todayActivity.allotedToday}
               </div>
@@ -734,7 +980,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 Alloted
               </span>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06] min-w-0">
+            <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06] min-w-0">
               <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
                 {todayActivity.transferredToday}
               </div>
@@ -742,7 +988,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 Transferred
               </span>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06] min-w-0">
+            <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06] min-w-0">
               <div className="text-xl sm:text-2xl font-black text-cyan-600 dark:text-cyan-400 truncate">
                 {todayActivity.fetchedToday}
               </div>
@@ -750,7 +996,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                 Fetched
               </span>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06] min-w-0">
+            <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.06] min-w-0">
               <div className="text-xl sm:text-2xl font-black text-[#4F6DF5] dark:text-[#60A5FA] truncate">
                 {todayActivity.updatedToday}
               </div>
@@ -760,8 +1006,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
             </div>
           </div>
         </Card>
-        </Link>
-      </div>
+      </Link>
 
       {/* STEP 1B: Dedicated 4-Column KPI Cards Grid (Consistent Heights & Generous Spacing) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 min-w-0">
@@ -987,373 +1232,143 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
         </Link>
       </div>
 
-      {/* STEP 1C: Real-time Feed & Quick Lead Status Strip */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 min-w-0">
-        {/* Interactive Reminders / Payments / Events Tab Panel (8 of 12 cols on LG) */}
-        <div className="lg:col-span-8 min-w-0">
-          <Card className="overflow-hidden flex flex-col h-[360px]">
-            {/* Tab Navigation Bar */}
-            <div className="p-2 sm:p-2.5 bg-slate-100/70 dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-1 overflow-x-auto">
-              <div className="flex items-center gap-1 min-w-0">
-                <button
-                  onClick={() => setActiveTab("reminders")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "reminders"
-                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
-                    }`}
-                >
-                  <Bell className="size-3.5" />
-                  <span>Lead Reminder</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === "reminders"
-                      ? "bg-white/20 text-white"
-                      : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
-                      }`}
-                  >
-                    {totalTabReminders}
-                  </span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab("payments")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "payments"
-                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
-                    }`}
-                >
-                  <CreditCard className="size-3.5" />
-                  <span>Payments</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === "payments"
-                      ? "bg-white/20 text-white"
-                      : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                      }`}
-                  >
-                    {totalTabPayments}
-                  </span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab("events")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${activeTab === "events"
-                    ? "bg-[#4F6DF5] text-white shadow-md shadow-[#4F6DF5]/30"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
-                    }`}
-                >
-                  <History className="size-3.5" />
-                  <span>Event</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${activeTab === "events"
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20"
-                      }`}
-                  >
-                    {totalTabEvents}
-                  </span>
-                </button>
-              </div>
-
-              <button
-                onClick={() => setActiveTab("all")}
-                className={`p-1.5 rounded-lg text-xs transition-colors shrink-0 ${activeTab === "all"
-                  ? "bg-slate-300 dark:bg-slate-700 text-slate-900 dark:text-white"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                  }`}
-                title={`View All (${allTabsCount})`}
-              >
-                <Layers className="size-3.5" />
-              </button>
-            </div>
-
-            {/* Tab Feed Content Area */}
-            <div className="flex-1 overflow-y-auto p-3 sm:p-4 divide-y divide-slate-150 dark:divide-white/[0.05]">
-              {/* TAB 1: Lead Reminders */}
-              {(activeTab === "reminders" || activeTab === "all") && (
-                <>
-                  {remindersTab.leadReminders.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-2">
-                      <Bell className="size-8 text-slate-300 dark:text-slate-600" />
-                      <p className="text-xs font-medium">No pending lead reminders.</p>
-                      <span className="text-xs text-slate-500">
-                        Callbacks scheduled by telecallers will appear here.
-                      </span>
-                    </div>
-                  ) : (
-                    remindersTab.leadReminders.map((reminder) => (
-                      <div
-                        key={reminder.id}
-                        className="py-2.5 flex items-center justify-between gap-3 group hover:bg-slate-50/50 dark:hover:bg-white/[0.02] px-2 rounded-xl transition-colors"
-                      >
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA]">
-                              {reminder.name}
-                            </span>
-                            {reminder.leadResponse && (
-                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/20">
-                                {reminder.leadResponse}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono">
-                            <span className="flex items-center gap-1">
-                              <Phone className="size-3" />
-                              {reminder.mobile}
-                            </span>
-                            {reminder.assignedToName && (
-                              <span>• {reminder.assignedToName}</span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 block">
-                            {new Date(reminder.callbackDate).toLocaleDateString("en-IN", {
-                              day: "numeric",
-                              month: "short",
-                              timeZone: "Asia/Kolkata",
-                            })}
-                          </span>
-                          <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
-                            {new Date(reminder.callbackDate).toLocaleTimeString("en-IN", {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                              hour12: true,
-                              timeZone: "Asia/Kolkata",
-                            })}
-                          </span>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </>
-              )}
-
-              {/* TAB 2: Payments */}
-              {activeTab === "payments" && (
-                <>
-                  {remindersTab.recentPayments.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-2">
-                      <CreditCard className="size-8 text-slate-300 dark:text-slate-600" />
-                      <p className="text-xs font-medium">No recent payments recorded.</p>
-                      <span className="text-xs text-slate-500">
-                        Approved transactions will appear here in real-time.
-                      </span>
-                    </div>
-                  ) : (
-                    remindersTab.recentPayments.map((p) => (
-                      <div
-                        key={p.id}
-                        className="py-2.5 flex items-center justify-between gap-3 group px-2 rounded-xl"
-                      >
-                        <div className="min-w-0 space-y-0.5">
-                          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                            {p.leadName}
-                          </p>
-                          <p className="text-xs text-slate-600 dark:text-slate-400 font-mono">
-                            {p.modeName || "Standard Mode"} {p.ownerName ? `• ${p.ownerName}` : ""}
-                          </p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-                            +₹{formatINR(p.amount)}
-                          </div>
-                          <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
-                            {new Date(p.paymentDate).toLocaleDateString("en-IN", {
-                              day: "2-digit",
-                              month: "2-digit",
-                              year: "numeric",
-                              timeZone: "Asia/Kolkata",
-                            })}
-                          </span>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </>
-              )}
-
-              {/* TAB 3: Events */}
-              {activeTab === "events" && (
-                <>
-                  {remindersTab.recentEvents.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-2">
-                      <History className="size-8 text-slate-300 dark:text-slate-600" />
-                      <p className="text-xs font-medium">No activity logged today.</p>
-                    </div>
-                  ) : (
-                    remindersTab.recentEvents.map((evt) => (
-                      <div
-                        key={evt.id}
-                        className="py-2.5 flex items-start justify-between gap-3 px-2 rounded-xl text-xs"
-                      >
-                        <div className="space-y-0.5 min-w-0">
-                          <span className="font-semibold text-slate-800 dark:text-slate-200 block truncate">
-                            {evt.action.replace(/_/g, " ")}
-                          </span>
-                          {evt.details && (
-                            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
-                              {evt.details}
-                            </p>
-                          )}
-                        </div>
-                        <span className="text-xs text-slate-600 dark:text-slate-400 font-mono shrink-0">
-                          {new Date(evt.createdAt).toLocaleTimeString("en-IN", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            hour12: true,
-                            timeZone: "Asia/Kolkata",
-                          })}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </>
-              )}
-            </div>
-          </Card>
+      {/* STEP 1C: Full-Width Lead Status Directory */}
+      <Card className="p-5 flex flex-col justify-between min-w-0">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.06] mb-3">
+          <div className="flex items-center gap-2">
+            <Layers className="size-4 text-[#4F6DF5] dark:text-[#60A5FA]" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+              Lead Status Directory
+            </h3>
+          </div>
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+            Quick Nav
+          </span>
         </div>
 
-        {/* Lead Status Quick Strip (4 of 12 cols on LG) */}
-        <div className="lg:col-span-4 min-w-0">
-          <Card className="p-5 h-full flex flex-col justify-between min-w-0">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-white/[0.06] mb-2">
-              <div className="flex items-center gap-2">
-                <Layers className="size-4 text-[#4F6DF5] dark:text-[#60A5FA]" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                  Lead Status Directory
-                </h3>
-              </div>
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                Quick Nav
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {/* Unread */}
+          <Link
+            href="/admin/leads?status=UNREAD"
+            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06] hover:border-[#4F6DF5]/40 hover:bg-[#4F6DF5]/5 transition-all group"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="size-2 rounded-full bg-slate-400 group-hover:bg-[#4F6DF5] transition-colors" />
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Unread Leads
               </span>
             </div>
-
-            <div className="grid grid-cols-1 gap-2 flex-1 justify-center">
-              {/* Unread */}
-              <Link
-                href="/admin/leads?status=UNREAD"
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06] hover:border-[#4F6DF5]/40 hover:bg-[#4F6DF5]/5 transition-all group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="size-2 rounded-full bg-slate-400 group-hover:bg-[#4F6DF5] transition-colors" />
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Unread Leads
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-base font-black text-slate-900 dark:text-white group-hover:text-[#4F6DF5] transition-colors">
-                    {leadStatusStrip.unreadCount}
-                  </span>
-                  <ArrowRight className="size-3.5 text-slate-600 dark:text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </Link>
-
-              {/* Read */}
-              <Link
-                href="/admin/leads?status=READ"
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06] hover:border-[#4F6DF5]/40 hover:bg-[#4F6DF5]/5 transition-all group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="size-2 rounded-full bg-blue-400 group-hover:bg-[#4F6DF5] transition-colors" />
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Read Leads
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-base font-black text-slate-900 dark:text-white group-hover:text-[#4F6DF5] transition-colors">
-                    {leadStatusStrip.readCount}
-                  </span>
-                  <ArrowRight className="size-3.5 text-slate-600 dark:text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </Link>
-
-              {/* Followup */}
-              <Link
-                href="/admin/leads?status=FOLLOW_UP"
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-amber-500/5 border border-amber-500/20 hover:border-amber-500/40 hover:bg-amber-500/10 transition-all group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="size-2 rounded-full bg-amber-500" />
-                  <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-                    Followups
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-base font-black text-amber-600 dark:text-amber-400">
-                    {leadStatusStrip.followupCount}
-                  </span>
-                  <ArrowRight className="size-3.5 text-amber-500 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </Link>
-
-              {/* Client */}
-              <Link
-                href="/admin/leads?status=CLIENT"
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 hover:border-emerald-500/40 hover:bg-emerald-500/10 transition-all group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="size-2 rounded-full bg-emerald-500" />
-                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                    Converted Clients
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
-                    {leadStatusStrip.clientCount}
-                  </span>
-                  <ArrowRight className="size-3.5 text-emerald-500 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </Link>
-
-              {/* Trials & Disposed compact row */}
-              <div className="grid grid-cols-2 gap-2">
-                <Link
-                  href="/admin/leads?status=TRIAL"
-                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-violet-500/5 border border-violet-500/20 hover:border-violet-500/40 hover:bg-violet-500/10 transition-all group"
-                >
-                  <span className="text-xs font-semibold text-violet-700 dark:text-violet-300">
-                    Trials
-                  </span>
-                  <span className="text-sm font-black text-violet-600 dark:text-violet-400">
-                    {leadStatusStrip.trialCount}
-                  </span>
-                </Link>
-                <Link
-                  href="/admin/leads?status=DISPOSED"
-                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-rose-500/5 border border-rose-500/20 hover:border-rose-500/40 hover:bg-rose-500/10 transition-all group"
-                >
-                  <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">
-                    Disposed
-                  </span>
-                  <span className="text-sm font-black text-rose-600 dark:text-rose-400">
-                    {leadStatusStrip.disposedCount}
-                  </span>
-                </Link>
-              </div>
-
-              {/* Total Leads */}
-              <Link
-                href="/admin/leads"
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#4F6DF5]/10 border border-[#4F6DF5]/25 hover:border-[#4F6DF5]/50 hover:bg-[#4F6DF5]/15 transition-all group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="size-2 rounded-full bg-[#4F6DF5]" />
-                  <span className="text-xs font-bold text-[#4F6DF5] dark:text-[#60A5FA]">
-                    All Leads (Total)
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-base font-black text-[#4F6DF5] dark:text-[#60A5FA]">
-                    {leadStatusStrip.totalLeadsCount}
-                  </span>
-                  <ArrowRight className="size-3.5 text-[#4F6DF5] group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </Link>
+            <div className="flex items-center gap-1.5">
+              <span className="text-base font-black text-slate-900 dark:text-white group-hover:text-[#4F6DF5] transition-colors">
+                {leadStatusStrip.unreadCount}
+              </span>
+              <ArrowRight className="size-3.5 text-slate-600 dark:text-slate-400 group-hover:translate-x-0.5 transition-transform" />
             </div>
-          </Card>
+          </Link>
+
+          {/* Read */}
+          <Link
+            href="/admin/leads?status=READ"
+            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06] hover:border-[#4F6DF5]/40 hover:bg-[#4F6DF5]/5 transition-all group"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="size-2 rounded-full bg-blue-400 group-hover:bg-[#4F6DF5] transition-colors" />
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Read Leads
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-base font-black text-slate-900 dark:text-white group-hover:text-[#4F6DF5] transition-colors">
+                {leadStatusStrip.readCount}
+              </span>
+              <ArrowRight className="size-3.5 text-slate-600 dark:text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </Link>
+
+          {/* Followup */}
+          <Link
+            href="/admin/leads?status=FOLLOW_UP"
+            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-amber-500/5 border border-amber-500/20 hover:border-amber-500/40 hover:bg-amber-500/10 transition-all group"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="size-2 rounded-full bg-amber-500" />
+              <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                Followups
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-base font-black text-amber-600 dark:text-amber-400">
+                {leadStatusStrip.followupCount}
+              </span>
+              <ArrowRight className="size-3.5 text-amber-500 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </Link>
+
+          {/* Client */}
+          <Link
+            href="/admin/leads?status=CLIENT"
+            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 hover:border-emerald-500/40 hover:bg-emerald-500/10 transition-all group"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="size-2 rounded-full bg-emerald-500" />
+              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                Converted Clients
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
+                {leadStatusStrip.clientCount}
+              </span>
+              <ArrowRight className="size-3.5 text-emerald-500 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </Link>
+
+          {/* Trials & Disposed compact row */}
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href="/admin/leads?status=TRIAL"
+              className="flex items-center justify-between px-3 py-2 rounded-xl bg-violet-500/5 border border-violet-500/20 hover:border-violet-500/40 hover:bg-violet-500/10 transition-all group"
+            >
+              <span className="text-xs font-semibold text-violet-700 dark:text-violet-300">
+                Trials
+              </span>
+              <span className="text-sm font-black text-violet-600 dark:text-violet-400">
+                {leadStatusStrip.trialCount}
+              </span>
+            </Link>
+            <Link
+              href="/admin/leads?status=DISPOSED"
+              className="flex items-center justify-between px-3 py-2 rounded-xl bg-rose-500/5 border border-rose-500/20 hover:border-rose-500/40 hover:bg-rose-500/10 transition-all group"
+            >
+              <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                Disposed
+              </span>
+              <span className="text-sm font-black text-rose-600 dark:text-rose-400">
+                {leadStatusStrip.disposedCount}
+              </span>
+            </Link>
+          </div>
+
+          {/* Total Leads */}
+          <Link
+            href="/admin/leads"
+            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#4F6DF5]/10 border border-[#4F6DF5]/25 hover:border-[#4F6DF5]/50 hover:bg-[#4F6DF5]/15 transition-all group"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="size-2 rounded-full bg-[#4F6DF5]" />
+              <span className="text-xs font-bold text-[#4F6DF5] dark:text-[#60A5FA]">
+                All Leads (Total)
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-base font-black text-[#4F6DF5] dark:text-[#60A5FA]">
+                {leadStatusStrip.totalLeadsCount}
+              </span>
+              <ArrowRight className="size-3.5 text-[#4F6DF5] group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </Link>
         </div>
-      </div>
+      </Card>
 
       {/* STEP 2: 2-Column Reports Row (New Followup Report & Lead Fetch Report) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">

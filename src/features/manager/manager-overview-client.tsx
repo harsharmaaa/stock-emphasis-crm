@@ -30,6 +30,7 @@ import { Card } from "@/src/components/ui/Card";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import { Select } from "@/src/components/ui/Select";
+import { TargetProgress } from "@/src/components/ui/TargetProgress";
 import { LeaderboardCard } from "@/src/features/dashboard/leaderboard-card";
 import type { ManagerOverviewStep1Data, ManagerPerformerBarItem } from "./types";
 
@@ -137,6 +138,26 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
       maximumFractionDigits: 0,
     }).format(val);
   };
+
+  // Target Pacing calculation (Current achievement vs expected progress based on days elapsed)
+  const targetPacing = useMemo(() => {
+    const now = new Date();
+    const totalDaysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const daysElapsed = Math.max(1, totalDaysInMonth - target.daysLeftInMonth);
+    const expectedPercent = Math.round((daysElapsed / totalDaysInMonth) * 100);
+    const diff = target.achievementPercent - expectedPercent;
+
+    if (target.achievementPercent >= 100) {
+      return { label: "Target Met", tone: "ok" as const, text: "Goal accomplished" };
+    }
+    if (diff >= 5) {
+      return { label: "Ahead of Pace", tone: "ok" as const, text: `+${diff}% vs month pacing` };
+    }
+    if (diff >= -10) {
+      return { label: "On Track", tone: "info" as const, text: "Meeting month trajectory" };
+    }
+    return { label: "Behind Pace", tone: "warn" as const, text: `${Math.abs(diff)}% behind pacing` };
+  }, [target.achievementPercent, target.daysLeftInMonth]);
 
   // Safe percentage helper for SVG Donut visual
   const calculateCircleDash = (value: number, total: number, circumference: number) => {
@@ -668,10 +689,10 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
           href="/manager/history/payments"
           className="lg:col-span-7 block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
         >
-        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0">
+        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0 glass hover:shadow-lg hover:shadow-[#4F6DF5]/5">
           <div className="flex items-center justify-between gap-3 mb-4 flex-wrap sm:flex-nowrap">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2.5 rounded-2xl bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 shrink-0 shadow-xs">
+              <div className="w-10 h-10 rounded-2xl bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 flex items-center justify-center shrink-0 shadow-xs" aria-hidden="true">
                 <Target className="size-5 text-[#4F6DF5] dark:text-[#60A5FA]" />
               </div>
               <div className="min-w-0">
@@ -683,11 +704,14 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Badge tone="info">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
+              <Badge tone={target.achievementPercent >= 100 ? "ok" : "info"}>
                 {target.achievementPercent}%
               </Badge>
-              <span className="text-amber-500 dark:text-amber-400 font-semibold text-xs flex items-center gap-1">
+              <Badge tone={targetPacing.tone} dot>
+                {targetPacing.label}
+              </Badge>
+              <span className="text-amber-500 dark:text-amber-400 font-semibold text-xs flex items-center gap-1.5">
                 <Clock className="size-3.5" />
                 <span>
                   {target.daysLeftInMonth} Day{target.daysLeftInMonth === 1 ? "" : "s"} Left
@@ -722,19 +746,12 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
               </div>
             </div>
 
-            <div
-              role="progressbar"
-              aria-label="Monthly Target Progress"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={target.achievementPercent}
-              className="h-3 w-full rounded-full bg-slate-200/80 dark:bg-slate-800/80 overflow-hidden p-0.5"
-            >
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#4F6DF5] to-[#60A5FA] transition-all duration-700 shadow-sm"
-                style={{ width: `${Math.min(100, Math.max(target.achievedAmount > 0 ? 3 : 0, target.achievementPercent))}%` }}
-              />
-            </div>
+            <TargetProgress
+              title="Milestone Completion"
+              caption={`${targetPacing.text} • ₹${formatINR(target.achievedAmount)} of ₹${formatINR(target.targetAmount)} goal`}
+              percent={target.achievementPercent}
+              className="mt-2 bg-white/40 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/[0.06]"
+            />
           </div>
         </Card>
         </Link>

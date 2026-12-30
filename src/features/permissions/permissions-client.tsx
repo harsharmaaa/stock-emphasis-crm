@@ -14,8 +14,11 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
-  ChevronsUpDown,
   RotateCcw,
+  SlidersHorizontal,
+  Copy,
+  Eraser,
+  Info,
 } from "lucide-react";
 import {
   PageHeader,
@@ -46,6 +49,8 @@ import {
 } from "./actions";
 
 type PermissionsTab = "MASTER" | "PROFILE" | "EMPLOYEE";
+type ModuleKey = keyof PermissionMatrix;
+type BooleanModuleKey = Exclude<ModuleKey, "leads">;
 
 interface PermissionsClientProps {
   initialMaster: PermissionMatrix;
@@ -53,236 +58,699 @@ interface PermissionsClientProps {
   initialEmployees: PermissionEmployeeOption[];
 }
 
-type BooleanModuleKey = Exclude<keyof PermissionMatrix, "leads">;
-
 interface FieldSpec {
   key: string;
   label: string;
+  description: string;
+  advanced?: boolean;
 }
 
 interface ModuleSpec {
   key: BooleanModuleKey;
   title: string;
   description: string;
+  tier: "CORE" | "ADVANCED";
   fields: FieldSpec[];
 }
 
-const LEADS_SECTION_FIELDS: Array<{ key: keyof LeadsSectionPermissions; label: string }> = [
-  { key: "unreadRead", label: "Unread / Read" },
-  { key: "followups", label: "Followups" },
-  { key: "trials", label: "Trials" },
-  { key: "clients", label: "Clients" },
-  { key: "disposedLeads", label: "Disposed Leads" },
-  { key: "deletedLeads", label: "Deleted Leads" },
-  { key: "unallocatedLeads", label: "Unallocated Leads" },
-  { key: "addLead", label: "Add Lead" },
-  { key: "hideMobile", label: "Hide Mobile" },
-  { key: "hideTimeline", label: "Hide Timeline" },
-  { key: "changeUser", label: "Change User" },
-  { key: "clientPortal", label: "Client Portal" },
+interface LeadsSectionSpec {
+  key: keyof LeadsSectionPermissions;
+  label: string;
+  description: string;
+  advanced?: boolean;
+}
+
+const LEADS_META = {
+  key: "leads" as const,
+  title: "Leads",
+  description: "Control which leads an employee can view, create, and manage.",
+};
+
+const LEADS_SECTION_FIELDS: LeadsSectionSpec[] = [
+  {
+    key: "unreadRead",
+    label: "View Unread & Read Leads",
+    description: "Access the main incoming and active leads queue.",
+  },
+  {
+    key: "followups",
+    label: "View Follow-ups",
+    description: "Open scheduled follow-up reminders and callback lists.",
+  },
+  {
+    key: "trials",
+    label: "View Trial Leads",
+    description: "See leads currently enrolled in a free trial.",
+  },
+  {
+    key: "clients",
+    label: "View Converted Clients",
+    description: "Access the list of paying customers and active clients.",
+  },
+  {
+    key: "disposedLeads",
+    label: "View Disposed Leads",
+    description: "Browse leads marked as closed, lost, or disposed.",
+  },
+  {
+    key: "addLead",
+    label: "Add New Lead",
+    description: "Create and submit new leads manually into the CRM.",
+  },
+  {
+    key: "hideMobile",
+    label: "Mask Mobile Numbers",
+    description: "Hide full phone numbers in lead lists and detail views for privacy.",
+  },
+  {
+    key: "hideTimeline",
+    label: "Hide Activity Timeline",
+    description: "Conceal historical status changes, notes, and call logs on leads.",
+  },
+  // Advanced / unwired by default
+  {
+    key: "deletedLeads",
+    label: "View Deleted Leads",
+    description: "Access soft-deleted leads in the archive.",
+    advanced: true,
+  },
+  {
+    key: "unallocatedLeads",
+    label: "View Unallocated Leads",
+    description: "See leads not yet assigned to any agent.",
+    advanced: true,
+  },
+  {
+    key: "changeUser",
+    label: "Reassign Lead Owner",
+    description: "Change the assigned user on an existing lead.",
+    advanced: true,
+  },
+  {
+    key: "clientPortal",
+    label: "Client Portal Access",
+    description: "View or manage client-facing portal details.",
+    advanced: true,
+  },
 ];
 
 const MODULE_SPECS: ModuleSpec[] = [
+  // Core 6 boolean modules (Leads is #1 -> 7 Core Active Modules total)
   {
-    key: "trial",
-    title: "Trial",
-    description: "Free trial lifecycle, auto-approval, and approval authority.",
+    key: "leadUpdate",
+    title: "Lead Update & Fetch",
+    description: "Allow fetching new leads from the pool and placing calls.",
+    tier: "CORE",
     fields: [
-      { key: "stopRun", label: "Stop / Run" },
-      { key: "autoApproval", label: "Auto Approval" },
-      { key: "approveTrials", label: "Approve Trials" },
+      {
+        key: "leadFetch",
+        label: "Fetch New Leads",
+        description: "Pull fresh unallocated leads into their personal queue.",
+      },
+      {
+        key: "clickToCall",
+        label: "Click-to-Call Dialing",
+        description: "Initiate outbound calls directly from lead records.",
+      },
+      {
+        key: "leadDelete",
+        label: "Delete Leads",
+        description: "Move leads to deleted status from the lead detail view.",
+        advanced: true,
+      },
     ],
   },
   {
     key: "payment",
-    title: "Payment",
-    description: "Payment entry, approval, and mandatory KYC/client validation rules.",
+    title: "Payments",
+    description: "Manage client payment entries, edits, approvals, and comments.",
+    tier: "CORE",
     fields: [
-      { key: "add", label: "Add" },
-      { key: "edit", label: "Edit" },
-      { key: "approve", label: "Approve" },
-      { key: "emailMandatory", label: "Email Mandatory" },
-      { key: "panMandatory", label: "PAN Mandatory" },
-      { key: "aadhaarMandatory", label: "Aadhaar Mandatory" },
-      { key: "dobMandatory", label: "DOB Mandatory" },
-      { key: "agreementMandatory", label: "Agreement Mandatory" },
-      { key: "addAnotherClientsPayment", label: "Add Another Client's Payment" },
-      { key: "viewComments", label: "View Comments" },
+      {
+        key: "add",
+        label: "Add New Payment",
+        description: "Record a new payment transaction for a client.",
+      },
+      {
+        key: "edit",
+        label: "Edit Payment",
+        description: "Modify details of an existing payment entry.",
+      },
+      {
+        key: "approve",
+        label: "Approve / Reject Payment",
+        description: "Verify and approve or reject submitted payments.",
+      },
+      {
+        key: "addAnotherClientsPayment",
+        label: "Add Payment for Another Client",
+        description: "Record payments for clients owned by other agents.",
+      },
+      {
+        key: "viewComments",
+        label: "View Payment Comments",
+        description: "Read internal review notes and approval comments on payments.",
+      },
+      {
+        key: "emailMandatory",
+        label: "Require Client Email",
+        description: "Enforce a valid email address before saving a payment.",
+        advanced: true,
+      },
+      {
+        key: "panMandatory",
+        label: "Require PAN Number",
+        description: "Enforce PAN verification before saving a payment.",
+        advanced: true,
+      },
+      {
+        key: "aadhaarMandatory",
+        label: "Require Aadhaar Number",
+        description: "Enforce Aadhaar details before saving a payment.",
+        advanced: true,
+      },
+      {
+        key: "dobMandatory",
+        label: "Require Date of Birth",
+        description: "Enforce client date of birth before saving a payment.",
+        advanced: true,
+      },
+      {
+        key: "agreementMandatory",
+        label: "Require Signed Agreement",
+        description: "Block payment submission unless a client agreement is on file.",
+        advanced: true,
+      },
     ],
   },
   {
     key: "invoice",
-    title: "Invoice",
-    description: "Invoice generation, updates, downloads, and approval controls.",
+    title: "Invoices",
+    description: "Control invoice updates, PDF downloads, approvals, and comments.",
+    tier: "CORE",
     fields: [
-      { key: "update", label: "Edit / Update" },
-      { key: "stopRun", label: "Stop / Run" },
-      { key: "download", label: "Download" },
-      { key: "invoiceSettings", label: "Invoice Settings" },
-      { key: "approve", label: "Approve" },
-      { key: "viewComments", label: "View Comments" },
+      {
+        key: "update",
+        label: "Edit / Update Invoice",
+        description: "Modify invoice line items, status, or billing details.",
+      },
+      {
+        key: "download",
+        label: "Download Invoice",
+        description: "Export and download invoice PDFs.",
+      },
+      {
+        key: "approve",
+        label: "Approve Invoice",
+        description: "Finalize and approve generated invoices.",
+      },
+      {
+        key: "viewComments",
+        label: "View Invoice Comments",
+        description: "Read internal audit notes and approval comments on invoices.",
+      },
+      {
+        key: "stopRun",
+        label: "Pause / Resume Invoice",
+        description: "Temporarily stop or resume recurring invoice runs.",
+        advanced: true,
+      },
+      {
+        key: "invoiceSettings",
+        label: "Invoice Settings",
+        description: "Configure invoice numbering, tax, and template settings.",
+        advanced: true,
+      },
     ],
   },
   {
-    key: "leadUpdate",
-    title: "Lead Update",
-    description: "Lead fetching, deletion, and click-to-call actions.",
+    key: "trial",
+    title: "Trials",
+    description: "Grant access to view and work with client free trials.",
+    tier: "CORE",
     fields: [
-      { key: "leadFetch", label: "Lead Fetch" },
-      { key: "leadDelete", label: "Lead Delete" },
-      { key: "clickToCall", label: "Click to Call" },
+      {
+        key: "stopRun",
+        label: "Stop / Resume Trial",
+        description: "Manually pause or restart an active free trial.",
+        advanced: true,
+      },
+      {
+        key: "autoApproval",
+        label: "Auto-Approve Trials",
+        description: "Automatically approve trial requests without manual review.",
+        advanced: true,
+      },
+      {
+        key: "approveTrials",
+        label: "Approve Trial Requests",
+        description: "Manually approve or reject pending trial requests.",
+        advanced: true,
+      },
     ],
   },
   {
-    key: "leadUpload",
-    title: "Lead Upload & Allotment",
-    description: "Lead sources, fetch limits, manual allotment, and auto-recycle.",
+    key: "report",
+    title: "Reports",
+    description: "Access invoice analytics and export report data to CSV.",
+    tier: "CORE",
     fields: [
-      { key: "leadSourceEnabled", label: "Lead Source Enabled" },
-      { key: "leadSourceAddUpdate", label: "Lead Source Add / Update" },
-      { key: "leadSourceAllSource", label: "Lead Source All Source" },
-      { key: "leadSourceDelete", label: "Lead Source Delete" },
-      { key: "fetchLimitEnabled", label: "Fetch Limit Enabled" },
-      { key: "fetchLimitAddUpdate", label: "Fetch Limit Add / Update" },
-      { key: "fetchLimitDelete", label: "Fetch Limit Delete" },
-      { key: "leadAllotment", label: "Lead Allotment" },
-      { key: "autoAllotmentSetting", label: "Auto Allotment Setting" },
-      { key: "autoRecycleSetting", label: "Auto Recycle Setting" },
+      {
+        key: "invoice",
+        label: "View Invoice Reports",
+        description: "Open billing, revenue, and invoice summary reports.",
+      },
+      {
+        key: "exportCsv",
+        label: "Export Reports to CSV",
+        description: "Download report tables as CSV spreadsheets.",
+      },
+      {
+        key: "work",
+        label: "Work & Activity Reports",
+        description: "View daily agent activity and follow-up metrics.",
+        advanced: true,
+      },
+      {
+        key: "sales",
+        label: "Sales Performance Reports",
+        description: "View closed deals and sales conversion analytics.",
+        advanced: true,
+      },
+      {
+        key: "leadSource",
+        label: "Lead Source Reports",
+        description: "Analyze lead volume and conversion by source.",
+        advanced: true,
+      },
+      {
+        key: "tips",
+        label: "Tips Reports",
+        description: "View advisory tips delivery and engagement reports.",
+        advanced: true,
+      },
+      {
+        key: "gst",
+        label: "GST & Tax Reports",
+        description: "Access GST summary and tax compliance statements.",
+        advanced: true,
+      },
     ],
   },
   {
-    key: "leadOperation",
-    title: "Lead Operation",
-    description: "Bulk lead transfer, recycling, export, dispose, and deletion.",
+    key: "communication",
+    title: "Communication",
+    description: "Enable internal mail, team chat, and broadcast messaging.",
+    tier: "CORE",
     fields: [
-      { key: "leadTransfer", label: "Lead Transfer" },
-      { key: "sourceTransfer", label: "Source Transfer" },
-      { key: "leadRecycle", label: "Lead Recycle" },
-      { key: "export", label: "Export" },
-      { key: "bulkDispose", label: "Bulk Dispose" },
-      { key: "bulkDelete", label: "Bulk Delete" },
-      { key: "deleteForever", label: "Delete Forever" },
+      {
+        key: "internalMailing",
+        label: "Internal Mailing",
+        description: "Send and receive internal messages with teammates.",
+      },
+      {
+        key: "chating",
+        label: "Team Chat",
+        description: "Use real-time 1-on-1 and group chat inside the CRM.",
+      },
+      {
+        key: "chatBroadcast",
+        label: "Send Chat Broadcasts",
+        description: "Post announcements to multiple team members at once.",
+      },
+      {
+        key: "updateNoticeboard",
+        label: "Update Noticeboard",
+        description: "Post or edit company-wide noticeboard announcements.",
+        advanced: true,
+      },
+      {
+        key: "whatsappTemplate",
+        label: "WhatsApp Templates",
+        description: "Use pre-approved WhatsApp message templates.",
+        advanced: true,
+      },
+      {
+        key: "whatsappChat",
+        label: "WhatsApp Chat",
+        description: "Send and receive live WhatsApp messages with clients.",
+        advanced: true,
+      },
     ],
   },
+  // Advanced / Upcoming / Admin-Only Modules (hidden behind opt-in toggle)
   {
     key: "compliance",
     title: "Compliance",
     description: "Client agreements, risk profile management (RPM), and KYC.",
+    tier: "ADVANCED",
     fields: [
-      { key: "agreementEnabled", label: "Agreement Enabled" },
-      { key: "agreementUpload", label: "Agreement Upload" },
-      { key: "agreementApprove", label: "Agreement Approve" },
-      { key: "rpmEnabled", label: "RPM Enabled" },
-      { key: "rpmAdd", label: "RPM Add" },
-      { key: "rpmUpdate", label: "RPM Update" },
-      { key: "rpmDownload", label: "RPM Download" },
-      { key: "kycEnabled", label: "KYC Enabled" },
-      { key: "kycUpload", label: "KYC Upload" },
+      { key: "agreementEnabled", label: "Agreements Access", description: "View client agreement records and status." },
+      { key: "agreementUpload", label: "Upload Agreements", description: "Upload signed client agreement documents." },
+      { key: "agreementApprove", label: "Approve Agreements", description: "Review and approve uploaded client agreements." },
+      { key: "rpmEnabled", label: "Risk Profile (RPM) Access", description: "View client risk profile assessments." },
+      { key: "rpmAdd", label: "Create Risk Profile", description: "Add a new RPM assessment for a client." },
+      { key: "rpmUpdate", label: "Update Risk Profile", description: "Modify existing RPM assessment details." },
+      { key: "rpmDownload", label: "Download Risk Profile", description: "Export RPM documents as PDF." },
+      { key: "kycEnabled", label: "KYC Access", description: "View client KYC verification status." },
+      { key: "kycUpload", label: "Upload KYC Documents", description: "Upload identity and address verification files." },
     ],
   },
   {
     key: "sms",
     title: "SMS",
     description: "SMS templates, custom messaging, and delivery logs.",
+    tier: "ADVANCED",
     fields: [
-      { key: "sendTemplate", label: "Send Template" },
-      { key: "customSms", label: "Custom SMS" },
-      { key: "smsLogs", label: "SMS Logs" },
+      { key: "sendTemplate", label: "Send Template SMS", description: "Dispatch pre-approved SMS templates to leads." },
+      { key: "customSms", label: "Send Custom SMS", description: "Compose and send free-form SMS messages." },
+      { key: "smsLogs", label: "View SMS Logs", description: "Inspect outbound SMS delivery history." },
     ],
   },
   {
     key: "email",
     title: "Email",
     description: "Outbound email template dispatch.",
-    fields: [{ key: "sendTemplate", label: "Send Template" }],
+    tier: "ADVANCED",
+    fields: [
+      { key: "sendTemplate", label: "Send Template Email", description: "Send pre-configured email templates to leads and clients." },
+    ],
   },
   {
     key: "callingReport",
     title: "Calling Report",
     description: "Live call monitoring, CDR logs, and telephony server settings.",
+    tier: "ADVANCED",
     fields: [
-      { key: "callMonitor", label: "Call Monitor" },
-      { key: "callingLogs", label: "Calling Logs" },
-      { key: "serverSettings", label: "Server Settings" },
+      { key: "callMonitor", label: "Live Call Monitor", description: "Monitor ongoing agent calls in real time." },
+      { key: "callingLogs", label: "View Calling Logs", description: "Browse historical call detail records (CDR)." },
+      { key: "serverSettings", label: "Telephony Server Settings", description: "Configure VoIP and dialer server connections." },
     ],
   },
   {
     key: "tips",
     title: "Tips",
     description: "Advisory tips messenger, deletion, scripts, and SMS alerts.",
+    tier: "ADVANCED",
     fields: [
-      { key: "messengerEnabled", label: "Messenger Enabled" },
-      { key: "deleteTips", label: "Delete Tips" },
-      { key: "scriptSettings", label: "Script Settings" },
-      { key: "smsOn", label: "SMS On" },
+      { key: "messengerEnabled", label: "Tips Messenger", description: "Send advisory tips through the messenger." },
+      { key: "deleteTips", label: "Delete Tips", description: "Remove previously sent advisory tips." },
+      { key: "scriptSettings", label: "Script Settings", description: "Manage advisory script configurations." },
+      { key: "smsOn", label: "SMS Alerts for Tips", description: "Trigger SMS notifications when tips are published." },
     ],
   },
   {
-    key: "report",
-    title: "Reports",
-    description: "Work, sales, lead source, tips, invoice, and GST analytics.",
+    key: "leadUpload",
+    title: "Lead Upload & Allotment",
+    description: "Lead sources, fetch limits, manual allotment, and auto-recycle.",
+    tier: "ADVANCED",
     fields: [
-      { key: "work", label: "Work" },
-      { key: "sales", label: "Sales" },
-      { key: "leadSource", label: "Lead Source" },
-      { key: "tips", label: "Tips" },
-      { key: "invoice", label: "Invoice" },
-      { key: "gst", label: "GST" },
-      { key: "exportCsv", label: "Download / Export CSV" },
+      { key: "leadSourceEnabled", label: "View Lead Sources", description: "Access configured lead acquisition sources." },
+      { key: "leadSourceAddUpdate", label: "Manage Lead Sources", description: "Add or edit lead source definitions." },
+      { key: "leadSourceAllSource", label: "View All Sources", description: "See lead sources across all teams." },
+      { key: "leadSourceDelete", label: "Delete Lead Sources", description: "Remove unused lead sources." },
+      { key: "fetchLimitEnabled", label: "View Fetch Limits", description: "Inspect daily lead fetch quotas." },
+      { key: "fetchLimitAddUpdate", label: "Edit Fetch Limits", description: "Set or update lead fetch limits." },
+      { key: "fetchLimitDelete", label: "Delete Fetch Limits", description: "Remove fetch limit rules." },
+      { key: "leadAllotment", label: "Manual Lead Allotment", description: "Manually distribute leads to agents." },
+      { key: "autoAllotmentSetting", label: "Auto-Allotment Rules", description: "Configure automated lead routing rules." },
+      { key: "autoRecycleSetting", label: "Auto-Recycle Rules", description: "Configure automatic recycling of untouched leads." },
     ],
   },
   {
-    key: "communication",
-    title: "Communication",
-    description: "Internal mail, team chat, noticeboard, broadcasts, and WhatsApp.",
+    key: "leadOperation",
+    title: "Lead Operation",
+    description: "Bulk lead transfer, recycling, export, dispose, and deletion.",
+    tier: "ADVANCED",
     fields: [
-      { key: "internalMailing", label: "Internal Mailing" },
-      { key: "chating", label: "Chatting" },
-      { key: "updateNoticeboard", label: "Update Noticeboard" },
-      { key: "chatBroadcast", label: "Chat Broadcast" },
-      { key: "whatsappTemplate", label: "WhatsApp Template" },
-      { key: "whatsappChat", label: "WhatsApp Chat" },
+      { key: "leadTransfer", label: "Bulk Lead Transfer", description: "Reassign multiple leads between agents at once." },
+      { key: "sourceTransfer", label: "Source Transfer", description: "Move leads between lead sources." },
+      { key: "leadRecycle", label: "Recycle Leads", description: "Return stale leads back to the allocation pool." },
+      { key: "export", label: "Export Leads", description: "Download lead lists as CSV/Excel." },
+      { key: "bulkDispose", label: "Bulk Dispose", description: "Mark multiple leads as disposed in one action." },
+      { key: "bulkDelete", label: "Bulk Delete", description: "Soft-delete multiple leads at once." },
+      { key: "deleteForever", label: "Permanent Delete", description: "Permanently erase deleted leads from the database." },
     ],
   },
   {
     key: "settings",
     title: "Settings & Governance",
     description: "System configuration, masters, employees, profiles, teams, and targets.",
+    tier: "ADVANCED",
     fields: [
-      { key: "companyDetails", label: "Company Details" },
-      { key: "changePermissions", label: "Change Permissions" },
-      { key: "graph", label: "Graph" },
-      { key: "databaseBackup", label: "Database Backup" },
-      { key: "productServicesEnabled", label: "Product/Services Enabled" },
-      { key: "productServicesAddUpdate", label: "Product/Services Add/Update" },
-      { key: "productServicesDelete", label: "Product/Services Delete" },
-      { key: "messageTemplateEnabled", label: "Message Template Enabled" },
-      { key: "messageTemplateAddUpdate", label: "Message Template Add/Update" },
-      { key: "messageTemplateDelete", label: "Message Template Delete" },
-      { key: "paymentModeEnabled", label: "Payment Mode Enabled" },
-      { key: "paymentModeAddUpdate", label: "Payment Mode Add/Update" },
-      { key: "paymentModeDelete", label: "Payment Mode Delete" },
-      { key: "responseEnabled", label: "Response Enabled" },
-      { key: "responseAddUpdate", label: "Response Add/Update" },
-      { key: "responseDelete", label: "Response Delete" },
-      { key: "employeeEnabled", label: "Employee Enabled" },
-      { key: "employeeAddUpdate", label: "Employee Add/Update" },
-      { key: "employeeDelete", label: "Employee Delete" },
-      { key: "employeeShowPassword", label: "Employee Show Password" },
-      { key: "profileEnabled", label: "Profile Enabled" },
-      { key: "profileAddUpdate", label: "Profile Add/Update" },
-      { key: "profileDelete", label: "Profile Delete" },
-      { key: "teamEnabled", label: "Team Enabled" },
-      { key: "teamAddUpdate", label: "Team Add/Update" },
-      { key: "teamDelete", label: "Team Delete" },
-      { key: "targetEnabled", label: "Target Enabled" },
-      { key: "targetAddUpdate", label: "Target Add/Update" },
+      { key: "companyDetails", label: "Company Details", description: "Edit organization profile and branding." },
+      { key: "changePermissions", label: "Manage Permissions", description: "Access and modify Master & Profile permissions." },
+      { key: "graph", label: "Analytics Graphs", description: "Configure dashboard graph settings." },
+      { key: "databaseBackup", label: "Database Backup", description: "Trigger or download system backups." },
+      { key: "productServicesEnabled", label: "View Products & Services", description: "Browse configured plans and services." },
+      { key: "productServicesAddUpdate", label: "Manage Products & Services", description: "Create or edit service offerings." },
+      { key: "productServicesDelete", label: "Delete Products & Services", description: "Remove service offerings." },
+      { key: "messageTemplateEnabled", label: "View Message Templates", description: "Browse saved message templates." },
+      { key: "messageTemplateAddUpdate", label: "Manage Message Templates", description: "Create or edit message templates." },
+      { key: "messageTemplateDelete", label: "Delete Message Templates", description: "Remove message templates." },
+      { key: "paymentModeEnabled", label: "View Payment Modes", description: "Browse accepted payment methods." },
+      { key: "paymentModeAddUpdate", label: "Manage Payment Modes", description: "Add or edit payment methods." },
+      { key: "paymentModeDelete", label: "Delete Payment Modes", description: "Remove payment methods." },
+      { key: "responseEnabled", label: "View Lead Responses", description: "Browse lead disposition responses." },
+      { key: "responseAddUpdate", label: "Manage Lead Responses", description: "Create or edit disposition responses." },
+      { key: "responseDelete", label: "Delete Lead Responses", description: "Remove disposition responses." },
+      { key: "employeeEnabled", label: "View Employees", description: "Browse the employee directory." },
+      { key: "employeeAddUpdate", label: "Manage Employees", description: "Create or update employee accounts." },
+      { key: "employeeDelete", label: "Delete Employees", description: "Deactivate or remove employee accounts." },
+      { key: "employeeShowPassword", label: "View Employee Passwords", description: "Reveal temporary or stored employee credentials." },
+      { key: "profileEnabled", label: "View Profiles", description: "Browse employee permission profiles." },
+      { key: "profileAddUpdate", label: "Manage Profiles", description: "Create or edit employee profiles." },
+      { key: "profileDelete", label: "Delete Profiles", description: "Remove employee profiles." },
+      { key: "teamEnabled", label: "View Teams", description: "Browse sales and support teams." },
+      { key: "teamAddUpdate", label: "Manage Teams", description: "Create or edit team structures." },
+      { key: "teamDelete", label: "Delete Teams", description: "Remove teams." },
+      { key: "targetEnabled", label: "View Targets", description: "Browse revenue and sales targets." },
+      { key: "targetAddUpdate", label: "Manage Targets", description: "Set or update team and individual targets." },
     ],
   },
 ];
 
 /* -------------------------------------------------------------------------- */
-/* Reusable Toggle Switch & Checkbox                                          */
+/* Role Presets (Applied to Draft State Only)                                 */
+/* -------------------------------------------------------------------------- */
+
+type PresetKey = "TELECALLER" | "TEAM_MANAGER" | "FINANCE" | "READ_ONLY";
+
+const ROLE_PRESETS: Array<{ key: PresetKey; label: string }> = [
+  { key: "TELECALLER", label: "Telecaller / Executive" },
+  { key: "TEAM_MANAGER", label: "Team Manager" },
+  { key: "FINANCE", label: "Finance / Reviewer" },
+  { key: "READ_ONLY", label: "Read-Only Viewer" },
+];
+
+function buildPresetMatrix(
+  preset: PresetKey,
+  current: PermissionMatrix
+): PermissionMatrix {
+  const base = current;
+
+  if (preset === "TELECALLER") {
+    return {
+      ...base,
+      leads: {
+        ...base.leads,
+        enabled: true,
+        scopeMode: "ASSIGNED",
+        accessLevel: "SELF",
+        sections: {
+          ...base.leads.sections,
+          unreadRead: true,
+          followups: true,
+          trials: true,
+          clients: true,
+          disposedLeads: true,
+          addLead: true,
+          hideMobile: false,
+          hideTimeline: false,
+        },
+      },
+      leadUpdate: { ...base.leadUpdate, enabled: true, leadFetch: true, clickToCall: true },
+      payment: {
+        ...base.payment,
+        enabled: true,
+        add: true,
+        edit: false,
+        approve: false,
+        addAnotherClientsPayment: false,
+        viewComments: true,
+      },
+      invoice: {
+        ...base.invoice,
+        enabled: true,
+        update: false,
+        download: true,
+        approve: false,
+        viewComments: true,
+      },
+      trial: { ...base.trial, enabled: true },
+      report: { ...base.report, enabled: false, invoice: false, exportCsv: false },
+      communication: {
+        ...base.communication,
+        enabled: true,
+        internalMailing: true,
+        chating: true,
+        chatBroadcast: false,
+      },
+    };
+  }
+
+  if (preset === "TEAM_MANAGER") {
+    return {
+      ...base,
+      leads: {
+        ...base.leads,
+        enabled: true,
+        scopeMode: "ASSIGNED",
+        accessLevel: "TEAM",
+        sections: {
+          ...base.leads.sections,
+          unreadRead: true,
+          followups: true,
+          trials: true,
+          clients: true,
+          disposedLeads: true,
+          addLead: true,
+          hideMobile: false,
+          hideTimeline: false,
+        },
+      },
+      leadUpdate: { ...base.leadUpdate, enabled: true, leadFetch: true, clickToCall: true },
+      payment: {
+        ...base.payment,
+        enabled: true,
+        add: true,
+        edit: true,
+        approve: false,
+        addAnotherClientsPayment: true,
+        viewComments: true,
+      },
+      invoice: {
+        ...base.invoice,
+        enabled: true,
+        update: true,
+        download: true,
+        approve: false,
+        viewComments: true,
+      },
+      trial: { ...base.trial, enabled: true },
+      report: { ...base.report, enabled: true, invoice: true, exportCsv: true },
+      communication: {
+        ...base.communication,
+        enabled: true,
+        internalMailing: true,
+        chating: true,
+        chatBroadcast: true,
+      },
+    };
+  }
+
+  if (preset === "FINANCE") {
+    return {
+      ...base,
+      leads: {
+        ...base.leads,
+        enabled: true,
+        scopeMode: "ASSIGNED",
+        accessLevel: "ALL",
+        sections: {
+          ...base.leads.sections,
+          unreadRead: false,
+          followups: false,
+          trials: true,
+          clients: true,
+          disposedLeads: false,
+          addLead: false,
+          hideMobile: false,
+          hideTimeline: false,
+        },
+      },
+      leadUpdate: { ...base.leadUpdate, enabled: false, leadFetch: false, clickToCall: false },
+      payment: {
+        ...base.payment,
+        enabled: true,
+        add: false,
+        edit: true,
+        approve: true,
+        addAnotherClientsPayment: false,
+        viewComments: true,
+      },
+      invoice: {
+        ...base.invoice,
+        enabled: true,
+        update: true,
+        download: true,
+        approve: true,
+        viewComments: true,
+      },
+      trial: { ...base.trial, enabled: true },
+      report: { ...base.report, enabled: true, invoice: true, exportCsv: true },
+      communication: {
+        ...base.communication,
+        enabled: true,
+        internalMailing: true,
+        chating: true,
+        chatBroadcast: false,
+      },
+    };
+  }
+
+  // READ_ONLY
+  return {
+    ...base,
+    leads: {
+      ...base.leads,
+      enabled: true,
+      scopeMode: "ASSIGNED",
+      accessLevel: "ALL",
+      sections: {
+        ...base.leads.sections,
+        unreadRead: true,
+        followups: true,
+        trials: true,
+        clients: true,
+        disposedLeads: true,
+        addLead: false,
+        hideMobile: false,
+        hideTimeline: false,
+      },
+    },
+    leadUpdate: { ...base.leadUpdate, enabled: false, leadFetch: false, clickToCall: false },
+    payment: {
+      ...base.payment,
+      enabled: true,
+      add: false,
+      edit: false,
+      approve: false,
+      addAnotherClientsPayment: false,
+      viewComments: true,
+    },
+    invoice: {
+      ...base.invoice,
+      enabled: true,
+      update: false,
+      download: true,
+      approve: false,
+      viewComments: true,
+    },
+    trial: { ...base.trial, enabled: false },
+    report: { ...base.report, enabled: true, invoice: true, exportCsv: false },
+    communication: {
+      ...base.communication,
+      enabled: true,
+      internalMailing: true,
+      chating: true,
+      chatBroadcast: false,
+    },
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reusable Toggle Switch                                                     */
 /* -------------------------------------------------------------------------- */
 
 function ToggleSwitch({
@@ -290,12 +758,15 @@ function ToggleSwitch({
   onChange,
   disabled,
   label,
+  size = "md",
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
   disabled?: boolean;
   label: string;
+  size?: "md" | "lg";
 }) {
+  const isLg = size === "lg";
   return (
     <button
       type="button"
@@ -305,7 +776,8 @@ function ToggleSwitch({
       disabled={disabled}
       onClick={() => !disabled && onChange(!checked)}
       className={cn(
-        "relative inline-flex h-5.5 w-10 shrink-0 items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]",
+        "relative inline-flex shrink-0 items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6DF5]",
+        isLg ? "h-7 w-12" : "h-5.5 w-10",
         checked
           ? "bg-[#4F6DF5] border-[#4F6DF5]"
           : "bg-slate-200 dark:bg-slate-700/80 border-slate-300 dark:border-slate-600",
@@ -314,46 +786,69 @@ function ToggleSwitch({
     >
       <span
         className={cn(
-          "inline-block size-4 rounded-full bg-white shadow-xs transition-transform",
-          checked ? "translate-x-5" : "translate-x-0.5"
+          "inline-block rounded-full bg-white shadow-xs transition-transform",
+          isLg ? "size-5" : "size-4",
+          isLg
+            ? checked
+              ? "translate-x-6"
+              : "translate-x-1"
+            : checked
+              ? "translate-x-5"
+              : "translate-x-0.5"
         )}
       />
     </button>
   );
 }
 
-function PermissionCheckbox({
+/* -------------------------------------------------------------------------- */
+/* Plain-English Permission Row                                               */
+/* -------------------------------------------------------------------------- */
+
+function PermissionRow({
+  title,
+  description,
   checked,
-  onChange,
   disabled,
-  label,
+  advanced,
+  onChange,
 }: {
+  title: string;
+  description: string;
   checked: boolean;
-  onChange: (next: boolean) => void;
   disabled?: boolean;
-  label: string;
+  advanced?: boolean;
+  onChange: (next: boolean) => void;
 }) {
   return (
-    <label
+    <div
       className={cn(
-        "flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs font-medium transition-colors select-none",
-        checked
-          ? "bg-[#4F6DF5]/8 dark:bg-[#4F6DF5]/15 border-[#4F6DF5]/30 text-slate-900 dark:text-white"
-          : "bg-slate-50/70 dark:bg-white/[0.02] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300",
-        disabled
-          ? "opacity-75 cursor-not-allowed"
-          : "cursor-pointer hover:border-[#4F6DF5]/40"
+        "flex items-center justify-between gap-4 px-4 py-3 transition-colors",
+        !disabled && "hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
       )}
     >
-      <input
-        type="checkbox"
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium text-slate-900 dark:text-white">
+            {title}
+          </span>
+          {advanced && (
+            <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-[var(--muted-foreground)]">
+              Advanced
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
+          {description}
+        </p>
+      </div>
+      <ToggleSwitch
         checked={checked}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-        className="size-3.5 rounded border-slate-300 dark:border-slate-600 text-[#4F6DF5] focus:ring-[#4F6DF5] accent-[#4F6DF5] disabled:cursor-not-allowed"
+        label={title}
+        onChange={onChange}
       />
-      <span className="truncate">{label}</span>
-    </label>
+    </div>
   );
 }
 
@@ -510,6 +1005,10 @@ function SearchableSelector({
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/* Diff Helper                                                                */
+/* -------------------------------------------------------------------------- */
+
 function countMatrixDifferences(
   current: PermissionMatrix,
   saved: PermissionMatrix
@@ -535,86 +1034,89 @@ function countMatrixDifferences(
 }
 
 /* -------------------------------------------------------------------------- */
-/* Shared 15-Module Matrix Editor (Collapsible Accordions)                    */
+/* Sticky Bottom Save Bar                                                     */
 /* -------------------------------------------------------------------------- */
+
+function StickySaveBar({
+  dirtyCount,
+  scopeLabel,
+  isSaving,
+  onReset,
+  onSave,
+}: {
+  dirtyCount: number;
+  scopeLabel: string;
+  isSaving: boolean;
+  onReset: () => void;
+  onSave: () => void;
+}) {
+  if (dirtyCount <= 0) return null;
+
+  return (
+    <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#4F6DF5]/35 bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-xl px-4 py-3 shadow-2xl">
+      <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+        <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
+        <span>
+          {dirtyCount} unsaved {dirtyCount === 1 ? "change" : "changes"} in {scopeLabel}
+        </span>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={isSaving}
+          onClick={onReset}
+        >
+          <RotateCcw className="size-3.5 mr-1" />
+          Reset
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          loading={isSaving}
+          onClick={onSave}
+        >
+          Save Changes
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Left-Sidebar Split Layout (Master-Detail) Matrix Editor                    */
+/* -------------------------------------------------------------------------- */
+
+interface SidebarModuleItem {
+  key: ModuleKey;
+  title: string;
+  tier: "CORE" | "ADVANCED";
+  enabled: boolean;
+  enabledCount: number;
+  totalCount: number;
+}
 
 function PermissionMatrixEditor({
   matrix,
   readOnly,
   onChange,
-  showToolbar = true,
+  searchQuery,
+  onSearchChange,
 }: {
   matrix: PermissionMatrix;
   readOnly: boolean;
   onChange?: (next: PermissionMatrix) => void;
-  showToolbar?: boolean;
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
 }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
+  const [selectedModuleKey, setSelectedModuleKey] = useState<ModuleKey>("leads");
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const isSearching = normalizedQuery.length > 0;
 
-  const toggleModuleExpanded = (key: string) => {
-    setExpandedModules((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
-
-  const expandAll = () => {
-    const next: Record<string, boolean> = { leads: true };
-    for (const spec of MODULE_SPECS) next[spec.key] = true;
-    setExpandedModules(next);
-  };
-
-  const collapseAll = () => {
-    setExpandedModules({});
-  };
-
-  const leadsMatchesHeader =
-    !isSearching ||
-    "leads".includes(normalizedQuery) ||
-    "lead visibility scope, access hierarchy, and workspace sections.".includes(normalizedQuery) ||
-    "scope".includes(normalizedQuery) ||
-    "access level".includes(normalizedQuery);
-
-  const matchingLeadsSections = useMemo(() => {
-    if (!isSearching || leadsMatchesHeader) return LEADS_SECTION_FIELDS;
-    return LEADS_SECTION_FIELDS.filter(
-      (sec) =>
-        sec.label.toLowerCase().includes(normalizedQuery) ||
-        sec.key.toLowerCase().includes(normalizedQuery)
-    );
-  }, [isSearching, leadsMatchesHeader, normalizedQuery]);
-
-  const showLeads = leadsMatchesHeader || matchingLeadsSections.length > 0;
-  const leadsEnabledCount = LEADS_SECTION_FIELDS.filter(
-    (sec) => matrix.leads.sections[sec.key]
-  ).length;
-  const isLeadsExpanded = isSearching ? showLeads : Boolean(expandedModules.leads);
-
-  const filteredModules = useMemo(() => {
-    return MODULE_SPECS.map((spec) => {
-      const headerMatch =
-        !isSearching ||
-        spec.title.toLowerCase().includes(normalizedQuery) ||
-        spec.description.toLowerCase().includes(normalizedQuery) ||
-        spec.key.toLowerCase().includes(normalizedQuery);
-      const matchingFields = headerMatch
-        ? spec.fields
-        : spec.fields.filter(
-            (f) =>
-              f.label.toLowerCase().includes(normalizedQuery) ||
-              f.key.toLowerCase().includes(normalizedQuery)
-          );
-      return {
-        spec,
-        visible: headerMatch || matchingFields.length > 0,
-        fieldsToRender: matchingFields,
-      };
-    }).filter((item) => item.visible);
-  }, [isSearching, normalizedQuery]);
   const updateLeads = (patch: Partial<PermissionMatrix["leads"]>) => {
     if (readOnly || !onChange) return;
     onChange({
@@ -656,13 +1158,19 @@ function PermissionMatrixEditor({
     } as PermissionMatrix);
   };
 
-  const toggleAllInModule = (moduleKey: BooleanModuleKey, val: boolean) => {
+  const toggleAllVisibleInModule = (moduleKey: BooleanModuleKey, val: boolean) => {
     if (readOnly || !onChange) return;
     const spec = MODULE_SPECS.find((m) => m.key === moduleKey);
     if (!spec) return;
-    const nextMod: Record<string, boolean> = { enabled: val };
+    const currentMod = matrix[moduleKey] as unknown as Record<string, boolean>;
+    const nextMod: Record<string, boolean> = {
+      ...currentMod,
+      enabled: val,
+    };
     for (const f of spec.fields) {
-      nextMod[f.key] = val;
+      if (showAdvanced || !f.advanced) {
+        nextMod[f.key] = val;
+      }
     }
     onChange({
       ...matrix,
@@ -670,315 +1178,491 @@ function PermissionMatrixEditor({
     } as PermissionMatrix);
   };
 
-  return (
-    <div className="space-y-4">
-      {showToolbar && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative w-full sm:max-w-sm">
-            <Search className="size-3.5 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <Input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search modules or permissions..."
-              className="pl-8 pr-8 h-9 text-xs"
-            />
-            {searchQuery && (
-              <button
+  const { sidebarCore, sidebarAdvanced, hiddenAdvancedMatchCount } = useMemo(() => {
+    const leadsVisibleFields = LEADS_SECTION_FIELDS.filter(
+      (f) => showAdvanced || !f.advanced
+    );
+    const leadsEnabledCount = leadsVisibleFields.filter(
+      (f) => matrix.leads.sections[f.key]
+    ).length;
+
+    const leadsMatches =
+      !isSearching ||
+      LEADS_META.title.toLowerCase().includes(normalizedQuery) ||
+      LEADS_META.description.toLowerCase().includes(normalizedQuery) ||
+      "scope".includes(normalizedQuery) ||
+      "access level".includes(normalizedQuery) ||
+      leadsVisibleFields.some(
+        (f) =>
+          f.label.toLowerCase().includes(normalizedQuery) ||
+          f.description.toLowerCase().includes(normalizedQuery)
+      );
+
+    const coreList: SidebarModuleItem[] = [];
+    if (leadsMatches) {
+      coreList.push({
+        key: "leads",
+        title: LEADS_META.title,
+        tier: "CORE",
+        enabled: matrix.leads.enabled,
+        enabledCount: leadsEnabledCount,
+        totalCount: leadsVisibleFields.length,
+      });
+    }
+
+    const advList: SidebarModuleItem[] = [];
+    let hiddenAdvMatches = 0;
+
+    for (const spec of MODULE_SPECS) {
+      const modObj = matrix[spec.key] as unknown as Record<string, boolean>;
+      const tierFields = spec.fields.filter((f) => showAdvanced || !f.advanced);
+      const enabledCount = tierFields.filter((f) => Boolean(modObj[f.key])).length;
+
+      const matches =
+        !isSearching ||
+        spec.title.toLowerCase().includes(normalizedQuery) ||
+        spec.description.toLowerCase().includes(normalizedQuery) ||
+        tierFields.some(
+          (f) =>
+            f.label.toLowerCase().includes(normalizedQuery) ||
+            f.description.toLowerCase().includes(normalizedQuery)
+        );
+
+      if (spec.tier === "CORE") {
+        if (matches) {
+          coreList.push({
+            key: spec.key,
+            title: spec.title,
+            tier: "CORE",
+            enabled: Boolean(modObj.enabled),
+            enabledCount,
+            totalCount: tierFields.length,
+          });
+        }
+      } else {
+        if (showAdvanced) {
+          if (matches) {
+            advList.push({
+              key: spec.key,
+              title: spec.title,
+              tier: "ADVANCED",
+              enabled: Boolean(modObj.enabled),
+              enabledCount,
+              totalCount: tierFields.length,
+            });
+          }
+        } else if (isSearching) {
+          const advMatch =
+            spec.title.toLowerCase().includes(normalizedQuery) ||
+            spec.description.toLowerCase().includes(normalizedQuery) ||
+            spec.fields.some(
+              (f) =>
+                f.label.toLowerCase().includes(normalizedQuery) ||
+                f.description.toLowerCase().includes(normalizedQuery)
+            );
+          if (advMatch) hiddenAdvMatches++;
+        }
+      }
+    }
+
+    return {
+      sidebarCore: coreList,
+      sidebarAdvanced: advList,
+      hiddenAdvancedMatchCount: hiddenAdvMatches,
+    };
+  }, [matrix, showAdvanced, isSearching, normalizedQuery]);
+
+  const allVisibleKeys = useMemo(
+    () => [...sidebarCore, ...sidebarAdvanced].map((m) => m.key),
+    [sidebarCore, sidebarAdvanced]
+  );
+
+  const activeModuleKey: ModuleKey | null = useMemo(() => {
+    if (allVisibleKeys.length === 0) return null;
+    if (allVisibleKeys.includes(selectedModuleKey)) return selectedModuleKey;
+    return allVisibleKeys[0];
+  }, [allVisibleKeys, selectedModuleKey]);
+
+  const advancedModulesTotal = MODULE_SPECS.filter(
+    (m) => m.tier === "ADVANCED"
+  ).length;
+  const advancedModulesEnabled = MODULE_SPECS.filter((m) => {
+    if (m.tier !== "ADVANCED") return false;
+    const mod = matrix[m.key] as unknown as Record<string, boolean>;
+    return Boolean(mod.enabled);
+  }).length;
+
+  const renderSidebarButton = (item: SidebarModuleItem) => {
+    const isActive = activeModuleKey === item.key;
+    return (
+      <button
+        key={item.key}
+        type="button"
+        onClick={() => setSelectedModuleKey(item.key)}
+        className={cn(
+          "w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer",
+          isActive
+            ? "bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] font-semibold border border-[#4F6DF5]/30"
+            : "text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/[0.04] border border-transparent"
+        )}
+      >
+        <span className="text-xs truncate">{item.title}</span>
+        <span
+          className={cn(
+            "shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full",
+            item.enabled
+              ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+              : "bg-slate-200/80 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400"
+          )}
+        >
+          {item.enabled
+            ? item.totalCount > 0
+              ? `${item.enabledCount} / ${item.totalCount} on`
+              : "ON"
+            : "OFF"}
+        </span>
+      </button>
+    );
+  };
+
+  const renderRightPanel = () => {
+    if (!activeModuleKey) {
+      return (
+        <Card className="p-10 text-center space-y-3">
+          <div className="text-sm font-medium text-slate-900 dark:text-white">
+            No matching modules or permissions
+          </div>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            No visible items match &ldquo;{searchQuery.trim()}&rdquo;.
+          </p>
+          {hiddenAdvancedMatchCount > 0 && (
+            <div>
+              <Button
                 type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowAdvanced(true)}
               >
-                <X className="size-3.5" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={expandAll}
-            >
-              <ChevronsUpDown className="size-3.5 mr-1" />
-              Expand All
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={collapseAll}
-            >
-              Collapse All
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {isSearching && !showLeads && filteredModules.length === 0 && (
-        <Card className="p-8 text-center text-xs text-[var(--muted-foreground)]">
-          No modules or permissions match &ldquo;{searchQuery.trim()}&rdquo;.
-        </Card>
-      )}
-
-      {/* 1. LEADS MODULE (Special Scope + Access Level + Sections) */}
-      {showLeads && (
-        <Card className="p-0 overflow-hidden">
-          <div
-            role="button"
-            tabIndex={0}
-            aria-expanded={isLeadsExpanded}
-            onClick={() => !isSearching && toggleModuleExpanded("leads")}
-            onKeyDown={(e) => {
-              if (!isSearching && (e.key === "Enter" || e.key === " ")) {
-                e.preventDefault();
-                toggleModuleExpanded("leads");
-              }
-            }}
-            className={cn(
-              "p-4 sm:p-5 bg-slate-50/50 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-3 select-none transition-colors",
-              isLeadsExpanded && "border-b border-slate-200/80 dark:border-white/[0.08]",
-              !isSearching && "cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.04]"
-            )}
-          >
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Leads
-                </h3>
-                <Badge tone={matrix.leads.enabled ? "ok" : "warn"}>
-                  {matrix.leads.enabled
-                    ? `${leadsEnabledCount} / ${LEADS_SECTION_FIELDS.length} enabled`
-                    : "Disabled"}
-                </Badge>
-              </div>
-              <p className="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">
-                Lead visibility scope, access hierarchy, and workspace sections.
-              </p>
-            </div>
-            <div
-              className="flex items-center gap-3 shrink-0"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <ToggleSwitch
-                checked={matrix.leads.enabled}
-                disabled={readOnly}
-                label="Enable Leads module"
-                onChange={(next) => updateLeads({ enabled: next })}
-              />
-              <button
-                type="button"
-                aria-label={isLeadsExpanded ? "Collapse Leads" : "Expand Leads"}
-                onClick={() => !isSearching && toggleModuleExpanded("leads")}
-                className="p-1 rounded-lg text-[var(--muted-foreground)] hover:text-slate-900 dark:hover:text-white cursor-pointer"
-              >
-                <ChevronDown
-                  className={cn(
-                    "size-4 transition-transform duration-200",
-                    isLeadsExpanded && "rotate-180"
-                  )}
-                />
-              </button>
-            </div>
-          </div>
-
-          {isLeadsExpanded && (
-            <div
-              className={cn(
-                "p-4 sm:p-5 space-y-5 transition-opacity",
-                !matrix.leads.enabled && "opacity-60"
-              )}
-            >
-              {/* Scope Mode & Access Level */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                    Lead Scope Mode
-                  </div>
-                  <div className="inline-flex rounded-xl bg-slate-100/80 dark:bg-white/[0.04] p-1 border border-slate-200/80 dark:border-white/[0.08]">
-                    {(["ASSIGNED", "CREATED"] as LeadScopeMode[]).map((mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        disabled={readOnly}
-                        onClick={() => updateLeads({ scopeMode: mode })}
-                        className={cn(
-                          "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all",
-                          matrix.leads.scopeMode === mode
-                            ? "bg-[#4F6DF5] text-white shadow-xs"
-                            : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white",
-                          readOnly ? "cursor-not-allowed" : "cursor-pointer"
-                        )}
-                      >
-                        {mode}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                    Access Level Hierarchy
-                  </div>
-                  <div className="inline-flex rounded-xl bg-slate-100/80 dark:bg-white/[0.04] p-1 border border-slate-200/80 dark:border-white/[0.08]">
-                    {(["SELF", "TEAM", "ALL"] as LeadAccessLevel[]).map((lvl) => (
-                      <button
-                        key={lvl}
-                        type="button"
-                        disabled={readOnly}
-                        onClick={() => updateLeads({ accessLevel: lvl })}
-                        className={cn(
-                          "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all",
-                          matrix.leads.accessLevel === lvl
-                            ? "bg-[#4F6DF5] text-white shadow-xs"
-                            : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white",
-                          readOnly ? "cursor-not-allowed" : "cursor-pointer"
-                        )}
-                      >
-                        {lvl}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Sections */}
-              <div className="space-y-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                  Lead Sections & Controls
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
-                  {matchingLeadsSections.map((sec) => (
-                    <PermissionCheckbox
-                      key={sec.key}
-                      label={sec.label}
-                      checked={matrix.leads.sections[sec.key]}
-                      disabled={readOnly}
-                      onChange={(next) => updateLeadsSection(sec.key, next)}
-                    />
-                  ))}
-                </div>
-              </div>
+                Show {hiddenAdvancedMatchCount} match
+                {hiddenAdvancedMatchCount === 1 ? "" : "es"} in Advanced Modules
+              </Button>
             </div>
           )}
         </Card>
-      )}
+      );
+    }
 
-      {/* 2..15 STANDARD BOOLEAN MODULES */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        {filteredModules.map(({ spec, fieldsToRender }) => {
-          const modObj = matrix[spec.key] as unknown as Record<string, boolean>;
-          const isEnabled = Boolean(modObj.enabled);
-          const enabledCount = spec.fields.filter((f) => Boolean(modObj[f.key])).length;
-          const isExpanded = isSearching ? true : Boolean(expandedModules[spec.key]);
+    if (activeModuleKey === "leads") {
+      const leadsEnabled = matrix.leads.enabled;
+      const tierSections = LEADS_SECTION_FIELDS.filter(
+        (s) => showAdvanced || !s.advanced
+      );
+      const leadsHeaderMatch =
+        !isSearching ||
+        LEADS_META.title.toLowerCase().includes(normalizedQuery) ||
+        LEADS_META.description.toLowerCase().includes(normalizedQuery);
+      const matchingSections = leadsHeaderMatch
+        ? tierSections
+        : tierSections.filter(
+            (s) =>
+              s.label.toLowerCase().includes(normalizedQuery) ||
+              s.description.toLowerCase().includes(normalizedQuery)
+          );
 
-          return (
-            <Card
-              key={spec.key}
-              className={cn(
-                "p-0 overflow-hidden flex flex-col",
-                spec.key === "settings" && isExpanded && "lg:col-span-2"
-              )}
-            >
-              <div
-                role="button"
-                tabIndex={0}
-                aria-expanded={isExpanded}
-                onClick={() => !isSearching && toggleModuleExpanded(spec.key)}
-                onKeyDown={(e) => {
-                  if (!isSearching && (e.key === "Enter" || e.key === " ")) {
-                    e.preventDefault();
-                    toggleModuleExpanded(spec.key);
-                  }
-                }}
-                className={cn(
-                  "p-4 bg-slate-50/50 dark:bg-white/[0.02] flex items-center justify-between gap-3 select-none transition-colors",
-                  isExpanded && "border-b border-slate-200/80 dark:border-white/[0.08]",
-                  !isSearching && "cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.04]"
-                )}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                      {spec.title}
-                    </h3>
-                    <Badge tone={isEnabled ? "ok" : "warn"}>
-                      {isEnabled
-                        ? `${enabledCount} / ${spec.fields.length} enabled`
-                        : "Disabled"}
-                    </Badge>
+      return (
+        <Card className="p-0 overflow-hidden">
+          <div className="px-5 py-4 bg-slate-50/70 dark:bg-white/[0.02] border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  {LEADS_META.title}
+                </h3>
+                <Badge tone={leadsEnabled ? "ok" : "warn"}>
+                  {leadsEnabled ? "Enabled" : "Disabled"}
+                </Badge>
+              </div>
+              <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
+                {LEADS_META.description}
+              </p>
+            </div>
+
+            <ToggleSwitch
+              size="lg"
+              checked={leadsEnabled}
+              disabled={readOnly}
+              label="Enable Leads module"
+              onChange={(next) => updateLeads({ enabled: next })}
+            />
+          </div>
+
+          {!leadsEnabled && (
+            <div className="px-5 py-2.5 bg-amber-500/8 border-b border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 flex items-center gap-2">
+              <Info className="size-3.5 shrink-0" />
+              <span>Turn on this module to customize these permissions.</span>
+            </div>
+          )}
+
+          <div
+            className={cn(
+              "divide-y divide-slate-200/70 dark:divide-white/[0.06] transition-opacity",
+              !leadsEnabled && "opacity-50 pointer-events-none select-none"
+            )}
+          >
+            <div className="p-5 grid grid-cols-1 xl:grid-cols-2 gap-5 bg-white/40 dark:bg-transparent">
+              <div className="space-y-2">
+                <div>
+                  <div className="text-sm font-medium text-slate-900 dark:text-white">
+                    Lead Ownership Scope
                   </div>
-                  <p className="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">
-                    {spec.description}
+                  <p className="text-xs text-[var(--muted-foreground)]">
+                    Choose whether users see leads assigned to them or leads they created.
                   </p>
                 </div>
-
-                <div
-                  className="flex items-center gap-2.5 shrink-0"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {!readOnly && isExpanded && (
+                <div className="inline-flex rounded-xl bg-slate-100/90 dark:bg-white/[0.04] p-1 border border-slate-200/80 dark:border-white/[0.08]">
+                  {(
+                    [
+                      { id: "ASSIGNED", label: "Assigned" },
+                      { id: "CREATED", label: "Created" },
+                    ] as Array<{ id: LeadScopeMode; label: string }>
+                  ).map((opt) => (
                     <button
+                      key={opt.id}
                       type="button"
-                      onClick={() => toggleAllInModule(spec.key, !isEnabled)}
-                      className="text-[11px] font-semibold text-[#4F6DF5] dark:text-[#60A5FA] hover:underline cursor-pointer"
-                    >
-                      {isEnabled ? "Clear All" : "Enable All"}
-                    </button>
-                  )}
-                  <ToggleSwitch
-                    checked={isEnabled}
-                    disabled={readOnly}
-                    label={`Enable ${spec.title}`}
-                    onChange={(next) =>
-                      updateBooleanModule(spec.key, "enabled", next)
-                    }
-                  />
-                  <button
-                    type="button"
-                    aria-label={isExpanded ? `Collapse ${spec.title}` : `Expand ${spec.title}`}
-                    onClick={() => !isSearching && toggleModuleExpanded(spec.key)}
-                    className="p-1 rounded-lg text-[var(--muted-foreground)] hover:text-slate-900 dark:hover:text-white cursor-pointer"
-                  >
-                    <ChevronDown
+                      disabled={readOnly || !leadsEnabled}
+                      onClick={() => updateLeads({ scopeMode: opt.id })}
                       className={cn(
-                        "size-4 transition-transform duration-200",
-                        isExpanded && "rotate-180"
+                        "px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all",
+                        matrix.leads.scopeMode === opt.id
+                          ? "bg-[#4F6DF5] text-white shadow-xs"
+                          : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white",
+                        readOnly || !leadsEnabled ? "cursor-not-allowed" : "cursor-pointer"
                       )}
-                    />
-                  </button>
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {isExpanded && (
-                <div
-                  className={cn(
-                    "p-4 grid gap-2.5 transition-opacity",
-                    spec.key === "settings"
-                      ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
-                      : "grid-cols-1 sm:grid-cols-2",
-                    !isEnabled && "opacity-60"
-                  )}
-                >
-                  {fieldsToRender.map((f) => (
-                    <PermissionCheckbox
-                      key={f.key}
-                      label={f.label}
-                      checked={Boolean(modObj[f.key])}
-                      disabled={readOnly}
-                      onChange={(next) =>
-                        updateBooleanModule(spec.key, f.key, next)
-                      }
-                    />
+              <div className="space-y-2">
+                <div>
+                  <div className="text-sm font-medium text-slate-900 dark:text-white">
+                    Data Visibility Level
+                  </div>
+                  <p className="text-xs text-[var(--muted-foreground)]">
+                    Control whether users see only their own leads, their team&apos;s, or all leads.
+                  </p>
+                </div>
+                <div className="inline-flex rounded-xl bg-slate-100/90 dark:bg-white/[0.04] p-1 border border-slate-200/80 dark:border-white/[0.08]">
+                  {(
+                    [
+                      { id: "SELF", label: "Self" },
+                      { id: "TEAM", label: "Team" },
+                      { id: "ALL", label: "All" },
+                    ] as Array<{ id: LeadAccessLevel; label: string }>
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      disabled={readOnly || !leadsEnabled}
+                      onClick={() => updateLeads({ accessLevel: opt.id })}
+                      className={cn(
+                        "px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all",
+                        matrix.leads.accessLevel === opt.id
+                          ? "bg-[#4F6DF5] text-white shadow-xs"
+                          : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white",
+                        readOnly || !leadsEnabled ? "cursor-not-allowed" : "cursor-pointer"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
                   ))}
                 </div>
-              )}
-            </Card>
-          );
-        })}
-      </div>
+              </div>
+            </div>
+
+            {matchingSections.map((sec) => (
+              <PermissionRow
+                key={sec.key}
+                title={sec.label}
+                description={sec.description}
+                advanced={sec.advanced}
+                checked={matrix.leads.sections[sec.key]}
+                disabled={readOnly || !leadsEnabled}
+                onChange={(next) => updateLeadsSection(sec.key, next)}
+              />
+            ))}
+          </div>
+        </Card>
+      );
+    }
+
+    const spec = MODULE_SPECS.find((m) => m.key === activeModuleKey);
+    if (!spec) return null;
+
+    const modObj = matrix[spec.key] as unknown as Record<string, boolean>;
+    const isEnabled = Boolean(modObj.enabled);
+    const tierFields = spec.fields.filter((f) => showAdvanced || !f.advanced);
+    const headerMatch =
+      !isSearching ||
+      spec.title.toLowerCase().includes(normalizedQuery) ||
+      spec.description.toLowerCase().includes(normalizedQuery);
+    const fieldsToRender = headerMatch
+      ? tierFields
+      : tierFields.filter(
+          (f) =>
+            f.label.toLowerCase().includes(normalizedQuery) ||
+            f.description.toLowerCase().includes(normalizedQuery)
+        );
+
+    return (
+      <Card className="p-0 overflow-hidden">
+        <div className="px-5 py-4 bg-slate-50/70 dark:bg-white/[0.02] border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2.5">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                {spec.title}
+              </h3>
+              <Badge tone={isEnabled ? "ok" : "warn"}>
+                {isEnabled ? "Enabled" : "Disabled"}
+              </Badge>
+            </div>
+            <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
+              {spec.description}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            {!readOnly && tierFields.length > 0 && (
+              <button
+                type="button"
+                onClick={() => toggleAllVisibleInModule(spec.key, !isEnabled)}
+                className="text-xs font-semibold text-[#4F6DF5] dark:text-[#60A5FA] hover:underline cursor-pointer"
+              >
+                {isEnabled ? "Clear All" : "Enable All"}
+              </button>
+            )}
+            <ToggleSwitch
+              size="lg"
+              checked={isEnabled}
+              disabled={readOnly}
+              label={`Enable ${spec.title}`}
+              onChange={(next) => updateBooleanModule(spec.key, "enabled", next)}
+            />
+          </div>
+        </div>
+
+        {!isEnabled && tierFields.length > 0 && (
+          <div className="px-5 py-2.5 bg-amber-500/8 border-b border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 flex items-center gap-2">
+            <Info className="size-3.5 shrink-0" />
+            <span>Turn on this module to customize these permissions.</span>
+          </div>
+        )}
+
+        {fieldsToRender.length > 0 ? (
+          <div
+            className={cn(
+              "divide-y divide-slate-200/70 dark:divide-white/[0.06] transition-opacity",
+              !isEnabled && "opacity-50 pointer-events-none select-none"
+            )}
+          >
+            {fieldsToRender.map((f) => (
+              <PermissionRow
+                key={f.key}
+                title={f.label}
+                description={f.description}
+                advanced={f.advanced}
+                checked={Boolean(modObj[f.key])}
+                disabled={readOnly || !isEnabled}
+                onChange={(next) => updateBooleanModule(spec.key, f.key, next)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="p-6 text-xs text-[var(--muted-foreground)]">
+            {spec.key === "trial"
+              ? "Access to the Trials workspace is controlled directly by the master switch above."
+              : "No additional permissions in this view."}
+          </div>
+        )}
+      </Card>
+    );
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <Card className="lg:col-span-4 xl:col-span-3 p-3 space-y-3 lg:sticky lg:top-4">
+        <div className="relative">
+          <Search className="size-3.5 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search module or permission..."
+            className="pl-8 pr-8 h-9 text-xs"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange("")}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-slate-900 dark:hover:text-white cursor-pointer"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-1">
+          <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+            Core Modules
+          </div>
+          {sidebarCore.length > 0 ? (
+            <div className="space-y-0.5">
+              {sidebarCore.map(renderSidebarButton)}
+            </div>
+          ) : (
+            <div className="px-2 py-2 text-xs text-[var(--muted-foreground)]">
+              No core modules match.
+            </div>
+          )}
+        </div>
+
+        {showAdvanced && sidebarAdvanced.length > 0 && (
+          <div className="space-y-1 pt-2 border-t border-slate-200/80 dark:border-white/[0.08]">
+            <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              Advanced / Upcoming
+            </div>
+            <div className="space-y-0.5">
+              {sidebarAdvanced.map(renderSidebarButton)}
+            </div>
+          </div>
+        )}
+
+        <div className="pt-2 border-t border-slate-200/80 dark:border-white/[0.08]">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((prev) => !prev)}
+            aria-pressed={showAdvanced}
+            className={cn(
+              "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer",
+              showAdvanced
+                ? "bg-[#4F6DF5]/10 border-[#4F6DF5]/35 text-[#4F6DF5] dark:text-[#60A5FA]"
+                : "bg-slate-50/70 dark:bg-white/[0.02] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:border-[#4F6DF5]/40"
+            )}
+          >
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <SlidersHorizontal className="size-3.5 shrink-0" />
+              <span className="truncate">Show Advanced / Upcoming Modules</span>
+            </span>
+            <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-white/[0.08]">
+              {advancedModulesEnabled}/{advancedModulesTotal}
+            </span>
+          </button>
+        </div>
+      </Card>
+
+      <div className="lg:col-span-8 xl:col-span-9">{renderRightPanel()}</div>
     </div>
   );
 }
@@ -994,17 +1678,21 @@ export function PermissionsClient({
 }: PermissionsClientProps) {
   const toast = useToast();
   const [activeTab, setActiveTab] = useState<PermissionsTab>("MASTER");
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Master Tab State
   const [masterMatrix, setMasterMatrix] = useState<PermissionMatrix>(initialMaster);
-  const [savedMasterMatrix, setSavedMasterMatrix] = useState<PermissionMatrix>(initialMaster);
+  const [savedMasterMatrix, setSavedMasterMatrix] =
+    useState<PermissionMatrix>(initialMaster);
   const [isSavingMaster, setIsSavingMaster] = useState(false);
 
   // Profile Tab State
-  const [profiles, setProfiles] = useState<PermissionProfileOption[]>(initialProfiles);
+  const [profiles, setProfiles] =
+    useState<PermissionProfileOption[]>(initialProfiles);
   const [selectedProfileId, setSelectedProfileId] = useState<string>("");
   const [profileMatrix, setProfileMatrix] = useState<PermissionMatrix | null>(null);
-  const [savedProfileMatrix, setSavedProfileMatrix] = useState<PermissionMatrix | null>(null);
+  const [savedProfileMatrix, setSavedProfileMatrix] =
+    useState<PermissionMatrix | null>(null);
   const [profileHasCustom, setProfileHasCustom] = useState<boolean>(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -1044,12 +1732,18 @@ export function PermissionsClient({
     try {
       const res = await saveMasterPermissionsAction(masterMatrix);
       if (!res.success || !res.permissions) {
-        toast.error("Save Failed", res.error || "Could not save master permissions.");
+        toast.error(
+          "Save Failed",
+          res.error || "Could not save master permissions."
+        );
         return;
       }
       setMasterMatrix(res.permissions);
       setSavedMasterMatrix(res.permissions);
-      toast.success("Master Permissions Allotted", "Global master permission matrix saved.");
+      toast.success(
+        "Master Permissions Saved",
+        "Global master permission matrix updated."
+      );
     } catch {
       toast.error("Error", "Unexpected error while saving master permissions.");
     } finally {
@@ -1063,7 +1757,10 @@ export function PermissionsClient({
     try {
       const res = await getProfilePermissionsAction(profileId);
       if (!res.success || !res.permissions) {
-        toast.error("Load Failed", res.error || "Could not load profile permissions.");
+        toast.error(
+          "Load Failed",
+          res.error || "Could not load profile permissions."
+        );
         setProfileMatrix(null);
         return;
       }
@@ -1076,6 +1773,15 @@ export function PermissionsClient({
     } finally {
       setIsLoadingProfile(false);
     }
+  };
+
+  const handleApplyPreset = (presetKey: PresetKey, label: string) => {
+    if (!profileMatrix) return;
+    setProfileMatrix(buildPresetMatrix(presetKey, profileMatrix));
+    toast.info(
+      `Applied "${label}" Preset`,
+      "Review changes and click Save Changes to apply."
+    );
   };
 
   const handleCopyFromMaster = () => {
@@ -1094,7 +1800,7 @@ export function PermissionsClient({
     });
     toast.info(
       "Copied from Master",
-      "Review toggles and click Allot to save this profile."
+      "Review changes and click Save Changes to apply."
     );
   };
 
@@ -1102,7 +1808,7 @@ export function PermissionsClient({
     setProfileMatrix(getDefaultProfilePermissions());
     toast.info(
       "Cleared Profile Toggles",
-      "All toggles set to OFF. Click Allot to save."
+      "All toggles set to OFF. Click Save Changes to apply."
     );
   };
 
@@ -1110,9 +1816,15 @@ export function PermissionsClient({
     if (!selectedProfileId || !profileMatrix) return;
     setIsSavingProfile(true);
     try {
-      const res = await saveProfilePermissionsAction(selectedProfileId, profileMatrix);
+      const res = await saveProfilePermissionsAction(
+        selectedProfileId,
+        profileMatrix
+      );
       if (!res.success || !res.permissions) {
-        toast.error("Save Failed", res.error || "Could not save profile permissions.");
+        toast.error(
+          "Save Failed",
+          res.error || "Could not save profile permissions."
+        );
         return;
       }
       setProfileMatrix(res.permissions);
@@ -1123,7 +1835,10 @@ export function PermissionsClient({
           p.id === selectedProfileId ? { ...p, hasCustomPermissions: true } : p
         )
       );
-      toast.success("Profile Permissions Allotted", "Profile permission rules have been saved.");
+      toast.success(
+        "Profile Permissions Saved",
+        "Profile permission rules have been updated."
+      );
     } catch {
       toast.error("Error", "Unexpected error while saving profile permissions.");
     } finally {
@@ -1137,13 +1852,19 @@ export function PermissionsClient({
     try {
       const res = await getEmployeeEffectivePermissionsAction(userId);
       if (!res.success || !res.result) {
-        toast.error("Load Failed", res.error || "Could not inspect employee permissions.");
+        toast.error(
+          "Load Failed",
+          res.error || "Could not inspect employee permissions."
+        );
         setEmployeeResult(null);
         return;
       }
       setEmployeeResult(res.result);
     } catch {
-      toast.error("Error", "Unexpected error while loading employee permissions.");
+      toast.error(
+        "Error",
+        "Unexpected error while loading employee permissions."
+      );
       setEmployeeResult(null);
     } finally {
       setIsLoadingEmployee(false);
@@ -1170,30 +1891,30 @@ export function PermissionsClient({
     return countMatrixDifferences(profileMatrix, savedProfileMatrix);
   }, [profileMatrix, savedProfileMatrix]);
 
-  const handleDiscardMaster = () => {
+  const handleResetMaster = () => {
     setMasterMatrix(savedMasterMatrix);
-    toast.info("Changes Discarded", "Reverted Master permissions to last saved state.");
+    toast.info("Changes Reset", "Reverted Master permissions to last saved state.");
   };
 
-  const handleDiscardProfile = () => {
+  const handleResetProfile = () => {
     if (!savedProfileMatrix) return;
     setProfileMatrix(savedProfileMatrix);
-    toast.info("Changes Discarded", "Reverted Profile permissions to last saved state.");
+    toast.info("Changes Reset", "Reverted Profile permissions to last saved state.");
   };
 
   const masterPanel = (
-    <div className="space-y-5">
-      <Card className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[#4F6DF5]/20">
+    <div className="space-y-4">
+      <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[#4F6DF5]/20">
         <div className="flex items-start gap-3">
-          <div className="size-10 rounded-xl bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
-            <ShieldCheck className="size-5" />
+          <div className="size-9 rounded-xl bg-[#4F6DF5]/12 text-[#4F6DF5] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+            <ShieldCheck className="size-4.5" />
           </div>
           <div>
             <div className="text-sm font-bold text-slate-900 dark:text-white">
               Global Master Permission Matrix
             </div>
             <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-              Master acts as the organization-wide ceiling. Effective permissions are computed as{" "}
+              Organization-wide ceiling. Effective permissions are computed as{" "}
               <span className="font-semibold text-slate-700 dark:text-slate-200">
                 Master &amp;&amp; Profile
               </span>
@@ -1208,7 +1929,7 @@ export function PermissionsClient({
           onClick={handleSaveMaster}
           className="shrink-0"
         >
-          Allot
+          Save Changes
         </Button>
       </Card>
 
@@ -1216,93 +1937,97 @@ export function PermissionsClient({
         matrix={masterMatrix}
         readOnly={false}
         onChange={setMasterMatrix}
-        showToolbar={true}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
       />
 
-      {masterDirtyCount > 0 && (
-        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#4F6DF5]/35 bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-xl px-4 py-3 shadow-2xl">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
-            <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
-            <span>
-              {masterDirtyCount} unsaved {masterDirtyCount === 1 ? "change" : "changes"} in Master
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={isSavingMaster}
-              onClick={handleDiscardMaster}
-            >
-              <RotateCcw className="size-3.5 mr-1" />
-              Discard
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              loading={isSavingMaster}
-              onClick={handleSaveMaster}
-            >
-              Save Changes
-            </Button>
-          </div>
-        </div>
-      )}
+      <StickySaveBar
+        dirtyCount={masterDirtyCount}
+        scopeLabel="Master"
+        isSaving={isSavingMaster}
+        onReset={handleResetMaster}
+        onSave={handleSaveMaster}
+      />
     </div>
   );
 
   const profilePanel = (
-    <div className="space-y-5">
-      <Card className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <SearchableSelector
-          label="Select Profile"
-          placeholder="Choose an employee profile (e.g. AFM, SBA, Compliance)..."
-          searchPlaceholder="Search profiles or departments..."
-          options={profileOptions}
-          value={selectedProfileId}
-          onChange={handleSelectProfile}
-        />
+    <div className="space-y-4">
+      <Card className="p-4 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <SearchableSelector
+            label="Select Profile"
+            placeholder="Choose an employee profile (e.g. AFM, SBA, Compliance)..."
+            searchPlaceholder="Search profiles or departments..."
+            options={profileOptions}
+            value={selectedProfileId}
+            onChange={handleSelectProfile}
+          />
+
+          {selectedProfile && profileMatrix && !isLoadingProfile && (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Badge tone={profileHasCustom ? "ok" : "warn"}>
+                {profileHasCustom ? (
+                  <span className="inline-flex items-center gap-1">
+                    <CheckCircle2 className="size-3" />
+                    Custom Permissions Allotted
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1">
+                    <AlertCircle className="size-3" />
+                    Not Allotted (Deny-by-Default)
+                  </span>
+                )}
+              </Badge>
+              <Button
+                variant="primary"
+                size="md"
+                loading={isSavingProfile}
+                onClick={handleSaveProfile}
+              >
+                Save Changes
+              </Button>
+            </div>
+          )}
+        </div>
 
         {selectedProfile && profileMatrix && !isLoadingProfile && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Badge tone={profileHasCustom ? "ok" : "warn"}>
-              {profileHasCustom ? (
-                <span className="inline-flex items-center gap-1">
-                  <CheckCircle2 className="size-3" />
-                  Custom Permissions Allotted
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1">
-                  <AlertCircle className="size-3" />
-                  Not Allotted (Deny-by-Default)
-                </span>
-              )}
-            </Badge>
+          <div className="pt-3 border-t border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)] mr-1">
+              1-Click Presets:
+            </span>
+            {ROLE_PRESETS.map((preset) => (
+              <Button
+                key={preset.key}
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isSavingProfile}
+                onClick={() => handleApplyPreset(preset.key, preset.label)}
+              >
+                {preset.label}
+              </Button>
+            ))}
+            <div className="h-4 w-px bg-slate-200 dark:bg-white/[0.1] mx-0.5 hidden sm:block" />
             <Button
+              type="button"
               variant="secondary"
               size="sm"
               disabled={isSavingProfile}
               onClick={handleCopyFromMaster}
             >
+              <Copy className="size-3 mr-1" />
               Copy from Master
             </Button>
             <Button
+              type="button"
               variant="secondary"
               size="sm"
               disabled={isSavingProfile}
               onClick={handleClearProfile}
             >
+              <Eraser className="size-3 mr-1" />
               Clear All
-            </Button>
-            <Button
-              variant="primary"
-              size="md"
-              loading={isSavingProfile}
-              onClick={handleSaveProfile}
-            >
-              Allot
             </Button>
           </div>
         )}
@@ -1326,48 +2051,24 @@ export function PermissionsClient({
             matrix={profileMatrix}
             readOnly={false}
             onChange={setProfileMatrix}
-            showToolbar={true}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
           />
-          {profileDirtyCount > 0 && (
-            <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#4F6DF5]/35 bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-xl px-4 py-3 shadow-2xl">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
-                <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
-                <span>
-                  {profileDirtyCount} unsaved {profileDirtyCount === 1 ? "change" : "changes"}
-                  {selectedProfile ? ` in ${selectedProfile.name}` : ""}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={isSavingProfile}
-                  onClick={handleDiscardProfile}
-                >
-                  <RotateCcw className="size-3.5 mr-1" />
-                  Discard
-                </Button>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  loading={isSavingProfile}
-                  onClick={handleSaveProfile}
-                >
-                  Save Changes
-                </Button>
-              </div>
-            </div>
-          )}
+          <StickySaveBar
+            dirtyCount={profileDirtyCount}
+            scopeLabel={selectedProfile?.name || "Profile"}
+            isSaving={isSavingProfile}
+            onReset={handleResetProfile}
+            onSave={handleSaveProfile}
+          />
         </>
       ) : null}
     </div>
   );
 
   const employeePanel = (
-    <div className="space-y-5">
-      <Card className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+    <div className="space-y-4">
+      <Card className="p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <SearchableSelector
           label="Select Employee"
           placeholder="Choose an active employee to inspect effective permissions..."
@@ -1424,7 +2125,12 @@ export function PermissionsClient({
               </span>
             </Card>
           )}
-          <PermissionMatrixEditor matrix={employeeResult.effective} readOnly={true} />
+          <PermissionMatrixEditor
+            matrix={employeeResult.effective}
+            readOnly={true}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+          />
         </>
       ) : null}
     </div>
