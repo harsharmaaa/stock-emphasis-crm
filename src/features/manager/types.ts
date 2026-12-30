@@ -1,3 +1,5 @@
+import type { FloorTargetAchievementItem } from "@/src/features/dashboard/target-achievements";
+
 export interface ManagerLeadReminder {
   id: string;
   name: string;
@@ -89,6 +91,7 @@ export interface ManagerRemindersTabData {
   leadReminders: ManagerLeadReminder[];
   recentPayments: ManagerPaymentItem[];
   recentEvents: ManagerEventItem[];
+  targetAchievements: FloorTargetAchievementItem[];
 }
 
 export interface ManagerDashboardFilterOption {

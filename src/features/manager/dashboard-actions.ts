@@ -4,6 +4,7 @@ import { requireManagerSession, handleActionError } from "@/src/lib/auth-guard";
 import { prisma } from "@/src/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { getSharedLeaderboardsData } from "@/src/features/dashboard/leaderboard-service";
+import { getFloorTargetAchievements } from "@/src/features/dashboard/target-achievements";
 import type {
   ManagerOverviewStep1Data,
   ManagerLeadReminder,
@@ -947,6 +948,11 @@ export async function getManagerDashboardStep1Action(): Promise<{
       callingRecords,
     };
 
+    const targetAchievements = await getFloorTargetAchievements(
+      startOfMonth,
+      endOfMonth
+    );
+
     return {
       success: true,
       data: {
@@ -1007,6 +1013,7 @@ export async function getManagerDashboardStep1Action(): Promise<{
           leadReminders,
           recentPayments,
           recentEvents,
+          targetAchievements,
         },
         charts,
         leadReport,

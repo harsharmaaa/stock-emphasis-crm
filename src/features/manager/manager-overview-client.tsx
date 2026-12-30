@@ -23,12 +23,14 @@ import {
   DollarSign,
   RotateCcw,
   ChevronDown,
+  Trophy,
 } from "lucide-react";
 import { Card } from "@/src/components/ui/Card";
 import { Badge } from "@/src/components/ui/Badge";
 import { Select } from "@/src/components/ui/Select";
 import { TargetProgress } from "@/src/components/ui/TargetProgress";
 import { LeaderboardCard } from "@/src/features/dashboard/leaderboard-card";
+import { AnnouncementsFeed } from "@/src/features/dashboard/announcements-feed";
 import type { ManagerOverviewStep1Data, ManagerPerformerBarItem } from "./types";
 
 interface ManagerOverviewClientProps {
@@ -79,7 +81,7 @@ function getShortSource(source: string): string {
 
 export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProps) {
   const [data] = useState<ManagerOverviewStep1Data>(initialData);
-  const [activeTab, setActiveTab] = useState<"all" | "reminders" | "payments" | "events">("reminders");
+  const [activeTab, setActiveTab] = useState<"all" | "announcements" | "reminders" | "payments" | "events">("announcements");
   const isClientMounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const { greeting: istGreeting, dateText: istDateText } = isClientMounted
     ? getIstGreetingAndDate()
@@ -183,10 +185,11 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
     return `${strokeDash} ${circumference - strokeDash}`;
   };
 
+  const totalTabAnnouncements = remindersTab.targetAchievements.length;
   const totalTabReminders = remindersTab.leadReminders.length;
   const totalTabPayments = remindersTab.recentPayments.length;
   const totalTabEvents = remindersTab.recentEvents.length;
-  const allTabsCount = totalTabReminders + totalTabPayments + totalTabEvents;
+  const allTabsCount = totalTabAnnouncements + totalTabReminders + totalTabPayments + totalTabEvents;
 
   // Step 2: Filtered Followup Points
   const filteredFollowupPoints = useMemo(() => {
@@ -743,21 +746,21 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
               <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 <button
                   type="button"
-                  onClick={() => setActiveTab("reminders")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "reminders"
+                  onClick={() => setActiveTab("announcements")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "announcements"
                     ? "bg-[#4F6DF5] text-white shadow-sm shadow-[#4F6DF5]/30"
                     : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
                     }`}
                 >
-                  <Bell className="size-3.5 shrink-0" />
-                  <span>Lead Reminder</span>
+                  <Trophy className="size-3.5 shrink-0" />
+                  <span>Announcements</span>
                   <span
-                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "reminders"
+                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "announcements"
                       ? "bg-white/20 text-white"
-                      : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                      : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
                       }`}
                   >
-                    {totalTabReminders}
+                    {totalTabAnnouncements}
                   </span>
                 </button>
 
@@ -778,6 +781,26 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                       }`}
                   >
                     {totalTabPayments}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("reminders")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "reminders"
+                    ? "bg-[#4F6DF5] text-white shadow-sm shadow-[#4F6DF5]/30"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
+                    }`}
+                >
+                  <Bell className="size-3.5 shrink-0" />
+                  <span>Lead Reminder</span>
+                  <span
+                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "reminders"
+                      ? "bg-white/20 text-white"
+                      : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                      }`}
+                  >
+                    {totalTabReminders}
                   </span>
                 </button>
 
@@ -818,55 +841,146 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
 
             {/* Tab Content Feed */}
             <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 divide-y divide-slate-150 dark:divide-white/[0.05]">
-            {/* TAB 1: Lead Reminders */}
-            {(activeTab === "reminders" || activeTab === "all") && (
-              <>
-                {remindersTab.leadReminders.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-1">
-                    <Bell className="size-6 text-slate-300 dark:text-slate-600" />
-                    <p className="text-xs font-medium">No pending team reminders</p>
-                    <span className="text-[11px] text-slate-500">
-                      Callbacks scheduled by your agents will appear here.
-                    </span>
-                  </div>
-                ) : (
-                  remindersTab.leadReminders.map((reminder) => (
-                    <div
-                      key={reminder.id}
-                      className="py-2 flex items-center justify-between gap-3 group hover:bg-slate-50/50 dark:hover:bg-white/[0.02] px-2 rounded-xl transition-colors"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA]">
-                            {reminder.name}
-                          </span>
-                          {reminder.leadResponse && (
-                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/20">
-                              {reminder.leadResponse}
+              {/* TAB 0: Announcements */}
+              {activeTab === "announcements" && (
+                <AnnouncementsFeed
+                  items={remindersTab.targetAchievements}
+                  formatINR={formatINR}
+                />
+              )}
+
+              {/* TAB 1: Lead Reminders */}
+              {(activeTab === "reminders" || activeTab === "all") && (
+                <>
+                  {remindersTab.leadReminders.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-1">
+                      <Bell className="size-6 text-slate-300 dark:text-slate-600" />
+                      <p className="text-xs font-medium">No pending team reminders</p>
+                      <span className="text-[11px] text-slate-500">
+                        Callbacks scheduled by your agents will appear here.
+                      </span>
+                    </div>
+                  ) : (
+                    remindersTab.leadReminders.map((reminder) => (
+                      <div
+                        key={reminder.id}
+                        className="py-2 flex items-center justify-between gap-3 group hover:bg-slate-50/50 dark:hover:bg-white/[0.02] px-2 rounded-xl transition-colors"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA]">
+                              {reminder.name}
                             </span>
-                          )}
+                            {reminder.leadResponse && (
+                              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/20">
+                                {reminder.leadResponse}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                            <span className="flex items-center gap-1">
+                              <Phone className="size-2.5" />
+                              {reminder.mobile}
+                            </span>
+                            {reminder.assignedToName && (
+                              <span>• {reminder.assignedToName}</span>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                          <span className="flex items-center gap-1">
-                            <Phone className="size-2.5" />
-                            {reminder.mobile}
+
+                        <div className="text-right shrink-0">
+                          <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 block">
+                            {new Date(reminder.callbackDate).toLocaleDateString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              timeZone: "Asia/Kolkata",
+                            })}
                           </span>
-                          {reminder.assignedToName && (
-                            <span>• {reminder.assignedToName}</span>
-                          )}
+                          <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
+                            {new Date(reminder.callbackDate).toLocaleTimeString("en-IN", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: true,
+                              timeZone: "Asia/Kolkata",
+                            })}
+                          </span>
                         </div>
                       </div>
+                    ))
+                  )}
+                </>
+              )}
 
-                      <div className="text-right shrink-0">
-                        <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 block">
-                          {new Date(reminder.callbackDate).toLocaleDateString("en-IN", {
-                            day: "numeric",
-                            month: "short",
-                            timeZone: "Asia/Kolkata",
-                          })}
-                        </span>
-                        <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
-                          {new Date(reminder.callbackDate).toLocaleTimeString("en-IN", {
+              {/* TAB 2: Payments */}
+              {activeTab === "payments" && (
+                <>
+                  {remindersTab.recentPayments.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-1">
+                      <CreditCard className="size-6 text-slate-300 dark:text-slate-600" />
+                      <p className="text-xs font-medium">No recent approved payments</p>
+                      <span className="text-[11px] text-slate-500">
+                        Approved collections from your team will appear here.
+                      </span>
+                    </div>
+                  ) : (
+                    remindersTab.recentPayments.map((p) => (
+                      <div
+                        key={p.id}
+                        className="py-2 flex items-center justify-between gap-3 group px-2 rounded-xl"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                            {p.leadName}
+                          </p>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
+                            {p.modeName || "Standard Mode"} {p.ownerName ? `• ${p.ownerName}` : ""}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
+                            +₹{formatINR(p.amount)}
+                          </div>
+                          <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
+                            {new Date(p.paymentDate).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              year: "numeric",
+                              timeZone: "Asia/Kolkata",
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </>
+              )}
+
+              {/* TAB 3: Events */}
+              {activeTab === "events" && (
+                <>
+                  {remindersTab.recentEvents.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-1">
+                      <History className="size-6 text-slate-300 dark:text-slate-600" />
+                      <p className="text-xs font-medium">No operational events logged</p>
+                    </div>
+                  ) : (
+                    remindersTab.recentEvents.map((evt) => (
+                      <div
+                        key={evt.id}
+                        className="py-2 flex items-start justify-between gap-3 px-2 rounded-xl text-xs"
+                      >
+                        <div className="space-y-0.5 min-w-0">
+                          <span className="font-semibold text-slate-800 dark:text-slate-200 block truncate text-[11px]">
+                            {evt.action.replace(/_/g, " ")}
+                          </span>
+                          {evt.details && (
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                              {evt.details}
+                            </p>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono shrink-0">
+                          {new Date(evt.createdAt).toLocaleTimeString("en-IN", {
                             hour: "2-digit",
                             minute: "2-digit",
                             hour12: true,
@@ -874,94 +988,11 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
                           })}
                         </span>
                       </div>
-                    </div>
-                  ))
-                )}
-              </>
-            )}
-
-            {/* TAB 2: Payments */}
-            {activeTab === "payments" && (
-              <>
-                {remindersTab.recentPayments.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-1">
-                    <CreditCard className="size-6 text-slate-300 dark:text-slate-600" />
-                    <p className="text-xs font-medium">No recent approved payments</p>
-                    <span className="text-[11px] text-slate-500">
-                      Approved collections from your team will appear here.
-                    </span>
-                  </div>
-                ) : (
-                  remindersTab.recentPayments.map((p) => (
-                    <div
-                      key={p.id}
-                      className="py-2 flex items-center justify-between gap-3 group px-2 rounded-xl"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                          {p.leadName}
-                        </p>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
-                          {p.modeName || "Standard Mode"} {p.ownerName ? `• ${p.ownerName}` : ""}
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-                          +₹{formatINR(p.amount)}
-                        </div>
-                        <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
-                          {new Date(p.paymentDate).toLocaleDateString("en-IN", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric",
-                            timeZone: "Asia/Kolkata",
-                          })}
-                        </span>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </>
-            )}
-
-            {/* TAB 3: Events */}
-            {activeTab === "events" && (
-              <>
-                {remindersTab.recentEvents.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-1">
-                    <History className="size-6 text-slate-300 dark:text-slate-600" />
-                    <p className="text-xs font-medium">No operational events logged</p>
-                  </div>
-                ) : (
-                  remindersTab.recentEvents.map((evt) => (
-                    <div
-                      key={evt.id}
-                      className="py-2 flex items-start justify-between gap-3 px-2 rounded-xl text-xs"
-                    >
-                      <div className="space-y-0.5 min-w-0">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 block truncate text-[11px]">
-                          {evt.action.replace(/_/g, " ")}
-                        </span>
-                        {evt.details && (
-                          <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                            {evt.details}
-                          </p>
-                        )}
-                      </div>
-                      <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono shrink-0">
-                        {new Date(evt.createdAt).toLocaleTimeString("en-IN", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          hour12: true,
-                          timeZone: "Asia/Kolkata",
-                        })}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </>
-            )}
-          </div>
+                    ))
+                  )}
+                </>
+              )}
+            </div>
           </Card>
         </div>
       </div>

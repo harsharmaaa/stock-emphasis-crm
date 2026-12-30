@@ -3,6 +3,10 @@
 import { requireAdminSession, handleActionError } from "@/src/lib/auth-guard";
 import { prisma } from "@/src/lib/prisma";
 import { getSharedLeaderboardsData } from "./leaderboard-service";
+import {
+  getFloorTargetAchievements,
+  type FloorTargetAchievementItem,
+} from "./target-achievements";
 
 const IST_OFFSET_MS = 330 * 60 * 1000; // +05:30
 
@@ -253,6 +257,7 @@ export interface AdminOverviewStep1Data {
     leadReminders: DashboardLeadReminder[];
     recentPayments: DashboardPaymentItem[];
     recentEvents: DashboardEventItem[];
+    targetAchievements: FloorTargetAchievementItem[];
   };
   charts: DashboardChartsData;
   leadReport: LeadReportSectionData;
@@ -1067,10 +1072,10 @@ export async function getAdminOverviewStep1Action(): Promise<{
       .slice(0, 5);
 
     // Step 5 Extension: Dynamic Leaderboard Configurations from SystemSetting
-    const configuredCards: ConfiguredLeaderboardSection[] = await getSharedLeaderboardsData(
-      startOfMonth,
-      endOfMonth
-    );
+    const [configuredCards, targetAchievements] = await Promise.all([
+      getSharedLeaderboardsData(startOfMonth, endOfMonth),
+      getFloorTargetAchievements(startOfMonth, endOfMonth),
+    ]);
 
     return {
       success: true,
@@ -1127,6 +1132,7 @@ export async function getAdminOverviewStep1Action(): Promise<{
           leadReminders,
           recentPayments,
           recentEvents,
+          targetAchievements,
         },
         charts: {
           employees: employeesList.map((e) => ({

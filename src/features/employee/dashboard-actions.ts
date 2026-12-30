@@ -3,6 +3,7 @@
 import { requireEmployeeSession, handleActionError } from "@/src/lib/auth-guard";
 import { prisma } from "@/src/lib/prisma";
 import { getSharedLeaderboardsData } from "@/src/features/dashboard/leaderboard-service";
+import { getFloorTargetAchievements } from "@/src/features/dashboard/target-achievements";
 import type {
   EmployeeOverviewStep1Data,
   EmployeeLeadReminder,
@@ -775,7 +776,10 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
     };
 
     // Shared Profile Best Performers from EMPLOYEE_GRAPH_CONFIGS
-    const leaderboards = await getSharedLeaderboardsData(startOfMonth, endOfMonth);
+    const [leaderboards, targetAchievements] = await Promise.all([
+      getSharedLeaderboardsData(startOfMonth, endOfMonth),
+      getFloorTargetAchievements(startOfMonth, endOfMonth),
+    ]);
 
     return {
       success: true,
@@ -837,6 +841,7 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
           recentPayments,
           recentEvents,
           announcementBanner: announcementSetting?.value || null,
+          targetAchievements,
         },
         quotaProgress,
         charts,

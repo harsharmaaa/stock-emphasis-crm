@@ -24,12 +24,14 @@ import {
   DollarSign,
   RotateCcw,
   ChevronDown,
+  Trophy,
 } from "lucide-react";
 import { Card } from "@/src/components/ui/Card";
 import { Badge } from "@/src/components/ui/Badge";
 import { Select } from "@/src/components/ui/Select";
 import { TargetProgress } from "@/src/components/ui/TargetProgress";
 import { LeaderboardCard } from "./leaderboard-card";
+import { AnnouncementsFeed } from "./announcements-feed";
 import type { AdminOverviewStep1Data, PerformerBarItem } from "./actions";
 
 interface AdminOverviewClientProps {
@@ -81,7 +83,7 @@ function getShortSource(source: string): string {
 
 export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
   const [data] = useState<AdminOverviewStep1Data>(initialData);
-  const [activeTab, setActiveTab] = useState<"all" | "reminders" | "payments" | "events">("reminders");
+  const [activeTab, setActiveTab] = useState<"all" | "announcements" | "reminders" | "payments" | "events">("announcements");
   const isClientMounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const { greeting: istGreeting, dateText: istDateText } = isClientMounted
     ? getIstGreetingAndDate()
@@ -184,10 +186,11 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
     return `${strokeDash} ${circumference - strokeDash}`;
   };
 
+  const totalTabAnnouncements = remindersTab.targetAchievements.length;
   const totalTabReminders = remindersTab.leadReminders.length;
   const totalTabPayments = remindersTab.recentPayments.length;
   const totalTabEvents = remindersTab.recentEvents.length;
-  const allTabsCount = totalTabReminders + totalTabPayments + totalTabEvents;
+  const allTabsCount = totalTabAnnouncements + totalTabReminders + totalTabPayments + totalTabEvents;
 
   // Step 2: Compute Filtered Follow-up Points
   const filteredFollowupPoints = useMemo(() => {
@@ -738,21 +741,21 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
               <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto pr-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 <button
                   type="button"
-                  onClick={() => setActiveTab("reminders")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "reminders"
+                  onClick={() => setActiveTab("announcements")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "announcements"
                     ? "bg-[#4F6DF5] text-white shadow-sm shadow-[#4F6DF5]/30"
                     : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
                     }`}
                 >
-                  <Bell className="size-3.5 shrink-0" />
-                  <span>Lead Reminder</span>
+                  <Trophy className="size-3.5 shrink-0" />
+                  <span>Announcements</span>
                   <span
-                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "reminders"
+                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "announcements"
                       ? "bg-white/20 text-white"
-                      : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                      : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
                       }`}
                   >
-                    {totalTabReminders}
+                    {totalTabAnnouncements}
                   </span>
                 </button>
 
@@ -773,6 +776,26 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
                       }`}
                   >
                     {totalTabPayments}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("reminders")}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 cursor-pointer ${activeTab === "reminders"
+                    ? "bg-[#4F6DF5] text-white shadow-sm shadow-[#4F6DF5]/30"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
+                    }`}
+                >
+                  <Bell className="size-3.5 shrink-0" />
+                  <span>Lead Reminder</span>
+                  <span
+                    className={`px-1.5 py-0 rounded-full text-[11px] leading-4 font-bold ${activeTab === "reminders"
+                      ? "bg-white/20 text-white"
+                      : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                      }`}
+                  >
+                    {totalTabReminders}
                   </span>
                 </button>
 
@@ -813,6 +836,14 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
             {/* Tab Feed Content Area */}
             <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 divide-y divide-slate-150 dark:divide-white/[0.05]">
+              {/* TAB 0: Announcements */}
+              {activeTab === "announcements" && (
+                <AnnouncementsFeed
+                  items={remindersTab.targetAchievements}
+                  formatINR={formatINR}
+                />
+              )}
+
               {/* TAB 1: Lead Reminders */}
               {(activeTab === "reminders" || activeTab === "all") && (
                 <>

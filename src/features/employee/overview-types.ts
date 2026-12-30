@@ -1,3 +1,5 @@
+import type { FloorTargetAchievementItem } from "@/src/features/dashboard/target-achievements";
+
 export interface EmployeeLeadReminder {
   id: string;
   name: string;
@@ -87,6 +89,7 @@ export interface EmployeeRemindersTabData {
   recentPayments: EmployeePaymentItem[];
   recentEvents: EmployeeEventItem[];
   announcementBanner: string | null;
+  targetAchievements: FloorTargetAchievementItem[];
 }
 
 export interface EmployeeProfileQuotaData {
