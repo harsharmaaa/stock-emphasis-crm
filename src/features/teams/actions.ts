@@ -218,7 +218,6 @@ export async function createTeamAction(input: {
     });
 
     revalidatePath("/admin/teams");
-    revalidatePath("/admin/activity");
     revalidatePath("/manager");
 
     return {
@@ -310,7 +309,6 @@ export async function updateTeamAction(input: {
     });
 
     revalidatePath("/admin/teams");
-    revalidatePath("/admin/activity");
     revalidatePath("/manager");
 
     return { success: true };
@@ -347,7 +345,6 @@ export async function deleteTeamAction(
     });
 
     revalidatePath("/admin/teams");
-    revalidatePath("/admin/activity");
     revalidatePath("/manager");
     revalidatePath("/employee");
 
@@ -451,7 +448,6 @@ export async function assignEmployeeTeamAndManagerAction(input: {
 
     revalidatePath("/admin/teams");
     revalidatePath("/admin/users");
-    revalidatePath("/admin/activity");
     revalidatePath("/manager");
     revalidatePath("/employee");
 

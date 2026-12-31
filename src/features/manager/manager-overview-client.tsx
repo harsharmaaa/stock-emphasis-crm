@@ -1234,11 +1234,7 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
       {/* STEP 1C: Two Wide Snapshot Cards (Today Activity & Total Leads) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 min-w-0">
         {/* Today Activity Card */}
-        <Link
-          href="/manager/activity"
-          className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
-        >
-          <Card className="h-full p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0">
+        <Card className="h-full p-5 sm:p-6 flex flex-col justify-between min-w-0">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 shrink-0">
                 <FileText className="size-4.5" />
@@ -1288,7 +1284,6 @@ export function ManagerOverviewClient({ initialData }: ManagerOverviewClientProp
               </div>
             </div>
           </Card>
-        </Link>
 
         {/* Total Leads Card */}
         <Card className="p-5 sm:p-6 flex flex-col justify-between min-w-0">

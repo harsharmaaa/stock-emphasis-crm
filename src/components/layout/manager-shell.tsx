@@ -38,7 +38,6 @@ import {
   MessageSquare,
   Lightbulb,
   X,
-  History,
   ArrowLeft,
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
@@ -884,14 +883,7 @@ export function ManagerShell({
                     className="py-4 border-0 shadow-none bg-transparent"
                   />
 
-                  <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between text-xs">
-                    <Link
-                      href="/manager/activity"
-                      onClick={() => setIsNotificationsOpen(false)}
-                      className="text-[11px] font-medium text-[#4F6DF5] dark:text-[#60A5FA] hover:underline"
-                    >
-                      View Activity Log →
-                    </Link>
+                  <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.08] flex items-center justify-end text-xs">
                     <span className="text-[10px] text-slate-600 dark:text-slate-400">
                       Live Telemetry
                     </span>
@@ -963,14 +955,6 @@ export function ManagerShell({
                     >
                       <Briefcase className="size-4 text-slate-600 dark:text-slate-400" />
                       <span>Manager Dashboard</span>
-                    </Link>
-                    <Link
-                      href="/manager/activity"
-                      onClick={() => setIsProfileOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                      <History className="size-4 text-slate-600 dark:text-slate-400" />
-                      <span>Operations Activity</span>
                     </Link>
                   </div>
 

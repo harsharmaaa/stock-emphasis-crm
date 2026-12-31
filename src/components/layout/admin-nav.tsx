@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   Users,
   Layers,
-  History,
   Settings,
   ShieldCheck,
   X,
@@ -142,7 +141,6 @@ const ACCORDION_GROUPS: NavGroup[] = [
       { title: "Employee Profiles", href: "/admin/profiles", icon: UserCheck2, exact: false },
       { title: "Departments", href: "/admin/departments", icon: Building2, exact: false },
       { title: "Teams", href: "/admin/teams", icon: Layers, exact: false },
-      { title: "Activity Log", href: "/admin/activity", icon: History, exact: false },
     ],
   },
   {
@@ -181,8 +179,7 @@ function getActiveGroupId(pathname: string): string | null {
     pathname.startsWith("/admin/users") ||
     pathname.startsWith("/admin/profiles") ||
     pathname.startsWith("/admin/departments") ||
-    pathname.startsWith("/admin/teams") ||
-    pathname.startsWith("/admin/activity")
+    pathname.startsWith("/admin/teams")
   ) {
     return "team";
   }

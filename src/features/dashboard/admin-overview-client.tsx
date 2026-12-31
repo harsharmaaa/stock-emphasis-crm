@@ -959,11 +959,7 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
       </div>
 
       {/* STEP 1A: Full-Width Today Activity Strip */}
-      <Link
-        href="/admin/activity"
-        className="block group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 rounded-2xl min-w-0"
-      >
-        <Card className="p-5 sm:p-6 flex flex-col justify-between hover:border-primary/40 transition-all min-w-0">
+      <Card className="p-5 sm:p-6 flex flex-col justify-between min-w-0">
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shrink-0">
               <Activity className="size-5" />
@@ -1013,7 +1009,6 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
             </div>
           </div>
         </Card>
-      </Link>
 
       {/* STEP 1B: Dedicated 4-Column KPI Cards Grid (Consistent Heights & Generous Spacing) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 min-w-0">
