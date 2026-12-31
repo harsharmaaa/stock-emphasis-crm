@@ -7,6 +7,7 @@ import { signOut } from "next-auth/react";
 import { EmployeeNav } from "./employee-nav";
 import { EmailQuickMenu } from "./email-quick-menu";
 import { WelcomeToast } from "@/src/components/shared/welcome-toast";
+import { PaymentCelebrationListener } from "@/src/components/shared/payment-celebration-listener";
 import { stopViewAsAction } from "@/src/features/auth/view-as-actions";
 import { ViewAsReadOnlyProvider } from "./view-as-context";
 import type { PermissionMatrix } from "@/src/features/permissions/types";
@@ -1083,6 +1084,7 @@ export function EmployeeShell({
           </main>
         </div>
       </div>
+      <PaymentCelebrationListener />
     </EmployeeCallbackProvider>
   );
 }

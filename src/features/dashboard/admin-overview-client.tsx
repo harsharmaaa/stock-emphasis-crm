@@ -32,6 +32,7 @@ import { Select } from "@/src/components/ui/Select";
 import { TargetProgress } from "@/src/components/ui/TargetProgress";
 import { LeaderboardCard } from "./leaderboard-card";
 import { AnnouncementsFeed } from "./announcements-feed";
+import { PaymentsTickerFeed } from "./payments-ticker-feed";
 import type { AdminOverviewStep1Data, PerformerBarItem } from "./actions";
 
 interface AdminOverviewClientProps {
@@ -908,46 +909,11 @@ export function AdminOverviewClient({ initialData }: AdminOverviewClientProps) {
 
               {/* TAB 2: Payments */}
               {activeTab === "payments" && (
-                <>
-                  {remindersTab.recentPayments.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-2">
-                      <CreditCard className="size-8 text-slate-300 dark:text-slate-600" />
-                      <p className="text-xs font-medium">No recent payments recorded.</p>
-                      <span className="text-xs text-slate-500">
-                        Approved transactions will appear here in real-time.
-                      </span>
-                    </div>
-                  ) : (
-                    remindersTab.recentPayments.map((p) => (
-                      <div
-                        key={p.id}
-                        className="py-2.5 flex items-center justify-between gap-3 group px-2 rounded-xl"
-                      >
-                        <div className="min-w-0 space-y-0.5">
-                          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                            {p.leadName}
-                          </p>
-                          <p className="text-xs text-slate-600 dark:text-slate-400 font-mono">
-                            {p.modeName || "Standard Mode"} {p.ownerName ? `• ${p.ownerName}` : ""}
-                          </p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-                            +₹{formatINR(p.amount)}
-                          </div>
-                          <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
-                            {new Date(p.paymentDate).toLocaleDateString("en-IN", {
-                              day: "2-digit",
-                              month: "2-digit",
-                              year: "numeric",
-                              timeZone: "Asia/Kolkata",
-                            })}
-                          </span>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </>
+                <PaymentsTickerFeed
+                  items={remindersTab.recentPayments}
+                  formatINR={formatINR}
+                  emptySubtitle="Approved transactions will appear here in real-time."
+                />
               )}
 
               {/* TAB 3: Events */}

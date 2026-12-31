@@ -7,6 +7,7 @@ import { signOut } from "next-auth/react";
 import { AdminNav } from "./admin-nav";
 import { EmailQuickMenu } from "./email-quick-menu";
 import { WelcomeToast } from "@/src/components/shared/welcome-toast";
+import { PaymentCelebrationListener } from "@/src/components/shared/payment-celebration-listener";
 import { usePermission } from "@/src/features/permissions/permission-context";
 import {
   listViewAsUsersAction,
@@ -1320,6 +1321,7 @@ export function AdminShell({
           </div>
         </div>
       )}
+      <PaymentCelebrationListener />
     </div>
   );
 }

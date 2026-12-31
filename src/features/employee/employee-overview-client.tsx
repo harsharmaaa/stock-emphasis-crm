@@ -32,6 +32,7 @@ import { Tabs } from "@/src/components/ui/Tabs";
 import { TargetProgress } from "@/src/components/ui/TargetProgress";
 import { LeaderboardCard } from "@/src/features/dashboard/leaderboard-card";
 import { AnnouncementsFeed } from "@/src/features/dashboard/announcements-feed";
+import { PaymentsTickerFeed } from "@/src/features/dashboard/payments-ticker-feed";
 import type { EmployeeOverviewStep1Data } from "./overview-types";
 
 interface EmployeeOverviewClientProps {
@@ -750,46 +751,11 @@ export function EmployeeOverviewClient({ initialData }: EmployeeOverviewClientPr
 
               {/* TAB 2: Payments (Strictly own approved payments) */}
               {activeTab === "payments" && (
-                <>
-                  {remindersTab.recentPayments.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-600 dark:text-slate-400 space-y-1">
-                      <CreditCard className="size-6 text-slate-300 dark:text-slate-600" />
-                      <p className="text-xs font-medium">No approved collections recorded yet</p>
-                      <span className="text-[11px] text-slate-500">
-                        Approved client payments for your leads will appear here.
-                      </span>
-                    </div>
-                  ) : (
-                    remindersTab.recentPayments.map((p) => (
-                      <div
-                        key={p.id}
-                        className="py-2 flex items-center justify-between gap-3 group px-2 rounded-xl"
-                      >
-                        <div className="min-w-0 space-y-0.5">
-                          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                            {p.leadName}
-                          </p>
-                          <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
-                            {p.modeName || "Standard Mode"} {p.paymentType ? `• ${p.paymentType}` : ""}
-                          </p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-                            +₹{formatINR(p.amount)}
-                          </div>
-                          <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
-                            {new Date(p.paymentDate).toLocaleDateString("en-IN", {
-                              day: "2-digit",
-                              month: "2-digit",
-                              year: "numeric",
-                              timeZone: "Asia/Kolkata",
-                            })}
-                          </span>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </>
+                <PaymentsTickerFeed
+                  items={remindersTab.recentPayments}
+                  formatINR={formatINR}
+                  emptySubtitle="Approved client payments for your leads will appear here."
+                />
               )}
 
               {/* TAB 3: Events (Strictly own activity logs) */}

@@ -275,6 +275,7 @@ export async function getAdminOverviewStep1Action(): Promise<{
     const now = new Date();
     const { startOfDay, endOfDay, startOfMonth, endOfMonth, daysLeftInMonth } =
       getIstDayBounds(now);
+    const startOfTomorrow = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000);
 
     // Execute queries in parallel for peak performance
     const [
@@ -450,10 +451,14 @@ export async function getAdminOverviewStep1Action(): Promise<{
         },
       }),
 
-      // 23. Latest Payments
+      // 23. Latest Payments (Current IST Day Approved Only)
       prisma.payment.findMany({
+        where: {
+          status: "APPROVED",
+          updatedAt: { gte: startOfDay, lt: startOfTomorrow },
+        },
         take: 10,
-        orderBy: { paymentDate: "desc" },
+        orderBy: { updatedAt: "desc" },
         select: {
           id: true,
           serialNo: true,

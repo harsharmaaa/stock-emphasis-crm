@@ -78,6 +78,7 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
 
     const now = new Date();
     const { startOfDay, endOfDay, istYear, istMonth, istDate } = getIstDayBounds(now);
+    const startOfTomorrow = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000);
 
     const startOfMonth = new Date(Date.UTC(istYear, istMonth, 1, 0, 0, 0, 0) - IST_OFFSET_MS);
     const endOfMonth = new Date(Date.UTC(istYear, istMonth + 1, 0, 23, 59, 59, 999) - IST_OFFSET_MS);
@@ -326,14 +327,15 @@ export async function getEmployeeDashboardStep1Action(): Promise<{
         },
       }),
 
-      // 23. Latest Approved Payments for Payments Strip
+      // 23. Latest Approved Payments for Payments Strip (Current IST Day Only)
       prisma.payment.findMany({
         where: {
           status: "APPROVED",
           leadOwnerId: employeeId,
+          updatedAt: { gte: startOfDay, lt: startOfTomorrow },
         },
         take: 10,
-        orderBy: { paymentDate: "desc" },
+        orderBy: { updatedAt: "desc" },
         select: {
           id: true,
           serialNo: true,
