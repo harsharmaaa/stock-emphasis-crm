@@ -573,7 +573,7 @@ export function AdminShell({
                   isSearchOpen && (trimmedQuery.length >= 2 || quickRoutes.length > 0);
                 if (!showDropdown) return null;
                 return (
-                  <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-2 z-50">
+                  <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 rounded-2xl bg-white dark:bg-[#0c1220] backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-2 z-50">
                     {trimmedQuery.length >= 2 && (
                       <>
                         <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -683,7 +683,7 @@ export function AdminShell({
               {/* Leads Hover Mega Dropdown Menu */}
               {isLeadsMenuOpen && (
                 <div
-                  className="absolute left-0 top-full mt-1.5 w-[min(600px,calc(100vw-2rem))] rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute left-0 top-full mt-1.5 w-[min(600px,calc(100vw-2rem))] rounded-2xl bg-white dark:bg-[#0c1220] backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150"
                   onMouseEnter={handleLeadsMouseEnter}
                   onMouseLeave={handleLeadsMouseLeave}
                 >
@@ -829,7 +829,7 @@ export function AdminShell({
 
               {isSettingsMenuOpen && (
                 <div
-                  className="absolute left-0 top-full mt-1.5 w-[min(500px,calc(100vw-2rem))] rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-3.5 z-50 animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute left-0 top-full mt-1.5 w-[min(500px,calc(100vw-2rem))] rounded-2xl bg-white dark:bg-[#0c1220] backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-3.5 z-50 animate-in fade-in zoom-in-95 duration-150"
                   onMouseEnter={handleSettingsMouseEnter}
                   onMouseLeave={handleSettingsMouseLeave}
                 >
@@ -1039,7 +1039,7 @@ export function AdminShell({
 
               {/* Notifications Dropdown */}
               {isNotificationsOpen && (
-                <div className="absolute right-0 mt-2 w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4 z-40 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute right-0 mt-2 w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl bg-white dark:bg-[#0c1220] backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4 z-40 animate-in fade-in zoom-in-95 duration-150">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-white/[0.08]">
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -1108,7 +1108,7 @@ export function AdminShell({
 
               {/* Profile Dropdown Menu */}
               {isProfileOpen && (
-                <div className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl bg-white/95 dark:bg-[#0c1220]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-3 z-40 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl bg-white dark:bg-[#0c1220] backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-3 z-40 animate-in fade-in zoom-in-95 duration-150">
                   {/* Authenticated Identity Details */}
                   <div className="p-2.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
                     <div className="flex items-center justify-between">

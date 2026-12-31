@@ -1113,6 +1113,7 @@ function PermissionMatrixEditor({
 }) {
   const [selectedModuleKey, setSelectedModuleKey] = useState<ModuleKey>("leads");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const rightPanelRef = useRef<HTMLDivElement>(null);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const isSearching = normalizedQuery.length > 0;
@@ -1282,6 +1283,10 @@ function PermissionMatrixEditor({
     if (allVisibleKeys.includes(selectedModuleKey)) return selectedModuleKey;
     return allVisibleKeys[0];
   }, [allVisibleKeys, selectedModuleKey]);
+
+  useEffect(() => {
+    rightPanelRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }, [activeModuleKey]);
 
   const advancedModulesTotal = MODULE_SPECS.filter(
     (m) => m.tier === "ADVANCED"
@@ -1591,7 +1596,7 @@ function PermissionMatrixEditor({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <Card className="lg:col-span-4 xl:col-span-3 p-3 space-y-3 lg:sticky lg:top-4">
+      <Card className="lg:col-span-4 xl:col-span-3 p-3 space-y-3 lg:sticky lg:top-20">
         <div className="relative">
           <Search className="size-3.5 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
@@ -1662,7 +1667,12 @@ function PermissionMatrixEditor({
         </div>
       </Card>
 
-      <div className="lg:col-span-8 xl:col-span-9">{renderRightPanel()}</div>
+      <div
+        ref={rightPanelRef}
+        className="lg:col-span-8 xl:col-span-9 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto"
+      >
+        {renderRightPanel()}
+      </div>
     </div>
   );
 }
