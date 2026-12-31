@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/src/lib/auth-guard";
 import { getAdminOverviewStep1Action } from "@/src/features/dashboard/actions";
 import { AdminOverviewClient } from "@/src/features/dashboard/admin-overview-client";
 import { AlertCircle } from "lucide-react";
@@ -10,6 +11,7 @@ export const metadata = {
 };
 
 export default async function AdminOverviewPage() {
+  await requireAdminSession();
   const result = await getAdminOverviewStep1Action();
 
   if (!result.success || !result.data) {

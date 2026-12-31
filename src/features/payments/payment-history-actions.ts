@@ -154,11 +154,15 @@ export async function getPaymentHistoryAction(
     const canViewPaymentComments =
       sessionUser.role === "ADMIN" ||
       Boolean(permCtx?.effective.payment.enabled && permCtx?.effective.payment.viewComments);
+    const hasCompliancePaymentAccess =
+      sessionUser.role === "ADMIN" ||
+      Boolean(permCtx?.effective.payment.approve || permCtx?.effective.compliance.enabled);
 
     // Role-based boundary conditions
-    const boundaryWhere: Prisma.PaymentWhereInput = isUnrestricted
-      ? {}
-      : {
+    const boundaryWhere: Prisma.PaymentWhereInput =
+      isUnrestricted || hasCompliancePaymentAccess
+        ? {}
+        : {
         OR: [
           { createdById: { in: allowedUserIds } },
           { leadOwnerId: { in: allowedUserIds } },
@@ -293,15 +297,15 @@ export async function getPaymentHistoryAction(
     const revenueWhere: Prisma.PaymentWhereInput = hasExplicitStatusFilter
       ? where
       : {
-          AND: [
-            where,
-            {
-              status: {
-                notIn: ["REJECTED", "Rejected", "rejected"],
-              },
+        AND: [
+          where,
+          {
+            status: {
+              notIn: ["REJECTED", "Rejected", "rejected"],
             },
-          ],
-        };
+          },
+        ],
+      };
 
     // Parallel execution for count, aggregations, and paginated records
     const [totalCount, amountAgg, uniqueClientsAgg, rawPayments] = await Promise.all([

@@ -550,13 +550,15 @@ const getCachedComplianceOrAdminSession = cache(
       const hasAnyMasterCompliance =
         permCtx.master.compliance.enabled ||
         permCtx.master.payment.approve ||
-        permCtx.master.invoice.approve;
+        permCtx.master.invoice.approve ||
+        permCtx.master.trial.approveTrials;
 
       if (!permCtx.useRoleFallback) {
         isCompliance =
           permCtx.effective.compliance.enabled ||
           permCtx.effective.payment.approve ||
-          permCtx.effective.invoice.approve;
+          permCtx.effective.invoice.approve ||
+          permCtx.effective.trial.approveTrials;
       } else {
         isCompliance = isComplianceName && hasAnyMasterCompliance;
       }

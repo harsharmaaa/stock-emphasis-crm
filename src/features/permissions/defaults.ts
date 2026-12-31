@@ -340,3 +340,132 @@ export function getDefaultProfilePermissions(): PermissionMatrix {
     },
   };
 }
+
+/**
+ * Starter permission matrix for newly created Employee profiles.
+ * Grants day-to-day operational access while keeping sensitive approval,
+ * edit, comment-visibility, and destructive flags strictly disabled.
+ */
+export function getDefaultEmployeeStarterPermissions(): PermissionMatrix {
+  const base = getDefaultProfilePermissions();
+  return {
+    ...base,
+    leads: {
+      ...base.leads,
+      enabled: true,
+      scopeMode: "ASSIGNED",
+      accessLevel: "SELF",
+      sections: {
+        ...base.leads.sections,
+        unreadRead: true,
+        followups: true,
+        trials: true,
+        clients: true,
+        disposedLeads: true,
+        addLead: true,
+      },
+    },
+    leadUpdate: {
+      ...base.leadUpdate,
+      enabled: true,
+      leadFetch: true,
+      clickToCall: true,
+    },
+    trial: {
+      ...base.trial,
+      enabled: true,
+      approveTrials: false,
+    },
+    invoice: {
+      ...base.invoice,
+      enabled: true,
+      download: true,
+      update: false,
+      approve: false,
+      viewComments: false,
+    },
+    payment: {
+      ...base.payment,
+      enabled: true,
+      add: true,
+      edit: false,
+      approve: false,
+      viewComments: false,
+    },
+    email: {
+      ...base.email,
+      enabled: true,
+      sendTemplate: true,
+    },
+    communication: {
+      ...base.communication,
+      enabled: true,
+      chating: true,
+    },
+    sms: {
+      ...base.sms,
+      enabled: true,
+      sendTemplate: true,
+      smsLogs: true,
+    },
+    callingReport: {
+      ...base.callingReport,
+      enabled: true,
+      callingLogs: true,
+    },
+    tips: {
+      ...base.tips,
+      enabled: true,
+    },
+    leadOperation: {
+      ...base.leadOperation,
+      bulkDelete: false,
+      deleteForever: false,
+    },
+  };
+}
+
+/**
+ * Starter permission matrix for newly created Manager profiles.
+ * Builds on Employee starter access with team-scoped leads, reporting,
+ * and team-oriented operational defaults while keeping sensitive flags disabled.
+ */
+export function getDefaultManagerStarterPermissions(): PermissionMatrix {
+  const employeeStarter = getDefaultEmployeeStarterPermissions();
+  return {
+    ...employeeStarter,
+    leads: {
+      ...employeeStarter.leads,
+      accessLevel: "TEAM",
+    },
+    leadOperation: {
+      ...employeeStarter.leadOperation,
+      enabled: true,
+      leadTransfer: true,
+      bulkDelete: false,
+      deleteForever: false,
+    },
+    callingReport: {
+      ...employeeStarter.callingReport,
+      enabled: true,
+      callMonitor: true,
+      callingLogs: true,
+    },
+    communication: {
+      ...employeeStarter.communication,
+      enabled: true,
+      chating: true,
+      updateNoticeboard: true,
+      chatBroadcast: true,
+    },
+    report: {
+      ...employeeStarter.report,
+      enabled: true,
+      work: true,
+      sales: true,
+      leadSource: true,
+      tips: true,
+      invoice: true,
+    },
+  };
+}

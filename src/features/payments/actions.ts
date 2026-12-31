@@ -952,14 +952,18 @@ export async function updatePaymentAction(
     }
 
     const isAdmin = sessionUser.role === "ADMIN";
-    if (!isAdmin) {
-      const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
-      if (!permCtx.bypassAll && (!permCtx.effective.payment.enabled || !permCtx.effective.payment.edit)) {
-        return {
-          success: false,
-          error: "Forbidden: Payment edit permission is disabled for your profile.",
-        };
-      }
+    const permCtx = isAdmin
+      ? null
+      : await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (
+      permCtx &&
+      !permCtx.bypassAll &&
+      (!permCtx.effective.payment.enabled || !permCtx.effective.payment.edit)
+    ) {
+      return {
+        success: false,
+        error: "Forbidden: Payment edit permission is disabled for your profile.",
+      };
     }
 
     const paymentId = typeof input.paymentId === "string" ? input.paymentId.trim() : "";
@@ -1052,7 +1056,11 @@ export async function updatePaymentAction(
       if (!inManagerScope) {
         return { success: false, error: "Forbidden: You do not have access to edit this payment." };
       }
-    } else if (sessionUser.role === "EMPLOYEE") {
+    } else if (
+      sessionUser.role === "EMPLOYEE" &&
+      !permCtx?.effective.payment.approve &&
+      !permCtx?.effective.compliance.enabled
+    ) {
       const inEmployeeScope =
         existingPayment.createdById === sessionUser.id ||
         existingPayment.leadOwnerId === sessionUser.id ||

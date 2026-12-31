@@ -5,6 +5,8 @@ import { AdminApprovePaymentsClient } from "@/src/features/payments/admin-approv
 import type { Metadata } from "next";
 import { Loader2 } from "lucide-react";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Approve Payment | Admin & Compliance",
   description: "Verify client payment collections, UTR numbers, and approve billing records.",

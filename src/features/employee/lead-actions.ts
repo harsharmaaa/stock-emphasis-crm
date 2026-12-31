@@ -3,6 +3,7 @@
 import { requireEmployeeSession, assertNotImpersonating, handleActionError } from "@/src/lib/auth-guard";
 import {
   getUserPermissionContext,
+  buildCustomLeadScopeWhere,
 } from "@/src/features/permissions/server";
 import { maskMobileNumber } from "@/src/features/permissions/utils";
 import { prisma } from "@/src/lib/prisma";
@@ -235,10 +236,11 @@ export async function getEmployeeLeadsAction(
     const shouldTakeAll = isOptionsObj && statusOrOptions.all === true;
     const take = shouldTakeAll ? 1000 : pageSize;
 
-    // Strict Employee Ownership Filter: always isolated to leads allotted to this employee
-    const employeeBoundary: Prisma.LeadWhereInput = {
-      allotToId: employee.id,
-    };
+    // Respect PermissionMatrix lead scope (e.g. ALL / TEAM / SELF) when configured,
+    // otherwise fall back to strict employee ownership (allotToId: employee.id).
+    const customScopeWhere = await buildCustomLeadScopeWhere(employee.id, permCtx);
+    const employeeBoundary: Prisma.LeadWhereInput =
+      customScopeWhere ?? { allotToId: employee.id };
 
     // Status Filter Condition supporting tab aliases
     let statusFilterCondition: Prisma.LeadWhereInput = {};

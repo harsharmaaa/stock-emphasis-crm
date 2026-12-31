@@ -1,9 +1,12 @@
 import { Suspense } from "react";
-import { requireAdminSession } from "@/src/lib/auth-guard";
+import { requireComplianceOrAdminSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import { getAdminApprovalTrialsAction } from "@/src/features/trials/actions";
 import { AdminApproveTrialsClient } from "@/src/features/trials/admin-approve-trials-client";
 import type { Metadata } from "next";
 import { Loader2 } from "lucide-react";
+
+export const instant = false;
 
 export const metadata: Metadata = {
   title: "Approve Free Trial | Admin Console",
@@ -25,7 +28,13 @@ function AdminApproveLoadingSkeleton() {
 }
 
 async function AdminApproveTrialsLoader() {
-  await requireAdminSession();
+  const sessionUser = await requireComplianceOrAdminSession();
+  await assertPagePermission(
+    sessionUser.id,
+    sessionUser.role,
+    (p) => p.trial.approveTrials,
+    sessionUser.role === "MANAGER" ? "/manager" : "/employee"
+  );
 
   const res = await getAdminApprovalTrialsAction({ status: "PENDING" });
   const initialTrials = res.success && res.trials ? res.trials : [];

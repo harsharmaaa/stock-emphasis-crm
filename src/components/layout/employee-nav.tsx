@@ -155,9 +155,36 @@ const ACCORDION_GROUPS: NavGroup[] = [
       },
     ],
   },
+  {
+    id: "approvals",
+    title: "APPROVALS",
+    items: [
+      {
+        title: "Payment Approvals",
+        href: "/admin/approvals/payments",
+        icon: CreditCard,
+        status: "active",
+      },
+      {
+        title: "Invoice Approvals",
+        href: "/admin/approvals/invoices",
+        icon: Receipt,
+        status: "active",
+      },
+      {
+        title: "Trial Approvals",
+        href: "/admin/approvals/trials",
+        icon: ScrollText,
+        status: "active",
+      },
+    ],
+  },
 ];
 
 function getActiveGroupId(pathname: string): string | null {
+  if (pathname.startsWith("/admin/approvals")) {
+    return "approvals";
+  }
   if (
     pathname.startsWith("/employee/trials") ||
     pathname.startsWith("/employee/payments") ||
@@ -234,6 +261,12 @@ export function EmployeeNav({
         return eff.sms.enabled;
       case "/employee/calling":
         return eff.callingReport.enabled;
+      case "/admin/approvals/payments":
+        return eff.payment.approve;
+      case "/admin/approvals/invoices":
+        return eff.invoice.approve;
+      case "/admin/approvals/trials":
+        return eff.trial.approveTrials;
       default:
         return true;
     }
@@ -399,6 +432,19 @@ export function EmployeeNav({
           {/* Single-Open Accordion Groups */}
           <div className="space-y-2">
             {ACCORDION_GROUPS.map((group) => {
+              if (
+                group.id === "approvals" &&
+                permissionContext &&
+                !permissionContext.bypassAll &&
+                !(
+                  permissionContext.effective.payment.approve ||
+                  permissionContext.effective.invoice.approve ||
+                  permissionContext.effective.trial.approveTrials ||
+                  permissionContext.effective.compliance.enabled
+                )
+              ) {
+                return null;
+              }
               const visibleItems = group.items.filter(isItemVisible);
               if (visibleItems.length === 0) return null;
 

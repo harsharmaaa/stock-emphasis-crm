@@ -541,14 +541,15 @@ export async function updateInvoiceAction(
     }
 
     const isAdmin = sessionUser.role === "ADMIN";
-    if (!isAdmin) {
-      const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
-      if (
-        !permCtx.bypassAll &&
-        (!permCtx.effective.invoice.enabled || !permCtx.effective.invoice.update)
-      ) {
-        return { success: false, error: "Forbidden: Invoice update permission is disabled for your profile." };
-      }
+    const permCtx = isAdmin
+      ? null
+      : await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (
+      permCtx &&
+      !permCtx.bypassAll &&
+      (!permCtx.effective.invoice.enabled || !permCtx.effective.invoice.update)
+    ) {
+      return { success: false, error: "Forbidden: Invoice update permission is disabled for your profile." };
     }
 
     if (!input.invoiceId) {
@@ -599,7 +600,11 @@ export async function updateInvoiceAction(
       if (!inManagerScope) {
         return { success: false, error: "Forbidden: You do not have access to edit this invoice." };
       }
-    } else if (sessionUser.role === "EMPLOYEE") {
+    } else if (
+      sessionUser.role === "EMPLOYEE" &&
+      !permCtx?.effective.invoice.approve &&
+      !permCtx?.effective.compliance.enabled
+    ) {
       const inEmployeeScope =
         existing.createdById === sessionUser.id ||
         existing.assignedToId === sessionUser.id;
@@ -711,14 +716,16 @@ export async function updateInvoiceStatusAction(input: {
     }
 
     const isAdmin = sessionUser.role === "ADMIN";
-    let canManageStatus = isAdmin;
-    if (!isAdmin) {
-      const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
-      canManageStatus =
-        permCtx.bypassAll ||
-        (permCtx.effective.invoice.enabled &&
-          (permCtx.effective.invoice.update || permCtx.effective.invoice.approve));
-    }
+    const permCtx = isAdmin
+      ? null
+      : await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    const canManageStatus =
+      isAdmin ||
+      Boolean(
+        permCtx?.bypassAll ||
+          (permCtx?.effective.invoice.enabled &&
+            (permCtx.effective.invoice.update || permCtx.effective.invoice.approve))
+      );
 
     if (!canManageStatus) {
       return {
@@ -788,7 +795,11 @@ export async function updateInvoiceStatusAction(input: {
       if (!inManagerScope) {
         return { success: false, error: "Forbidden: You do not have access to update this invoice." };
       }
-    } else if (sessionUser.role === "EMPLOYEE") {
+    } else if (
+      sessionUser.role === "EMPLOYEE" &&
+      !permCtx?.effective.invoice.approve &&
+      !permCtx?.effective.compliance.enabled
+    ) {
       const inEmployeeScope =
         existing.createdById === sessionUser.id ||
         existing.assignedToId === sessionUser.id;

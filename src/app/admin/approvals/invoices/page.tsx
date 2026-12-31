@@ -4,6 +4,8 @@ import { getAdminApprovalInvoicesAction } from "@/src/features/invoices/actions"
 import { AdminApproveInvoicesClient } from "@/src/features/invoices/admin-approve-invoices-client";
 import { Loader2 } from "lucide-react";
 
+export const instant = false;
+
 export const metadata = {
   title: "Approve Invoices | Compliance & Admin",
   description: "Review, edit, approve, or deny client tax invoices and billing records.",

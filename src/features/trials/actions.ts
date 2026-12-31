@@ -2,7 +2,7 @@
 
 import {
   requireEmployeeSession,
-  requireAdminSession,
+  requireComplianceOrAdminSession,
   assertNotImpersonating,
   handleActionError,
 } from "@/src/lib/auth-guard";
@@ -598,7 +598,68 @@ export interface AdminBulkProcessFreeTrialsInput {
 }
 
 /**
- * Returns FreeTrial records pending (or reviewable) for Admin approval.
+ * Builds role-aware row scoping for trial approvals:
+ * - ADMIN: unrestricted
+ * - MANAGER: self, subordinates, and led/joined teams
+ * - EMPLOYEE: strictly own trials
+ */
+async function getTrialApprovalScopeWhere(user: {
+  id: string;
+  role: string;
+}): Promise<Prisma.FreeTrialWhereInput> {
+  if (user.role === "ADMIN") {
+    return {};
+  }
+
+  if (user.role === "MANAGER") {
+    const managerUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: {
+        teamId: true,
+        ledTeams: { select: { id: true } },
+      },
+    });
+
+    const relevantTeamIds = [
+      ...new Set([
+        ...(managerUser?.ledTeams.map((t) => t.id) || []),
+        ...(managerUser?.teamId ? [managerUser.teamId] : []),
+      ]),
+    ];
+
+    const subordinates = await prisma.user.findMany({
+      where: {
+        OR: [
+          { managerId: user.id },
+          ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+
+    const allowedUserIds = Array.from(new Set([user.id, ...subordinates.map((s) => s.id)]));
+
+    return {
+      OR: [
+        { createdById: { in: allowedUserIds } },
+        { assignedToId: { in: allowedUserIds } },
+        ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
+        { lead: { allotToId: { in: allowedUserIds } } },
+      ],
+    };
+  }
+
+  return {
+    OR: [
+      { createdById: user.id },
+      { assignedToId: user.id },
+      { lead: { allotToId: user.id } },
+    ],
+  };
+}
+
+/**
+ * Returns FreeTrial records pending (or reviewable) for Admin/Compliance approval.
  */
 export async function getAdminApprovalTrialsAction(params?: {
   status?: string;
@@ -610,25 +671,34 @@ export async function getAdminApprovalTrialsAction(params?: {
   error?: string;
 }> {
   try {
-    await requireAdminSession({ redirect: false });
+    const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (!permCtx.bypassAll && !permCtx.effective.trial.approveTrials) {
+      return { success: false, error: "Forbidden: Trial approval permission is disabled for your profile." };
+    }
 
+    const scopeWhere = await getTrialApprovalScopeWhere(sessionUser);
     const statusFilter = params?.status?.trim() || "PENDING";
-    const where: Prisma.FreeTrialWhereInput = {};
+    const andConditions: Prisma.FreeTrialWhereInput[] = [scopeWhere];
 
     if (statusFilter !== "ALL") {
-      where.status = statusFilter;
+      andConditions.push({ status: statusFilter });
     }
 
     if (params?.search && params.search.trim()) {
       const q = params.search.trim();
-      where.OR = [
-        { lead: { name: { contains: q, mode: "insensitive" } } },
-        { lead: { mobile: { contains: q } } },
-        { product: { name: { contains: q, mode: "insensitive" } } },
-        { assignedTo: { name: { contains: q, mode: "insensitive" } } },
-        { createdBy: { name: { contains: q, mode: "insensitive" } } },
-      ];
+      andConditions.push({
+        OR: [
+          { lead: { name: { contains: q, mode: "insensitive" } } },
+          { lead: { mobile: { contains: q } } },
+          { product: { name: { contains: q, mode: "insensitive" } } },
+          { assignedTo: { name: { contains: q, mode: "insensitive" } } },
+          { createdBy: { name: { contains: q, mode: "insensitive" } } },
+        ],
+      });
     }
+
+    const where: Prisma.FreeTrialWhereInput = { AND: andConditions };
 
     const [rawTrials, pendingCount] = await Promise.all([
       prisma.freeTrial.findMany({
@@ -651,7 +721,7 @@ export async function getAdminApprovalTrialsAction(params?: {
         orderBy: { createdAt: "desc" },
       }),
       prisma.freeTrial.count({
-        where: { status: "PENDING" },
+        where: { AND: [scopeWhere, { status: "PENDING" }] },
       }),
     ]);
 
@@ -692,9 +762,15 @@ export async function getPendingTrialsCountAction(): Promise<{
   count: number;
 }> {
   try {
-    await requireAdminSession({ redirect: false });
+    const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (!permCtx.bypassAll && !permCtx.effective.trial.approveTrials) {
+      return { success: true, count: 0 };
+    }
+
+    const scopeWhere = await getTrialApprovalScopeWhere(sessionUser);
     const count = await prisma.freeTrial.count({
-      where: { status: "PENDING" },
+      where: { AND: [scopeWhere, { status: "PENDING" }] },
     });
     return { success: true, count };
   } catch {
@@ -709,7 +785,13 @@ export async function adminBulkProcessFreeTrialsAction(
   input: AdminBulkProcessFreeTrialsInput
 ): Promise<{ success: boolean; count?: number; error?: string }> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const sessionUser = await requireComplianceOrAdminSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) return { success: false, error: impersonationErr };
+    const permCtx = await getUserPermissionContext(sessionUser.id, sessionUser.role);
+    if (!permCtx.bypassAll && !permCtx.effective.trial.approveTrials) {
+      return { success: false, error: "Forbidden: Trial approval permission is disabled for your profile." };
+    }
 
     if (!input.trialIds || input.trialIds.length === 0) {
       return { success: false, error: "Please select at least one trial to process." };
@@ -718,8 +800,9 @@ export async function adminBulkProcessFreeTrialsAction(
       return { success: false, error: "Maximum 200 trials can be processed in a single batch." };
     }
 
+    const scopeWhere = await getTrialApprovalScopeWhere(sessionUser);
     const trials = await prisma.freeTrial.findMany({
-      where: { id: { in: input.trialIds } },
+      where: { AND: [{ id: { in: input.trialIds } }, scopeWhere] },
       take: 200,
       include: {
         lead: { select: { id: true, name: true, mobile: true, status: true } },
@@ -762,7 +845,7 @@ export async function adminBulkProcessFreeTrialsAction(
     await logActivity({
       action: input.action === "APPROVE" ? "ADMIN_APPROVE_FREE_TRIAL" : "ADMIN_DENY_FREE_TRIAL",
       details: `${input.action === "APPROVE" ? "Approved" : "Denied"} ${trials.length} free trial subscription(s) for ${trials.map((t) => `${t.lead.name} (${t.product.name})`).join(", ")}.`,
-      actorId: admin.id,
+      actorId: sessionUser.id,
     });
 
     revalidatePath("/admin");

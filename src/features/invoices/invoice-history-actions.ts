@@ -192,11 +192,14 @@ export async function getInvoiceHistoryAction(
         permCtx?.effective.invoice.enabled &&
           (permCtx?.effective.invoice.update || permCtx?.effective.invoice.approve)
       );
+    const hasComplianceInvoiceAccess =
+      sessionUser.role === "ADMIN" ||
+      Boolean(permCtx?.effective.invoice.approve || permCtx?.effective.compliance.enabled);
 
     const where: Prisma.InvoiceWhereInput = {};
 
     // 1. Role-based scoping
-    if (effectiveRole === "EMPLOYEE") {
+    if (effectiveRole === "EMPLOYEE" && !hasComplianceInvoiceAccess) {
       where.OR = [
         { createdById: sessionUser.id },
         { assignedToId: sessionUser.id },

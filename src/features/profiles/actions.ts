@@ -4,6 +4,14 @@ import { requireAdminSession } from "@/src/lib/auth-guard";
 import { logActivity } from "@/src/lib/activity-logger";
 import { prisma } from "@/src/lib/prisma";
 import { revalidatePath } from "next/cache";
+import {
+  getDefaultEmployeeStarterPermissions,
+  getDefaultManagerStarterPermissions,
+} from "@/src/features/permissions/defaults";
+import {
+  PERMISSION_SETTING_CATEGORY,
+  getProfilePermissionsKey,
+} from "@/src/features/permissions/server";
 
 export interface SafeEmployeeProfile {
   id: string;
@@ -88,6 +96,8 @@ export interface CreateEmployeeProfileInput {
   salesLimit?: number;
   description?: string;
   isActive?: boolean;
+  roleHint?: "EMPLOYEE" | "MANAGER";
+  dashboard?: "EMPLOYEE" | "MANAGER";
 }
 
 /**
@@ -155,6 +165,28 @@ export async function createEmployeeProfileAction(
         },
       },
     });
+
+    const permissionKey = getProfilePermissionsKey(created.id);
+    const existingPermissionSetting = await prisma.systemSetting.findUnique({
+      where: { key: permissionKey },
+      select: { key: true },
+    });
+
+    if (!existingPermissionSetting) {
+      const targetPreset =
+        input.roleHint === "MANAGER" || input.dashboard === "MANAGER"
+          ? getDefaultManagerStarterPermissions()
+          : getDefaultEmployeeStarterPermissions();
+
+      await prisma.systemSetting.create({
+        data: {
+          key: permissionKey,
+          value: JSON.stringify(targetPreset),
+          category: PERMISSION_SETTING_CATEGORY,
+          description: `Starter permission matrix for profile ${created.name}`,
+        },
+      });
+    }
 
     await logActivity({
       action: "EMPLOYEE_PROFILE_CREATED",
