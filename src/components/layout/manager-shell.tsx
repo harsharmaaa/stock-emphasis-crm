@@ -39,6 +39,9 @@ import {
   Lightbulb,
   X,
   ArrowLeft,
+  Upload,
+  Share2,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
 import { EmptyState } from "@/src/components/ui/EmptyState";
@@ -177,6 +180,10 @@ export function ManagerShell({
   const canFollowups = can((p) => isLeadStatusTabAllowed("FOLLOW_UP", p));
   const canTrials = can((p) => isLeadStatusTabAllowed("TRIAL", p));
   const canClients = can((p) => isLeadStatusTabAllowed("CLIENT", p));
+  const canUploadLeads = can((p) => p.leadUpload.enabled);
+  const canAllotLeads = can((p) => p.leadUpload.leadAllotment);
+  const canFetchLimit = can((p) => p.leadUpload.fetchLimitEnabled);
+  const hasLeadToolsColumn = canUploadLeads || canAllotLeads || canFetchLimit;
 
   // Mobile drawer state
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -633,11 +640,15 @@ export function ManagerShell({
               {/* Leads Hover Mega Dropdown Menu */}
               {isLeadsMenuOpen && (
                 <div
-                  className="absolute left-0 top-full mt-1.5 w-[min(540px,calc(100vw-2rem))] rounded-2xl bg-white dark:bg-[#0c1220] backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150"
+                  className={`absolute left-0 top-full mt-1.5 ${
+                    hasLeadToolsColumn
+                      ? "w-[min(640px,calc(100vw-2rem))]"
+                      : "w-[min(540px,calc(100vw-2rem))]"
+                  } rounded-2xl bg-white dark:bg-[#0c1220] backdrop-blur-2xl border border-slate-200/90 dark:border-white/[0.12] shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150`}
                   onMouseEnter={handleLeadsMouseEnter}
                   onMouseLeave={handleLeadsMouseLeave}
                 >
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className={`grid ${hasLeadToolsColumn ? "grid-cols-3" : "grid-cols-2"} gap-3`}>
                     {/* Column 1 */}
                     <div className="space-y-1">
                       {/* Add Lead */}
@@ -769,6 +780,47 @@ export function ManagerShell({
                       </Link>
                       )}
                     </div>
+
+                    {hasLeadToolsColumn && (
+                      <div className="border-l border-slate-200 dark:border-slate-800 pl-3 space-y-1">
+                        {canUploadLeads && (
+                          <Link
+                            href="/admin/leads/upload"
+                            onClick={() => setIsLeadsMenuOpen(false)}
+                            className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group"
+                          >
+                            <div className="size-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] group-hover:bg-[#4F6DF5]/10 dark:group-hover:bg-[#4F6DF5]/15 transition-colors shrink-0">
+                              <Upload className="size-4" />
+                            </div>
+                            <span className="text-xs font-medium truncate">Upload Leads</span>
+                          </Link>
+                        )}
+                        {canAllotLeads && (
+                          <Link
+                            href="/admin/leads/allot"
+                            onClick={() => setIsLeadsMenuOpen(false)}
+                            className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group"
+                          >
+                            <div className="size-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] group-hover:bg-[#4F6DF5]/10 dark:group-hover:bg-[#4F6DF5]/15 transition-colors shrink-0">
+                              <Share2 className="size-4" />
+                            </div>
+                            <span className="text-xs font-medium truncate">Allot Leads</span>
+                          </Link>
+                        )}
+                        {canFetchLimit && (
+                          <Link
+                            href="/admin/fetch-limits"
+                            onClick={() => setIsLeadsMenuOpen(false)}
+                            className="flex items-center gap-3 p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors group"
+                          >
+                            <div className="size-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 group-hover:text-[#4F6DF5] dark:group-hover:text-[#60A5FA] group-hover:bg-[#4F6DF5]/10 dark:group-hover:bg-[#4F6DF5]/15 transition-colors shrink-0">
+                              <SlidersHorizontal className="size-4" />
+                            </div>
+                            <span className="text-xs font-medium truncate">Fetch Limit</span>
+                          </Link>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

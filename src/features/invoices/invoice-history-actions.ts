@@ -186,6 +186,13 @@ export async function getInvoiceHistoryAction(
     const canViewInvoiceComments =
       sessionUser.role === "ADMIN" ||
       Boolean(permCtx?.effective.invoice.enabled && permCtx?.effective.invoice.viewComments);
+    const canViewKyc =
+      sessionUser.role === "ADMIN" ||
+      Boolean(
+        permCtx?.effective.compliance.enabled ||
+          permCtx?.effective.payment.approve ||
+          permCtx?.effective.invoice.approve
+      );
     const canManageInvoiceStatus =
       sessionUser.role === "ADMIN" ||
       Boolean(
@@ -350,6 +357,7 @@ export async function getInvoiceHistoryAction(
               mobile: true,
               email: true,
               pan: true,
+              aadhar: true,
               dob: true,
               state: true,
               gstin: true,
@@ -424,10 +432,11 @@ export async function getInvoiceHistoryAction(
         serialNo: inv.serialNo,
         clientName: inv.lead?.name || "Unknown",
         clientMobile: inv.lead?.mobile || "N/A",
-        clientEmail: inv.lead?.email || null,
+        clientEmail: canViewKyc ? inv.lead?.email || null : null,
         leadId: inv.leadId,
-        pan: inv.lead?.pan || null,
-        dob: formatDob(inv.lead?.dob),
+        pan: canViewKyc ? inv.lead?.pan || null : null,
+        aadhar: canViewKyc ? inv.lead?.aadhar || null : null,
+        dob: canViewKyc ? formatDob(inv.lead?.dob) : null,
         clientState: inv.lead?.state || null,
         clientGstin: inv.lead?.gstin || null,
         productName: inv.productName || inv.product?.name || "Advisory Service Package",

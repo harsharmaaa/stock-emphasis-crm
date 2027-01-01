@@ -9,7 +9,9 @@ import {
 } from "@/src/features/payments/types";
 import { getManagerPaymentHistoryAction } from "./payment-history-actions";
 import { EditPaymentModal } from "@/src/features/payments/edit-payment-modal";
+import { ViewPaymentDetailsModal } from "@/src/features/payments/view-payment-modal";
 import { useViewAsReadOnly } from "@/src/components/layout/view-as-context";
+import { usePermission } from "@/src/features/permissions/permission-context";
 import {
   Search,
   RotateCcw,
@@ -23,6 +25,7 @@ import {
   Clock,
   XCircle,
   Pencil,
+  Eye,
 } from "lucide-react";
 import {
   PageHeader,
@@ -84,6 +87,16 @@ export function PaymentHistoryClient({
   initialParams,
 }: PaymentHistoryClientProps) {
   const router = useRouter();
+  const { permissionContext } = usePermission();
+  const canViewKyc =
+    !permissionContext ||
+    permissionContext.bypassAll ||
+    Boolean(
+      permissionContext.effective.compliance.enabled ||
+        permissionContext.effective.payment.approve ||
+        permissionContext.effective.invoice.approve
+    );
+  const [viewingPayment, setViewingPayment] = useState<PaymentHistoryItem | null>(null);
 
   const [payments, setPayments] = useState<PaymentHistoryItem[]>(initialPayments);
   const [totalCount, setTotalCount] = useState<number>(initialTotalCount);
@@ -671,7 +684,7 @@ export function PaymentHistoryClient({
                   </div>
                 </th>
                 <th className="py-3 px-3">Source</th>
-                {canEditPayment && (
+                {(canEditPayment || canViewKyc) && (
                   <th className="py-3 px-3 text-center">Action</th>
                 )}
               </tr>
@@ -679,7 +692,7 @@ export function PaymentHistoryClient({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {payments.length === 0 ? (
                 <tr>
-                  <td colSpan={13 + (canViewComments ? 1 : 0) + (canEditPayment ? 1 : 0)} className="py-12 text-center">
+                  <td colSpan={13 + (canViewComments ? 1 : 0) + (canEditPayment || canViewKyc ? 1 : 0)} className="py-12 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-slate-600 dark:text-slate-400">
                       <CreditCard className="w-8 h-8 opacity-40" />
                       <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -795,18 +808,33 @@ export function PaymentHistoryClient({
                       </span>
                     </td>
 
-                    {canEditPayment && (
+                    {(canEditPayment || canViewKyc) && (
                       <td className="py-3 px-3 whitespace-nowrap text-center">
-                        <button
-                          type="button"
-                          disabled={isImpersonating}
-                          onClick={() => setEditingPayment(p)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 hover:bg-[#4F6DF5] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          title={isImpersonating ? "Read-only View As mode" : "Edit payment details"}
-                        >
-                          <Pencil className="size-3" />
-                          <span>Edit</span>
-                        </button>
+                        <div className="inline-flex items-center gap-1.5 justify-center">
+                          {canViewKyc && (
+                            <button
+                              type="button"
+                              onClick={() => setViewingPayment(p)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.12] transition-colors cursor-pointer"
+                              title="View payment & KYC details"
+                            >
+                              <Eye className="size-3" />
+                              <span>View</span>
+                            </button>
+                          )}
+                          {canEditPayment && (
+                            <button
+                              type="button"
+                              disabled={isImpersonating}
+                              onClick={() => setEditingPayment(p)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 hover:bg-[#4F6DF5] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              title={isImpersonating ? "Read-only View As mode" : "Edit payment details"}
+                            >
+                              <Pencil className="size-3" />
+                              <span>Edit</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -856,6 +884,14 @@ export function PaymentHistoryClient({
           paymentTypes={initialFilters.paymentTypes}
           onClose={() => setEditingPayment(null)}
           onUpdated={() => executeFetch({ page: currentPage })}
+        />
+      )}
+
+      {canViewKyc && (
+        <ViewPaymentDetailsModal
+          payment={viewingPayment}
+          canViewKyc={canViewKyc}
+          onClose={() => setViewingPayment(null)}
         />
       )}
     </div>

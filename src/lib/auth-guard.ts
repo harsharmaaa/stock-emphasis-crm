@@ -609,6 +609,179 @@ export const requireComplianceOrAdminSession = cache(
   }
 );
 
+function hasAnyLeadToolsPermission(matrix: {
+  leadUpload: {
+    enabled: boolean;
+    leadSourceEnabled: boolean;
+    leadSourceAddUpdate: boolean;
+    leadSourceAllSource: boolean;
+    leadSourceDelete: boolean;
+    fetchLimitEnabled: boolean;
+    fetchLimitAddUpdate: boolean;
+    fetchLimitDelete: boolean;
+    leadAllotment: boolean;
+    autoAllotmentSetting: boolean;
+    autoRecycleSetting: boolean;
+  };
+  leadOperation: {
+    enabled: boolean;
+    leadTransfer: boolean;
+    sourceTransfer: boolean;
+    leadRecycle: boolean;
+    export: boolean;
+    bulkDispose: boolean;
+    bulkDelete: boolean;
+    deleteForever: boolean;
+  };
+}): boolean {
+  const lu = matrix.leadUpload;
+  const lo = matrix.leadOperation;
+  return Boolean(
+    lu.enabled ||
+      lu.leadSourceEnabled ||
+      lu.leadSourceAddUpdate ||
+      lu.leadSourceAllSource ||
+      lu.leadSourceDelete ||
+      lu.fetchLimitEnabled ||
+      lu.fetchLimitAddUpdate ||
+      lu.fetchLimitDelete ||
+      lu.leadAllotment ||
+      lu.autoAllotmentSetting ||
+      lu.autoRecycleSetting ||
+      lo.enabled ||
+      lo.leadTransfer ||
+      lo.sourceTransfer ||
+      lo.leadRecycle ||
+      lo.export ||
+      lo.bulkDispose ||
+      lo.bulkDelete ||
+      lo.deleteForever
+  );
+}
+
+const getCachedLeadToolsOrComplianceOrAdminSession = cache(
+  async (): Promise<
+    | { success: true; user: AuthenticatedComplianceOrAdminUser }
+    | { success: false; redirectUrl: string; errorMessage: string }
+  > => {
+    const session = await auth();
+
+    if (!session || !session.user || !session.user.id) {
+      return {
+        success: false,
+        redirectUrl: "/login",
+        errorMessage: "Unauthorized: Authentication required.",
+      };
+    }
+
+    const { id, name, email } = session.user;
+
+    const dbUser = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        isActive: true,
+        deletedAt: true,
+        department: { select: { name: true } },
+        employeeProfile: { select: { name: true } },
+      },
+    });
+
+    if (!dbUser || !dbUser.isActive || dbUser.deletedAt) {
+      return {
+        success: false,
+        redirectUrl: "/login",
+        errorMessage: "Forbidden: Account is inactive or does not exist.",
+      };
+    }
+
+    if (dbUser.role === "ADMIN") {
+      return {
+        success: true,
+        user: {
+          id,
+          name: name ?? dbUser.name ?? "Admin",
+          email: email ?? dbUser.email,
+          role: dbUser.role,
+          isCompliance: true,
+          departmentName: dbUser.department?.name || null,
+          profileName: dbUser.employeeProfile?.name || null,
+        },
+      };
+    }
+
+    const permCtx = await getUserPermissionContext(dbUser.id, dbUser.role);
+    const deptName = dbUser.department?.name || "";
+    const profName = dbUser.employeeProfile?.name || "";
+    const isComplianceName =
+      deptName.toLowerCase().includes("compliance") ||
+      profName.toLowerCase().includes("compliance");
+
+    const hasAnyMasterCompliance =
+      permCtx.master.compliance.enabled ||
+      permCtx.master.payment.approve ||
+      permCtx.master.invoice.approve ||
+      permCtx.master.trial.approveTrials;
+
+    const isCompliance = !permCtx.useRoleFallback
+      ? permCtx.effective.compliance.enabled ||
+        permCtx.effective.payment.approve ||
+        permCtx.effective.invoice.approve ||
+        permCtx.effective.trial.approveTrials
+      : isComplianceName && hasAnyMasterCompliance;
+
+    const hasLeadTools =
+      !permCtx.useRoleFallback && hasAnyLeadToolsPermission(permCtx.effective);
+
+    if (!isCompliance && !hasLeadTools) {
+      return {
+        success: false,
+        redirectUrl: dbUser.role === "MANAGER" ? "/manager" : "/employee",
+        errorMessage:
+          "Forbidden: Lead Tools, Compliance, or Administrator privileges required.",
+      };
+    }
+
+    return {
+      success: true,
+      user: {
+        id,
+        name: name ?? dbUser.name ?? "Staff",
+        email: email ?? dbUser.email,
+        role: dbUser.role,
+        isCompliance,
+        departmentName: dbUser.department?.name || null,
+        profileName: dbUser.employeeProfile?.name || null,
+      },
+    };
+  }
+);
+
+/**
+ * Server-side guard for routes/actions accessible by ADMIN, Compliance staff,
+ * or non-admin users with Lead Upload / Allotment / Lead Operation permissions.
+ */
+export const requireLeadToolsOrComplianceOrAdminSession = cache(
+  async (options?: {
+    redirect?: boolean;
+  }): Promise<AuthenticatedComplianceOrAdminUser> => {
+    const result = await getCachedLeadToolsOrComplianceOrAdminSession();
+    const shouldRedirect = options?.redirect ?? true;
+
+    if (!result.success) {
+      if (!shouldRedirect) {
+        throw new Error(result.errorMessage);
+      }
+      redirect(result.redirectUrl);
+    }
+
+    return result.user;
+  }
+);
+
 export function assertNotImpersonating(sessionUser: {
   impersonatedByAdminId?: string;
 }): string | null {

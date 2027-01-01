@@ -19,9 +19,14 @@ import {
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
+  Database,
+  Wrench,
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
 import { BrandLogo } from "@/src/components/shared/brand-logo";
+import { getPendingPaymentsCountAction } from "@/src/features/payments/actions";
+import { getPendingInvoicesCountAction } from "@/src/features/invoices/actions";
+import { getPendingTrialsCountAction } from "@/src/features/trials/actions";
 import type { PermissionMatrix } from "@/src/features/permissions/types";
 
 interface EmployeeNavProps {
@@ -179,9 +184,33 @@ const ACCORDION_GROUPS: NavGroup[] = [
       },
     ],
   },
+  {
+    id: "lead-tools",
+    title: "Lead Tools",
+    items: [
+      {
+        title: "Lead Sources",
+        href: "/admin/settings/lead-sources",
+        icon: Database,
+        status: "active",
+      },
+      {
+        title: "Lead Operations",
+        href: "/admin/settings/configuration/lead-operations",
+        icon: Wrench,
+        status: "active",
+      },
+    ],
+  },
 ];
 
 function getActiveGroupId(pathname: string): string | null {
+  if (
+    pathname.startsWith("/admin/settings/lead-sources") ||
+    pathname.startsWith("/admin/settings/configuration/lead-operations")
+  ) {
+    return "lead-tools";
+  }
   if (pathname.startsWith("/admin/approvals")) {
     return "approvals";
   }
@@ -226,6 +255,61 @@ export function EmployeeNav({
   );
   const [prevPathname, setPrevPathname] = useState(pathname);
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
+  const [pendingPaymentCount, setPendingPaymentCount] = useState(0);
+  const [pendingInvoiceCount, setPendingInvoiceCount] = useState(0);
+  const [pendingTrialCount, setPendingTrialCount] = useState(0);
+
+  const canApprovePayments = Boolean(
+    permissionContext?.bypassAll || permissionContext?.effective.payment.approve
+  );
+  const canApproveInvoices = Boolean(
+    permissionContext?.bypassAll || permissionContext?.effective.invoice.approve
+  );
+  const canApproveTrials = Boolean(
+    permissionContext?.bypassAll || permissionContext?.effective.trial.approveTrials
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (canApprovePayments) {
+      getPendingPaymentsCountAction().then((res) => {
+        if (!cancelled && res.success && res.count !== undefined) {
+          setPendingPaymentCount(res.count);
+        }
+      });
+    }
+    if (canApproveInvoices) {
+      getPendingInvoicesCountAction().then((res) => {
+        if (!cancelled && res.success && res.count !== undefined) {
+          setPendingInvoiceCount(res.count);
+        }
+      });
+    }
+    if (canApproveTrials) {
+      getPendingTrialsCountAction().then((res) => {
+        if (!cancelled && res.success && res.count !== undefined) {
+          setPendingTrialCount(res.count);
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, canApprovePayments, canApproveInvoices, canApproveTrials]);
+
+  const totalPendingApprovals =
+    (canApprovePayments ? pendingPaymentCount : 0) +
+    (canApproveInvoices ? pendingInvoiceCount : 0) +
+    (canApproveTrials ? pendingTrialCount : 0);
+
+  const getItemCount = (href?: string): number => {
+    if (href === "/admin/approvals/payments") return canApprovePayments ? pendingPaymentCount : 0;
+    if (href === "/admin/approvals/invoices") return canApproveInvoices ? pendingInvoiceCount : 0;
+    if (href === "/admin/approvals/trials") return canApproveTrials ? pendingTrialCount : 0;
+    return 0;
+  };
 
   if (pathname !== prevPathname) {
     setPrevPathname(pathname);
@@ -267,6 +351,18 @@ export function EmployeeNav({
         return eff.invoice.approve;
       case "/admin/approvals/trials":
         return eff.trial.approveTrials;
+      case "/admin/settings/lead-sources":
+        return eff.leadUpload.leadSourceEnabled;
+      case "/admin/settings/configuration/lead-operations":
+        return Boolean(
+          eff.leadOperation.leadTransfer ||
+            eff.leadOperation.sourceTransfer ||
+            eff.leadOperation.leadRecycle ||
+            eff.leadOperation.export ||
+            eff.leadOperation.bulkDispose ||
+            eff.leadOperation.bulkDelete ||
+            eff.leadOperation.deleteForever
+        );
       default:
         return true;
     }
@@ -304,6 +400,7 @@ export function EmployeeNav({
 
   const renderNavItem = (item: NavItem, collapsed: boolean) => {
     const IconComponent = item.icon;
+    const itemCount = getItemCount(item.href);
 
     if (item.status === "active" && item.href) {
       const active = isLinkActive(item);
@@ -333,6 +430,12 @@ export function EmployeeNav({
             />
             {!collapsed && <span className="truncate">{item.title}</span>}
           </div>
+
+          {!collapsed && itemCount > 0 && (
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow-2xs shrink-0">
+              {itemCount}
+            </span>
+          )}
 
           {active && !collapsed && (
             <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-l-full bg-[#4F6DF5] dark:bg-[#60A5FA] shadow-[0_0_8px_rgba(79,109,245,0.6)]" />
@@ -471,11 +574,18 @@ export function EmployeeNav({
                     }`}
                   >
                     <span>{group.title}</span>
-                    {isOpenGroup ? (
-                      <ChevronDown className="size-3.5" />
-                    ) : (
-                      <ChevronRight className="size-3.5" />
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {group.id === "approvals" && totalPendingApprovals > 0 && (
+                        <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow-2xs">
+                          {totalPendingApprovals}
+                        </span>
+                      )}
+                      {isOpenGroup ? (
+                        <ChevronDown className="size-3.5" />
+                      ) : (
+                        <ChevronRight className="size-3.5" />
+                      )}
+                    </div>
                   </button>
 
                   {isOpenGroup && (

@@ -424,7 +424,7 @@ export function AdminApprovePaymentsClient({
                         )}
                       </td>
 
-                      {/* Pan/DOB */}
+                      {/* Pan/DOB/Aadhaar */}
                       <td className="py-3 px-3 whitespace-nowrap">
                         <div className="font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200">
                           {p.pan || "—"}
@@ -432,6 +432,11 @@ export function AdminApprovePaymentsClient({
                         <div className="font-mono text-[10px] text-slate-400">
                           {p.dob || "—"}
                         </div>
+                        {p.aadhar && (
+                          <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                            Aadhaar: {p.aadhar}
+                          </div>
+                        )}
                       </td>
 
                       {/* Payment */}

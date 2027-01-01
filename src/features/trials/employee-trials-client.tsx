@@ -6,7 +6,11 @@ import {
   RotateCcw,
   Loader2,
   ScrollText,
+  Pencil,
 } from "lucide-react";
+import { usePermission } from "@/src/features/permissions/permission-context";
+import { useViewAsReadOnly } from "@/src/components/layout/view-as-context";
+import { EditTrialModal, type EditableTrialItem } from "./edit-trial-modal";
 import {
   PageHeader,
   Card,
@@ -43,6 +47,10 @@ export function EmployeeTrialsClient({
   const [trials, setTrials] = useState<EmployeeTrialHistoryItem[]>(initialTrials);
   const [totalCount, setTotalCount] = useState(initialTotalCount);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
+  const [editingTrial, setEditingTrial] = useState<EditableTrialItem | null>(null);
+  const { can } = usePermission();
+  const isImpersonating = useViewAsReadOnly();
+  const canEditTrial = can((p) => p.trial.enabled && p.trial.edit);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -372,6 +380,11 @@ export function EmployeeTrialsClient({
                 <th scope="col" className="py-3 px-4 text-center">
                   Status
                 </th>
+                {canEditTrial && (
+                  <th scope="col" className="py-3 px-4 text-center">
+                    Action
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.04]">
@@ -419,11 +432,34 @@ export function EmployeeTrialsClient({
                     <td className="py-3 px-4 text-center whitespace-nowrap">
                       {renderStatusBadge(t.displayStatus)}
                     </td>
+                    {canEditTrial && (
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <button
+                          type="button"
+                          disabled={isImpersonating}
+                          onClick={() =>
+                            setEditingTrial({
+                              id: t.id,
+                              clientName: t.clientName,
+                              productName: t.productName,
+                              startDate: t.startDate,
+                              endDate: t.endDate,
+                              remarks: t.remarks,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 hover:bg-[#4F6DF5] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                          title={isImpersonating ? "Read-only View As mode" : "Edit / Extend trial"}
+                        >
+                          <Pencil className="size-3" />
+                          <span>Edit</span>
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={10} className="py-8">
+                  <td colSpan={canEditTrial ? 11 : 10} className="py-8">
                     <EmptyState
                       icon="Inbox"
                       title="No free trial records found"
@@ -451,6 +487,14 @@ export function EmployeeTrialsClient({
           />
         </div>
       </Card>
+
+      {canEditTrial && (
+        <EditTrialModal
+          trial={editingTrial}
+          onClose={() => setEditingTrial(null)}
+          onUpdated={() => fetchTrials({ page: currentPage })}
+        />
+      )}
     </div>
   );
 }

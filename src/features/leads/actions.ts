@@ -2,7 +2,13 @@
 import { getActiveLeadSourceNames } from "@/src/lib/lead-sources-helper";
 import { getActiveLeadResponseNames } from "@/src/lib/lead-responses-helper";
 
-import { requireAdminSession, requireEmployeeSession, handleActionError } from "@/src/lib/auth-guard";
+import {
+  requireAdminSession,
+  requireEmployeeSession,
+  requireLeadToolsOrComplianceOrAdminSession,
+  handleActionError,
+} from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { logActivity } from "@/src/lib/activity-logger";
 import { prisma } from "@/src/lib/prisma";
 import {
@@ -182,7 +188,17 @@ export async function getLeadAllotmentUsersAction(): Promise<{
   error?: string;
 }> {
   try {
-    await requireAdminSession({ redirect: false });
+    const user = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(user.id, user.role);
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.effective.leadUpload.enabled &&
+      !permCtx.effective.leadUpload.leadAllotment &&
+      !permCtx.effective.leads.sections.addLead &&
+      !permCtx.effective.leads.sections.changeUser
+    ) {
+      return { success: false, error: "Forbidden: Lead allotment user list permission is disabled for your profile." };
+    }
 
     const rawUsers = await prisma.user.findMany({
       where: { isActive: true, deletedAt: null },
@@ -1452,7 +1468,15 @@ export async function getDetailedLeadSourceCountsAction(): Promise<{
   error?: string;
 }> {
   try {
-    await requireAdminSession({ redirect: false });
+    const user = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(user.id, user.role);
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.effective.leadUpload.enabled &&
+      !permCtx.effective.leadUpload.leadAllotment
+    ) {
+      return { success: false, error: "Forbidden: Lead Upload / Allotment permission is disabled for your profile." };
+    }
 
     // Single parallel execution using groupBy without fetching individual lead records
     const [totalGrouped, unassignedGrouped] = await Promise.all([
@@ -1499,7 +1523,15 @@ export async function getLeadSourceCountsAction(params?: {
   error?: string;
 }> {
   try {
-    await requireAdminSession({ redirect: false });
+    const user = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(user.id, user.role);
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.effective.leadUpload.enabled &&
+      !permCtx.effective.leadUpload.leadAllotment
+    ) {
+      return { success: false, error: "Forbidden: Lead Upload / Allotment permission is disabled for your profile." };
+    }
 
     const whereClause: { allotToId?: null; profile?: string } = {};
     if (params?.unassignedOnly) {
@@ -1565,7 +1597,18 @@ export async function uploadLeadsBatchAction(
   input: UploadLeadsBatchInput
 ): Promise<UploadLeadsResult> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpload.enabled) {
+      return {
+        success: false,
+        totalProcessed: 0,
+        importedCount: 0,
+        skippedDuplicates: [],
+        invalidRows: [],
+        error: "Forbidden: Lead Upload permission is disabled for your profile.",
+      };
+    }
 
     const activeSources = await getActiveLeadSourceNames();
     const rawSource = input.leadSource?.trim() || null;
@@ -1773,7 +1816,19 @@ export async function allotLeadsAction(
   input: AllotLeadsInput
 ): Promise<AllotLeadsResult> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpload.leadAllotment) {
+      return {
+        success: false,
+        source: input.leadSource?.trim() || "",
+        employeeName: "",
+        requestedCount: input.numberOfLeads || 0,
+        allottedCount: 0,
+        shortageCount: 0,
+        error: "Forbidden: Manual Lead Allotment permission is disabled for your profile.",
+      };
+    }
 
     const rawSource = input.leadSource?.trim();
     if (!rawSource) {

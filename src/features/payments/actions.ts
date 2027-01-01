@@ -10,7 +10,10 @@ import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { verifyLeadAccess } from "@/src/lib/lead-scope-guard";
 import { prisma } from "@/src/lib/prisma";
 import { logActivity } from "@/src/lib/activity-logger";
-import { validateLeadForPayment } from "@/src/lib/utils";
+import {
+  validateLeadForPayment,
+  validateLeadMandatoryPaymentFields,
+} from "@/src/lib/utils";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
@@ -356,6 +359,9 @@ export async function createPaymentAction(
           name: true,
           mobile: true,
           email: true,
+          pan: true,
+          aadhar: true,
+          dob: true,
           allotToId: true,
           teamId: true,
           status: true,
@@ -383,6 +389,16 @@ export async function createPaymentAction(
     const leadValidationError = validateLeadForPayment(lead);
     if (leadValidationError) {
       return { success: false, error: leadValidationError };
+    }
+
+    if (!permCtx.bypassAll) {
+      const mandatoryError = validateLeadMandatoryPaymentFields(
+        lead,
+        permCtx.effective.payment
+      );
+      if (mandatoryError) {
+        return { success: false, error: mandatoryError };
+      }
     }
 
     if (!paymentMode) {
@@ -570,6 +586,7 @@ export async function getAdminApprovalPaymentsAction(params?: {
               mobile: true,
               email: true,
               pan: true,
+              aadhar: true,
               dob: true,
             },
           },
@@ -594,6 +611,7 @@ export async function getAdminApprovalPaymentsAction(params?: {
         clientMobile: p.lead?.mobile || "N/A",
         clientEmail: p.lead?.email || null,
         pan: p.lead?.pan || null,
+        aadhar: p.lead?.aadhar || null,
         dob: formatDob(p.lead?.dob),
         payment: Number(p.amount),
         modeName: p.paymentMode?.name || p.modeName || "N/A",

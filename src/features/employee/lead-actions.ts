@@ -511,6 +511,8 @@ export async function getEmployeeLeadsAction(
           city: true,
           district: true,
           alternateMobile: true,
+          dob: true,
+          aadhar: true,
           pan: true,
           gstin: true,
           occupation: true,
@@ -581,8 +583,8 @@ export async function getEmployeeLeadsAction(
       alternateMobile: shouldHideMobile
         ? maskMobileNumber(l.alternateMobile)
         : l.alternateMobile,
-      dob: null,
-      aadhar: null,
+      dob: l.dob ? l.dob.toISOString() : null,
+      aadhar: l.aadhar,
       fatherName: null,
       pan: l.pan,
       gstin: l.gstin,

@@ -1,4 +1,5 @@
-import { requireAdminSession } from "@/src/lib/auth-guard";
+import { requireLeadToolsOrComplianceOrAdminSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import { getLeadSourcesAction } from "@/src/features/lead-sources/actions";
 import { LeadSourcesClient } from "@/src/features/lead-sources/lead-sources-client";
 
@@ -10,7 +11,13 @@ export const metadata = {
 };
 
 export default async function LeadSourcesPage() {
-  await requireAdminSession();
+  const user = await requireLeadToolsOrComplianceOrAdminSession();
+  await assertPagePermission(
+    user.id,
+    user.role,
+    (p) => p.leadUpload.leadSourceEnabled,
+    user.role === "MANAGER" ? "/manager" : "/employee"
+  );
 
   const res = await getLeadSourcesAction();
 

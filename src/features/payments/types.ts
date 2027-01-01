@@ -53,6 +53,7 @@ export interface AdminApprovalPaymentItem {
   clientMobile: string;
   clientEmail: string | null;
   pan: string | null;
+  aadhar: string | null;
   dob: string | null;
   payment: number;
   modeName: string;
@@ -73,6 +74,10 @@ export interface PaymentHistoryItem {
   leadOwnerName: string;
   clientName: string;
   clientMobile: string;
+  clientEmail?: string | null;
+  pan?: string | null;
+  aadhar?: string | null;
+  dob?: string | null;
   leadId: string;
   amount: number;
   modeName: string;

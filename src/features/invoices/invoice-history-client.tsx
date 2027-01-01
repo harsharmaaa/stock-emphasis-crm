@@ -805,6 +805,7 @@ export function InvoiceHistoryClient({
             clientMobile: viewingInvoice.clientMobile,
             clientEmail: viewingInvoice.clientEmail,
             pan: viewingInvoice.pan,
+            aadhar: viewingInvoice.aadhar,
             dob: viewingInvoice.dob,
             clientState: viewingInvoice.clientState,
             clientGstin: viewingInvoice.clientGstin,

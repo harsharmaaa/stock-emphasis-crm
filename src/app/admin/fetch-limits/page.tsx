@@ -1,4 +1,5 @@
-import { requireAdminSession } from "@/src/lib/auth-guard";
+import { requireLeadToolsOrComplianceOrAdminSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import {
   getFetchLimitRulesAction,
   getFetchLimitFormDataAction,
@@ -13,7 +14,13 @@ export const metadata = {
 };
 
 export default async function AdminFetchLimitsPage() {
-  await requireAdminSession();
+  const user = await requireLeadToolsOrComplianceOrAdminSession();
+  await assertPagePermission(
+    user.id,
+    user.role,
+    (p) => p.leadUpload.fetchLimitEnabled,
+    user.role === "MANAGER" ? "/manager" : "/employee"
+  );
 
   const [rulesRes, formDataRes] = await Promise.all([
     getFetchLimitRulesAction(),

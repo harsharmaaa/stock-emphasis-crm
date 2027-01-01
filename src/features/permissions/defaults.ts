@@ -28,6 +28,7 @@ export function getDefaultMasterPermissions(): PermissionMatrix {
     },
     trial: {
       enabled: true,
+      edit: true,
       stopRun: true,
       autoApproval: true,
       approveTrials: true,
@@ -198,6 +199,7 @@ export function getDefaultProfilePermissions(): PermissionMatrix {
     },
     trial: {
       enabled: false,
+      edit: false,
       stopRun: false,
       autoApproval: false,
       approveTrials: false,
@@ -374,6 +376,7 @@ export function getDefaultEmployeeStarterPermissions(): PermissionMatrix {
     trial: {
       ...base.trial,
       enabled: true,
+      edit: false,
       approveTrials: false,
     },
     invoice: {

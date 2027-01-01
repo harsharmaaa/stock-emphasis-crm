@@ -24,6 +24,7 @@ export interface ViewInvoiceData {
   clientMobile: string;
   clientEmail: string | null;
   pan: string | null;
+  aadhar?: string | null;
   dob?: string | null;
   clientState?: string | null;
   clientGstin?: string | null;
@@ -117,8 +118,16 @@ export function ViewInvoiceModal({
   const [isLoadingTimeline, setIsLoadingTimeline] = useState(false);
   const [logoError, setLogoError] = useState(false);
   const [, startTransition] = useTransition();
-  const { can } = usePermission();
+  const { can, permissionContext } = usePermission();
   const canDownloadInvoice = can((p) => p.invoice.enabled && p.invoice.download);
+  const canViewKyc =
+    !permissionContext ||
+    permissionContext.bypassAll ||
+    Boolean(
+      permissionContext.effective.compliance.enabled ||
+        permissionContext.effective.payment.approve ||
+        permissionContext.effective.invoice.approve
+    );
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -459,6 +468,22 @@ export function ViewInvoiceModal({
                 <div className="px-2 py-0.5">
                   <span className="font-semibold">State :</span> {invoice.clientState || "—"}
                 </div>
+                {canViewKyc && (invoice.pan || invoice.dob || invoice.aadhar) && (
+                  <div className="px-2 py-0.5 flex flex-wrap gap-x-4 gap-y-0.5">
+                    <span>
+                      <span className="font-semibold">PAN :</span>{" "}
+                      <span className="font-mono">{invoice.pan || "—"}</span>
+                    </span>
+                    <span>
+                      <span className="font-semibold">DOB :</span>{" "}
+                      <span className="font-mono">{invoice.dob || "—"}</span>
+                    </span>
+                    <span>
+                      <span className="font-semibold">Aadhaar :</span>{" "}
+                      <span className="font-mono">{invoice.aadhar || "—"}</span>
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Service Line & Summary Table */}

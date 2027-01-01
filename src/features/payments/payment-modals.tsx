@@ -11,7 +11,11 @@ import {
 } from "lucide-react";
 import { useToast } from "@/src/components/ui/Toast";
 import { Select } from "@/src/components/ui/Select";
-import { validateLeadForPayment } from "@/src/lib/utils";
+import {
+  validateLeadForPayment,
+  validateLeadMandatoryPaymentFields,
+} from "@/src/lib/utils";
+import { usePermission } from "@/src/features/permissions/permission-context";
 import {
   getPaymentFormOptionsAction,
   createPaymentAction,
@@ -32,6 +36,9 @@ interface AddPaymentModalProps {
     name: string;
     mobile: string;
     email?: string | null;
+    pan?: string | null;
+    aadhar?: string | null;
+    dob?: Date | string | null;
     status?: string;
     state?: string | null;
     gstin?: string | null;
@@ -64,6 +71,7 @@ export function AddPaymentModal({
 }: AddPaymentModalProps) {
   const toast = useToast();
   const titleId = useId();
+  const { permissionContext } = usePermission();
 
   const [products, setProducts] = useState<PaymentFormProduct[]>([]);
   const [paymentModes, setPaymentModes] = useState<PaymentFormMode[]>([]);
@@ -94,7 +102,12 @@ export function AddPaymentModal({
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const leadValidationError = validateLeadForPayment(lead);
+  const baseLeadValidationError = validateLeadForPayment(lead);
+  const mandatoryFieldError =
+    permissionContext && !permissionContext.bypassAll
+      ? validateLeadMandatoryPaymentFields(lead, permissionContext.effective.payment)
+      : null;
+  const leadValidationError = baseLeadValidationError || mandatoryFieldError;
 
   useEffect(() => {
     if (!isOpen) return;

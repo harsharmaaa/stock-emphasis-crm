@@ -1,6 +1,7 @@
 "use server";
 
-import { requireAdminSession, handleActionError } from "@/src/lib/auth-guard";
+import { requireLeadToolsOrComplianceOrAdminSession, handleActionError } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { auth } from "@/auth";
 import { prisma } from "@/src/lib/prisma";
 import { logActivity } from "@/src/lib/activity-logger";
@@ -26,7 +27,11 @@ export async function getFetchLimitRulesAction(): Promise<{
   error?: string;
 }> {
   try {
-    await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpload.fetchLimitEnabled) {
+      return { success: false, error: "Forbidden: Fetch Limit view permission is disabled for your profile." };
+    }
 
     const rawRules = await prisma.fetchLimitRule.findMany({
       include: {
@@ -125,7 +130,15 @@ export async function getFetchLimitFormDataAction(): Promise<{
   error?: string;
 }> {
   try {
-    await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.effective.leadUpload.fetchLimitEnabled &&
+      !permCtx.effective.leadUpload.fetchLimitAddUpdate
+    ) {
+      return { success: false, error: "Forbidden: Fetch Limit permission is disabled for your profile." };
+    }
 
     const [rawProfiles, rawEmployees] = await Promise.all([
       prisma.employeeProfile.findMany({
@@ -189,7 +202,11 @@ export async function createFetchLimitRuleAction(
   input: CreateFetchLimitInput
 ): Promise<{ success: boolean; ruleId?: string; error?: string }> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpload.fetchLimitAddUpdate) {
+      return { success: false, error: "Forbidden: Fetch Limit create/update permission is disabled for your profile." };
+    }
 
     // 1. Validate Lead Source
     const leadSource = input.leadSource?.trim();
@@ -294,7 +311,11 @@ export async function updateFetchLimitRuleAction(
   input: UpdateFetchLimitInput
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpload.fetchLimitAddUpdate) {
+      return { success: false, error: "Forbidden: Fetch Limit create/update permission is disabled for your profile." };
+    }
 
     const ruleId = input.ruleId?.trim();
     if (!ruleId) {
@@ -428,7 +449,11 @@ export async function resetFetchCountUsageAction(
   userId?: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpload.fetchLimitAddUpdate) {
+      return { success: false, error: "Forbidden: Fetch Limit create/update permission is disabled for your profile." };
+    }
 
     if (!ruleId || !ruleId.trim()) {
       return { success: false, error: "Rule ID is required." };
@@ -468,7 +493,11 @@ export async function deleteFetchLimitRuleAction(
   ruleId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpload.fetchLimitDelete) {
+      return { success: false, error: "Forbidden: Fetch Limit delete permission is disabled for your profile." };
+    }
 
     if (!ruleId || !ruleId.trim()) {
       return { success: false, error: "Rule ID is required." };

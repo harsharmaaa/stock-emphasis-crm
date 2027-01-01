@@ -23,6 +23,14 @@ function formatDisplayDate(date: Date): string {
   return `${day}-${month}-${year}`;
 }
 
+function formatDob(date: Date | null | undefined): string | null {
+  if (!date) return null;
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const year = date.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
 /**
  * Returns role-aware database boundary conditions:
  * - ADMIN: unrestricted
@@ -154,6 +162,13 @@ export async function getPaymentHistoryAction(
     const canViewPaymentComments =
       sessionUser.role === "ADMIN" ||
       Boolean(permCtx?.effective.payment.enabled && permCtx?.effective.payment.viewComments);
+    const canViewKyc =
+      sessionUser.role === "ADMIN" ||
+      Boolean(
+        permCtx?.effective.compliance.enabled ||
+          permCtx?.effective.payment.approve ||
+          permCtx?.effective.invoice.approve
+      );
     const hasCompliancePaymentAccess =
       sessionUser.role === "ADMIN" ||
       Boolean(permCtx?.effective.payment.approve || permCtx?.effective.compliance.enabled);
@@ -163,14 +178,14 @@ export async function getPaymentHistoryAction(
       isUnrestricted || hasCompliancePaymentAccess
         ? {}
         : {
-        OR: [
-          { createdById: { in: allowedUserIds } },
-          { leadOwnerId: { in: allowedUserIds } },
-          { leadAddedById: { in: allowedUserIds } },
-          ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
-          { lead: { allotToId: { in: allowedUserIds } } },
-        ],
-      };
+          OR: [
+            { createdById: { in: allowedUserIds } },
+            { leadOwnerId: { in: allowedUserIds } },
+            { leadAddedById: { in: allowedUserIds } },
+            ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
+            { lead: { allotToId: { in: allowedUserIds } } },
+          ],
+        };
 
     const andConditions: Prisma.PaymentWhereInput[] = [boundaryWhere];
 
@@ -330,6 +345,10 @@ export async function getPaymentHistoryAction(
               id: true,
               name: true,
               mobile: true,
+              email: true,
+              pan: true,
+              aadhar: true,
+              dob: true,
               leadSource: true,
             },
           },
@@ -383,6 +402,10 @@ export async function getPaymentHistoryAction(
         leadOwnerName: p.leadOwner?.name || "Unassigned",
         clientName: p.lead?.name || "Unknown",
         clientMobile: p.lead?.mobile || "N/A",
+        clientEmail: canViewKyc ? p.lead?.email || null : null,
+        pan: canViewKyc ? p.lead?.pan || null : null,
+        aadhar: canViewKyc ? p.lead?.aadhar || null : null,
+        dob: canViewKyc ? formatDob(p.lead?.dob) : null,
         leadId: p.leadId,
         amount: Number(p.amount),
         modeName: p.paymentMode?.name || p.modeName || "Other",

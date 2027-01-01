@@ -204,6 +204,7 @@ export async function getAdminApprovalInvoicesAction(params?: {
               mobile: true,
               email: true,
               pan: true,
+              aadhar: true,
               dob: true,
               state: true,
               gstin: true,
@@ -259,8 +260,8 @@ export async function getAdminApprovalInvoicesAction(params?: {
         rawStatus === "APPROVED"
           ? "Approved"
           : rawStatus === "CANCELLED"
-          ? "Cancelled"
-          : "Pending";
+            ? "Cancelled"
+            : "Pending";
       const linkedPmt = paymentBySerial[inv.serialNo];
 
       return {
@@ -271,6 +272,7 @@ export async function getAdminApprovalInvoicesAction(params?: {
         clientMobile: inv.lead?.mobile || "N/A",
         clientEmail: inv.lead?.email || null,
         pan: inv.lead?.pan || null,
+        aadhar: inv.lead?.aadhar || null,
         dob: formatDob(inv.lead?.dob),
         clientState: inv.lead?.state || null,
         clientGstin: inv.lead?.gstin || null,
@@ -723,8 +725,8 @@ export async function updateInvoiceStatusAction(input: {
       isAdmin ||
       Boolean(
         permCtx?.bypassAll ||
-          (permCtx?.effective.invoice.enabled &&
-            (permCtx.effective.invoice.update || permCtx.effective.invoice.approve))
+        (permCtx?.effective.invoice.enabled &&
+          (permCtx.effective.invoice.update || permCtx.effective.invoice.approve))
       );
 
     if (!canManageStatus) {
@@ -1006,9 +1008,9 @@ export async function getInvoiceTimelineAction({
       const maskedDetails =
         !canViewInvoiceComments && rawDetails
           ? rawDetails
-              .replace(/\s*(?:Note|Reason):\s*"[^"]*"\.?/gi, "")
-              .replace(/\s*\|\s*Approval Comment:.*$/i, "")
-              .trim()
+            .replace(/\s*(?:Note|Reason):\s*"[^"]*"\.?/gi, "")
+            .replace(/\s*\|\s*Approval Comment:.*$/i, "")
+            .trim()
           : rawDetails;
 
       events.push({

@@ -25,6 +25,8 @@ import {
   Briefcase,
   MessageSquare,
   Mail,
+  Database,
+  Wrench,
 } from "lucide-react";
 import { Badge } from "@/src/components/ui/Badge";
 import { BrandLogo } from "@/src/components/shared/brand-logo";
@@ -190,9 +192,33 @@ const ACCORDION_GROUPS: NavGroup[] = [
       },
     ],
   },
+  {
+    id: "lead-tools",
+    title: "Lead Tools",
+    items: [
+      {
+        title: "Lead Sources",
+        href: "/admin/settings/lead-sources",
+        icon: Database,
+        status: "active",
+      },
+      {
+        title: "Lead Operations",
+        href: "/admin/settings/configuration/lead-operations",
+        icon: Wrench,
+        status: "active",
+      },
+    ],
+  },
 ];
 
 function getActiveGroupId(pathname: string): string | null {
+  if (
+    pathname.startsWith("/admin/settings/lead-sources") ||
+    pathname.startsWith("/admin/settings/configuration/lead-operations")
+  ) {
+    return "lead-tools";
+  }
   if (pathname.startsWith("/manager/history")) return "history";
   if (pathname.startsWith("/manager/calling")) return "calling";
   if (pathname.startsWith("/manager/reports")) return "reports";
@@ -258,6 +284,18 @@ export function ManagerNav({
         return eff.communication.enabled && eff.communication.chating;
       case "/manager/email":
         return eff.communication.enabled && eff.communication.internalMailing;
+      case "/admin/settings/lead-sources":
+        return eff.leadUpload.leadSourceEnabled;
+      case "/admin/settings/configuration/lead-operations":
+        return Boolean(
+          eff.leadOperation.leadTransfer ||
+            eff.leadOperation.sourceTransfer ||
+            eff.leadOperation.leadRecycle ||
+            eff.leadOperation.export ||
+            eff.leadOperation.bulkDispose ||
+            eff.leadOperation.bulkDelete ||
+            eff.leadOperation.deleteForever
+        );
       default:
         return true;
     }

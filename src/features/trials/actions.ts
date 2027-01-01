@@ -374,12 +374,21 @@ export async function getEmployeeTrialHistoryAction(
 ): Promise<GetEmployeeTrialHistoryResult> {
   try {
     const sessionUser = await requireEmployeeSession({ redirect: false });
+    const permCtx =
+      sessionUser.role === "ADMIN"
+        ? null
+        : await getUserPermissionContext(sessionUser.id, sessionUser.role);
 
-    // Scoping: Employee sees trials they created, are assigned to, or whose lead is allotted to them.
-    // Admin sees all. Manager sees team/subordinate trials.
-    const isFullPrivilege = sessionUser.role === "ADMIN";
+    // Scoping: Admin & permitted Compliance/Trial-Approver users see all trials.
+    // Manager sees team/subordinate trials. Regular Employee sees own trials.
+    const hasComplianceTrialAccess =
+      sessionUser.role === "ADMIN" ||
+      Boolean(
+        permCtx?.effective.compliance.enabled ||
+          permCtx?.effective.trial.approveTrials
+      );
 
-    const baseScope: Prisma.FreeTrialWhereInput = isFullPrivilege
+    const baseScope: Prisma.FreeTrialWhereInput = hasComplianceTrialAccess
       ? {}
       : sessionUser.role === "MANAGER"
       ? {
@@ -859,5 +868,126 @@ export async function adminBulkProcessFreeTrialsAction(
     return { success: true, count: trials.length };
   } catch (err) {
     return handleActionError(err, `Failed to ${input.action.toLowerCase()} free trials.`);
+  }
+}
+
+export interface UpdateFreeTrialInput {
+  trialId: string;
+  endDate: string;
+  remarks?: string;
+}
+
+/**
+ * Updates/extends a free trial's endDate and remarks.
+ * Strictly gated to ADMIN or profiles with `trial.enabled && trial.edit`.
+ */
+export async function updateFreeTrialAction(
+  input: UpdateFreeTrialInput
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const sessionUser = await requireEmployeeSession({ redirect: false });
+    const impersonationErr = assertNotImpersonating(sessionUser);
+    if (impersonationErr) {
+      return { success: false, error: impersonationErr };
+    }
+
+    const isAdmin = sessionUser.role === "ADMIN";
+    const permCtx = isAdmin
+      ? null
+      : await getUserPermissionContext(sessionUser.id, sessionUser.role);
+
+    const canEditTrial =
+      isAdmin ||
+      Boolean(permCtx?.effective.trial.enabled && permCtx?.effective.trial.edit);
+
+    if (!canEditTrial) {
+      return {
+        success: false,
+        error: "Forbidden: Trial edit/extend permission is disabled for your profile.",
+      };
+    }
+
+    const trialId = typeof input.trialId === "string" ? input.trialId.trim() : "";
+    if (!trialId) {
+      return { success: false, error: "Trial ID is required." };
+    }
+
+    const nextEnd = new Date(input.endDate);
+    if (isNaN(nextEnd.getTime())) {
+      return { success: false, error: "Please provide a valid end date." };
+    }
+    nextEnd.setHours(23, 59, 59, 999);
+
+    const existing = await prisma.freeTrial.findUnique({
+      where: { id: trialId },
+      include: {
+        lead: { select: { id: true, name: true, mobile: true, allotToId: true } },
+        product: { select: { name: true } },
+      },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Free trial record not found." };
+    }
+
+    const hasFullTrialScope =
+      isAdmin ||
+      Boolean(
+        permCtx?.effective.compliance.enabled ||
+          permCtx?.effective.trial.approveTrials
+      );
+
+    if (!hasFullTrialScope) {
+      const scopeWhere = await getTrialApprovalScopeWhere(sessionUser);
+      const inScope = await prisma.freeTrial.count({
+        where: { AND: [{ id: trialId }, scopeWhere] },
+      });
+      if (inScope === 0) {
+        return {
+          success: false,
+          error: "Forbidden: You do not have access to edit this trial.",
+        };
+      }
+    }
+
+    const startDay = new Date(existing.startDate);
+    startDay.setHours(0, 0, 0, 0);
+    if (nextEnd < startDay) {
+      return {
+        success: false,
+        error: "End date cannot be earlier than the trial start date.",
+      };
+    }
+
+    const nextRemarks =
+      input.remarks !== undefined ? input.remarks.trim() || null : existing.remarks;
+
+    await prisma.freeTrial.update({
+      where: { id: trialId },
+      data: {
+        endDate: nextEnd,
+        remarks: nextRemarks,
+        updatedAt: new Date(),
+      },
+    });
+
+    await logActivity({
+      action: "UPDATE_FREE_TRIAL",
+      details: `Updated Free Trial for "${existing.lead.name}" (${existing.product.name}): End Date ${formatDateYMD(existing.endDate)} -> ${formatDateYMD(nextEnd)}.`,
+      actorId: sessionUser.id,
+      targetTeamId: existing.teamId || undefined,
+    });
+
+    revalidatePath("/employee/trials");
+    revalidatePath("/manager/history/trials");
+    revalidatePath("/admin/history/trials");
+    revalidatePath("/admin/approvals/trials");
+    revalidatePath("/employee/leads");
+    revalidatePath("/manager/leads");
+    revalidatePath("/admin/leads");
+
+    return { success: true };
+  } catch (err) {
+    return handleActionError(err, "Failed to update free trial.");
   }
 }

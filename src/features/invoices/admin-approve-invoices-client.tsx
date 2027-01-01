@@ -502,7 +502,7 @@ export function AdminApproveInvoicesClient({
                         )}
                       </td>
 
-                      {/* Pan / DOB */}
+                      {/* Pan / DOB / Aadhaar */}
                       <td className="py-3 px-3">
                         <div className="font-mono font-medium text-slate-700 dark:text-slate-300">
                           {inv.pan || "N/A"}
@@ -510,6 +510,11 @@ export function AdminApproveInvoicesClient({
                         <div className="text-[11px] font-mono text-slate-400">
                           {inv.dob || "N/A"}
                         </div>
+                        {inv.aadhar && (
+                          <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            Aadhaar: {inv.aadhar}
+                          </div>
+                        )}
                       </td>
 
                       {/* Service Package */}
@@ -654,6 +659,7 @@ export function AdminApproveInvoicesClient({
             clientMobile: viewingInvoice.clientMobile,
             clientEmail: viewingInvoice.clientEmail,
             pan: viewingInvoice.pan,
+            aadhar: viewingInvoice.aadhar,
             dob: viewingInvoice.dob,
             clientState: viewingInvoice.clientState,
             clientGstin: viewingInvoice.clientGstin,

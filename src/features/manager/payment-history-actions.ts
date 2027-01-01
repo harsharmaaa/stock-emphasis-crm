@@ -167,6 +167,14 @@ export async function getManagerPaymentHistoryFiltersAction(): Promise<{
   }
 }
 
+function formatDob(date: Date | null | undefined): string | null {
+  if (!date) return null;
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const year = date.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
 /**
  * Retrieves paginated, filterable, sortable Payment History records strictly scoped to the manager.
  */
@@ -184,19 +192,26 @@ export async function getManagerPaymentHistoryAction(
     const canViewPaymentComments =
       manager.role === "ADMIN" ||
       Boolean(permCtx?.effective.payment.enabled && permCtx?.effective.payment.viewComments);
+    const canViewKyc =
+      manager.role === "ADMIN" ||
+      Boolean(
+        permCtx?.effective.compliance.enabled ||
+          permCtx?.effective.payment.approve ||
+          permCtx?.effective.invoice.approve
+      );
 
     // Boundary conditions
     const boundaryWhere: Prisma.PaymentWhereInput = isAdmin
       ? {}
       : {
-          OR: [
-            { createdById: { in: allowedUserIds } },
-            { leadOwnerId: { in: allowedUserIds } },
-            { leadAddedById: { in: allowedUserIds } },
-            ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
-            { lead: { allotToId: { in: allowedUserIds } } },
-          ],
-        };
+        OR: [
+          { createdById: { in: allowedUserIds } },
+          { leadOwnerId: { in: allowedUserIds } },
+          { leadAddedById: { in: allowedUserIds } },
+          ...(relevantTeamIds.length > 0 ? [{ teamId: { in: relevantTeamIds } }] : []),
+          { lead: { allotToId: { in: allowedUserIds } } },
+        ],
+      };
 
     const andConditions: Prisma.PaymentWhereInput[] = [boundaryWhere];
 
@@ -344,6 +359,10 @@ export async function getManagerPaymentHistoryAction(
               id: true,
               name: true,
               mobile: true,
+              email: true,
+              pan: true,
+              aadhar: true,
+              dob: true,
               leadSource: true,
             },
           },
@@ -389,9 +408,9 @@ export async function getManagerPaymentHistoryAction(
     const linkedInvoices =
       invoiceSerials.length > 0
         ? await prisma.invoice.findMany({
-            where: { serialNo: { in: invoiceSerials } },
-            select: { serialNo: true, startDate: true, endDate: true },
-          })
+          where: { serialNo: { in: invoiceSerials } },
+          select: { serialNo: true, startDate: true, endDate: true },
+        })
         : [];
     const invoiceDateMap = new Map(
       linkedInvoices.map((inv) => [inv.serialNo, inv])
@@ -428,6 +447,10 @@ export async function getManagerPaymentHistoryAction(
         leadOwnerName,
         clientName,
         clientMobile,
+        clientEmail: canViewKyc ? p.lead?.email || null : null,
+        pan: canViewKyc ? p.lead?.pan || null : null,
+        aadhar: canViewKyc ? p.lead?.aadhar || null : null,
+        dob: canViewKyc ? formatDob(p.lead?.dob) : null,
         leadId: p.leadId,
         amount: Number(p.amount),
         modeName,

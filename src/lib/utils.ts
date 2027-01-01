@@ -296,3 +296,48 @@ export function validateLeadForPayment(
 
   return null;
 }
+
+export interface LeadMandatoryPaymentRules {
+  emailMandatory?: boolean;
+  panMandatory?: boolean;
+  aadhaarMandatory?: boolean;
+  dobMandatory?: boolean;
+}
+
+export function validateLeadMandatoryPaymentFields(
+  lead: {
+    email?: string | null;
+    pan?: string | null;
+    aadhar?: string | null;
+    dob?: Date | string | null;
+  } | null,
+  rules?: LeadMandatoryPaymentRules | null
+): string | null {
+  if (!lead || !rules) return null;
+
+  const missing: string[] = [];
+  if (rules.emailMandatory && !lead.email?.trim()) {
+    missing.push("Email");
+  }
+  if (rules.panMandatory && !lead.pan?.trim()) {
+    missing.push("PAN");
+  }
+  if (rules.aadhaarMandatory && !lead.aadhar?.trim()) {
+    missing.push("Aadhaar");
+  }
+  if (rules.dobMandatory) {
+    const hasDob =
+      lead.dob instanceof Date
+        ? !isNaN(lead.dob.getTime())
+        : Boolean(typeof lead.dob === "string" && lead.dob.trim());
+    if (!hasDob) {
+      missing.push("Date of Birth");
+    }
+  }
+
+  if (missing.length > 0) {
+    return `Please update the Lead details first. Missing required field(s): ${missing.join(", ")}.`;
+  }
+
+  return null;
+}

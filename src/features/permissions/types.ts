@@ -28,6 +28,7 @@ export interface LeadsModulePermissions {
 
 export interface TrialModulePermissions {
   enabled: boolean;
+  edit: boolean;
   stopRun: boolean;
   autoApproval: boolean;
   approveTrials: boolean;

@@ -1,6 +1,7 @@
 "use server";
 
-import { requireAdminSession } from "@/src/lib/auth-guard";
+import { requireLeadToolsOrComplianceOrAdminSession } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { logActivity } from "@/src/lib/activity-logger";
 import { prisma } from "@/src/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -264,7 +265,23 @@ export async function getLeadOperationsBootstrapAction(): Promise<{
   error?: string;
 }> {
   try {
-    await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    const lo = permCtx.effective.leadOperation;
+    if (
+      !permCtx.bypassAll &&
+      !(
+        lo.leadTransfer ||
+        lo.sourceTransfer ||
+        lo.leadRecycle ||
+        lo.export ||
+        lo.bulkDispose ||
+        lo.bulkDelete ||
+        lo.deleteForever
+      )
+    ) {
+      return { success: false, error: "Forbidden: Lead Operations permission is disabled for your profile." };
+    }
 
     const [profiles, employees, masterSources, distinctSources, masterResponses, distinctResponses] =
       await Promise.all([
@@ -371,7 +388,28 @@ export async function previewLeadOperationsMatchCountAction(
   filters: LeadOperationsFilterInput
 ): Promise<LeadOperationsPreviewResult> {
   try {
-    await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    const lo = permCtx.effective.leadOperation;
+    if (
+      !permCtx.bypassAll &&
+      !(
+        lo.leadTransfer ||
+        lo.sourceTransfer ||
+        lo.leadRecycle ||
+        lo.export ||
+        lo.bulkDispose ||
+        lo.bulkDelete ||
+        lo.deleteForever
+      )
+    ) {
+      return {
+        success: false,
+        totalMatching: 0,
+        effectiveCount: 0,
+        error: "Forbidden: Lead Operations permission is disabled for your profile.",
+      };
+    }
 
     const where = buildLeadOperationsWhere(filters);
     const totalMatching = await prisma.lead.count({ where });
@@ -404,7 +442,28 @@ export async function executeLeadOperationAction(
   payload: ExecuteLeadOperationInput
 ): Promise<ExecuteLeadOperationResult> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll) {
+      const lo = permCtx.effective.leadOperation;
+      const opAllowed =
+        (payload.operation === "TRANSFER" &&
+          lo.leadTransfer &&
+          (!payload.targetLeadSource || lo.sourceTransfer)) ||
+        (payload.operation === "UNALLOT" && lo.leadRecycle) ||
+        (payload.operation === "EXPORT" && lo.export) ||
+        (payload.operation === "DISPOSE" && lo.bulkDispose) ||
+        (payload.operation === "DELETE" && lo.bulkDelete) ||
+        (payload.operation === "PERMANENT_DELETE" && lo.deleteForever);
+
+      if (!opAllowed) {
+        return {
+          success: false,
+          count: 0,
+          error: `Forbidden: Lead operation "${payload.operation}" is disabled for your profile.`,
+        };
+      }
+    }
 
     const where = buildLeadOperationsWhere(payload.filters);
     const takeLimit =

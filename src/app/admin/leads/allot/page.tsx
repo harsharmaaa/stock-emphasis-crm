@@ -1,4 +1,5 @@
-import { requireAdminSession } from "@/src/lib/auth-guard";
+import { requireLeadToolsOrComplianceOrAdminSession } from "@/src/lib/auth-guard";
+import { assertPagePermission } from "@/src/features/permissions/server";
 import { getActiveLeadSourceNames } from "@/src/lib/lead-sources-helper";
 import {
   getLeadAllotmentUsersAction,
@@ -15,7 +16,13 @@ export const metadata = {
 };
 
 export default async function AdminAllotLeadsPage() {
-  await requireAdminSession();
+  const user = await requireLeadToolsOrComplianceOrAdminSession();
+  await assertPagePermission(
+    user.id,
+    user.role,
+    (p) => p.leadUpload.leadAllotment,
+    user.role === "MANAGER" ? "/manager" : "/employee"
+  );
 
   const [usersRes, countsRes, activeSources, employeeProfiles] = await Promise.all([
     getLeadAllotmentUsersAction(),

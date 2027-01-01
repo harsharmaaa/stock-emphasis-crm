@@ -21,7 +21,11 @@ import {
   ScrollText,
   Filter,
   X,
+  Pencil,
 } from "lucide-react";
+import { usePermission } from "@/src/features/permissions/permission-context";
+import { useViewAsReadOnly } from "@/src/components/layout/view-as-context";
+import { EditTrialModal, type EditableTrialItem } from "@/src/features/trials/edit-trial-modal";
 import {
   PageHeader,
   Card,
@@ -65,6 +69,10 @@ export function TrialHistoryClient({
   basePath = "/manager/history/trials",
 }: TrialHistoryClientProps) {
   const router = useRouter();
+  const { can } = usePermission();
+  const isImpersonating = useViewAsReadOnly();
+  const canEditTrial = can((p) => p.trial.enabled && p.trial.edit);
+  const [editingTrial, setEditingTrial] = useState<EditableTrialItem | null>(null);
 
   const [trials, setTrials] = useState<TrialHistoryItem[]>(initialTrials);
   const [totalCount, setTotalCount] = useState<number>(initialTotalCount);
@@ -632,6 +640,9 @@ export function TrialHistoryClient({
                     )}
                   </div>
                 </th>
+                {canEditTrial && (
+                  <th className="py-3.5 px-3.5 text-center">Action</th>
+                )}
               </tr>
             </thead>
 
@@ -692,12 +703,35 @@ export function TrialHistoryClient({
                       <td className="py-3.5 px-3.5 text-center whitespace-nowrap">
                         {renderStatusBadge(trial.displayStatus)}
                       </td>
+                      {canEditTrial && (
+                        <td className="py-3.5 px-3.5 text-center whitespace-nowrap">
+                          <button
+                            type="button"
+                            disabled={isImpersonating}
+                            onClick={() =>
+                              setEditingTrial({
+                                id: trial.id,
+                                clientName: trial.clientName,
+                                productName: trial.productName,
+                                startDate: trial.startDate,
+                                endDate: trial.endDate,
+                                remarks: trial.remarks,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#4F6DF5]/10 text-[#4F6DF5] dark:text-[#60A5FA] border border-[#4F6DF5]/25 hover:bg-[#4F6DF5] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                            title={isImpersonating ? "Read-only View As mode" : "Edit / Extend trial"}
+                          >
+                            <Pencil className="size-3" />
+                            <span>Edit</span>
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={9} className="py-16 text-center">
+                  <td colSpan={canEditTrial ? 10 : 9} className="py-16 text-center">
                     <div className="flex flex-col items-center justify-center text-slate-600 dark:text-slate-400 gap-2">
                       <div className="size-12 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-1">
                         <ScrollText className="size-6" />
@@ -744,6 +778,14 @@ export function TrialHistoryClient({
           )}
         </div>
       </Card>
+
+      {canEditTrial && (
+        <EditTrialModal
+          trial={editingTrial}
+          onClose={() => setEditingTrial(null)}
+          onUpdated={() => router.refresh()}
+        />
+      )}
     </div>
   );
 }

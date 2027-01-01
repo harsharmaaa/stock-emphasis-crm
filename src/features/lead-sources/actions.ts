@@ -1,6 +1,7 @@
 "use server";
 
-import { requireAdminSession } from "@/src/lib/auth-guard";
+import { requireLeadToolsOrComplianceOrAdminSession } from "@/src/lib/auth-guard";
+import { getUserPermissionContext } from "@/src/features/permissions/server";
 import { prisma } from "@/src/lib/prisma";
 import { logActivity } from "@/src/lib/activity-logger";
 import { revalidatePath } from "next/cache";
@@ -20,9 +21,23 @@ export async function getLeadSourcesAction(): Promise<{
   error?: string;
 }> {
   try {
-    await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (
+      !permCtx.bypassAll &&
+      !permCtx.effective.leadUpload.leadSourceEnabled &&
+      !permCtx.effective.leadUpload.leadSourceAllSource
+    ) {
+      return { success: false, error: "Forbidden: Lead Source permission is disabled for your profile." };
+    }
+
+    const where =
+      !permCtx.bypassAll && !permCtx.effective.leadUpload.leadSourceAllSource
+        ? { createdById: admin.id }
+        : undefined;
 
     const raw = await prisma.leadSource.findMany({
+      where,
       orderBy: { createdAt: "desc" },
       include: {
         createdBy: {
@@ -61,7 +76,11 @@ export async function createLeadSourceAction(input: CreateLeadSourceInput): Prom
   error?: string;
 }> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpload.leadSourceAddUpdate) {
+      return { success: false, error: "Forbidden: Lead Source create/update permission is disabled for your profile." };
+    }
 
     const trimmedName = (input.name || "").trim();
     if (!trimmedName) {
@@ -181,7 +200,11 @@ export async function updateLeadSourceAction(input: UpdateLeadSourceInput): Prom
   error?: string;
 }> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpload.leadSourceAddUpdate) {
+      return { success: false, error: "Forbidden: Lead Source create/update permission is disabled for your profile." };
+    }
 
     if (!input.id) {
       return { success: false, error: "Lead Source ID is required." };
@@ -305,7 +328,11 @@ export async function deleteLeadSourceAction(id: string): Promise<{
   error?: string;
 }> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpload.leadSourceDelete) {
+      return { success: false, error: "Forbidden: Lead Source delete permission is disabled for your profile." };
+    }
 
     if (!id) {
       return { success: false, error: "Lead source ID is required." };
@@ -349,7 +376,11 @@ export async function reactivateLeadSourceAction(id: string): Promise<{
   error?: string;
 }> {
   try {
-    const admin = await requireAdminSession({ redirect: false });
+    const admin = await requireLeadToolsOrComplianceOrAdminSession({ redirect: false });
+    const permCtx = await getUserPermissionContext(admin.id, admin.role);
+    if (!permCtx.bypassAll && !permCtx.effective.leadUpload.leadSourceAddUpdate) {
+      return { success: false, error: "Forbidden: Lead Source create/update permission is disabled for your profile." };
+    }
 
     if (!id) {
       return { success: false, error: "Lead source ID is required." };

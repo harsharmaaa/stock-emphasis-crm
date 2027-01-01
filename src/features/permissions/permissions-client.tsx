@@ -290,6 +290,11 @@ const MODULE_SPECS: ModuleSpec[] = [
     tier: "CORE",
     fields: [
       {
+        key: "edit",
+        label: "Edit / Extend Trial",
+        description: "Modify trial end date or remarks to extend active trials.",
+      },
+      {
         key: "stopRun",
         label: "Stop / Resume Trial",
         description: "Manually pause or restart an active free trial.",

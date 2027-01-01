@@ -6,6 +6,7 @@ export interface AdminApprovalInvoiceItem {
   clientMobile: string;
   clientEmail: string | null;
   pan: string | null;
+  aadhar?: string | null;
   dob: string | null;
   clientState?: string | null;
   clientGstin?: string | null;
@@ -66,6 +67,7 @@ export interface InvoiceHistoryItem {
   clientEmail: string | null;
   leadId: string;
   pan: string | null;
+  aadhar?: string | null;
   dob: string | null;
   clientState: string | null;
   clientGstin: string | null;
