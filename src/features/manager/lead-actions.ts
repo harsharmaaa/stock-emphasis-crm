@@ -1806,10 +1806,23 @@ export async function updateManagerLeadCallAction(
       updateData.status = isExistingClient ? existingLead.status : "READ";
     }
 
-    await prisma.lead.update({
-      where: { id: leadId },
-      data: updateData,
-    });
+    try {
+      await prisma.lead.update({
+        where: { id: leadId },
+        data: updateData,
+      });
+    } catch (updateErr) {
+      if (
+        updateErr instanceof Prisma.PrismaClientKnownRequestError &&
+        updateErr.code === "P2002"
+      ) {
+        return {
+          success: false,
+          error: "A lead with this mobile number already exists.",
+        };
+      }
+      throw updateErr;
+    }
 
     await logActivity({
       actorId: manager.id,
@@ -1988,6 +2001,7 @@ export async function restoreManagerLeadAction(
 export interface UpdateManagerLeadDetailsInput {
   leadId: string;
   name?: string;
+  mobile?: string | null;
   email?: string | null;
   alternateMobile?: string | null;
   dob?: string | null;
@@ -2061,6 +2075,45 @@ export async function updateManagerLeadDetailsAction(
         return { success: false, error: "Please provide a valid lead name (at least 2 characters)." };
       }
       updateData.name = name;
+    }
+
+    if (input.mobile !== undefined) {
+      const normalizedMobile = normalizePhoneNumber(input.mobile || "");
+      if (normalizedMobile !== existingLead.mobile) {
+        const canEditMobile =
+          permCtx.bypassAll ||
+          Boolean(
+            permCtx.effective.leadUpdate.enabled &&
+              permCtx.effective.leadUpdate.editMobile &&
+              !permCtx.effective.leads.sections.hideMobile
+          );
+        if (!canEditMobile) {
+          return {
+            success: false,
+            error: "Forbidden: Primary mobile editing is disabled for your profile.",
+          };
+        }
+        if (normalizedMobile.length < 10) {
+          return {
+            success: false,
+            error: "Valid 10-digit mobile number is required.",
+          };
+        }
+        const duplicateLead = await prisma.lead.findFirst({
+          where: {
+            mobile: normalizedMobile,
+            id: { not: leadId },
+          },
+          select: { id: true },
+        });
+        if (duplicateLead) {
+          return {
+            success: false,
+            error: "A lead with this mobile number already exists.",
+          };
+        }
+        updateData.mobile = normalizedMobile;
+      }
     }
 
     if (input.email !== undefined) {
@@ -2174,10 +2227,23 @@ export async function updateManagerLeadDetailsAction(
     // STRICT DEFENSE: Never touch allotToId or teamId
     // Only Admin has allotment / team re-assignment rights
 
-    await prisma.lead.update({
-      where: { id: leadId },
-      data: updateData,
-    });
+    try {
+      await prisma.lead.update({
+        where: { id: leadId },
+        data: updateData,
+      });
+    } catch (updateErr) {
+      if (
+        updateErr instanceof Prisma.PrismaClientKnownRequestError &&
+        updateErr.code === "P2002"
+      ) {
+        return {
+          success: false,
+          error: "A lead with this mobile number already exists.",
+        };
+      }
+      throw updateErr;
+    }
 
     await logActivity({
       actorId: manager.id,

@@ -173,6 +173,11 @@ const MODULE_SPECS: ModuleSpec[] = [
         description: "Initiate outbound calls directly from lead records.",
       },
       {
+        key: "editMobile",
+        label: "Edit Mobile Number",
+        description: "Allow editing the primary mobile number on existing leads.",
+      },
+      {
         key: "leadDelete",
         label: "Delete Leads",
         description: "Move leads to deleted status from the lead detail view.",

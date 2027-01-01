@@ -136,7 +136,7 @@ function EmployeeLeadDrawerContent({
   const [isViewPaymentModalOpen, setIsViewPaymentModalOpen] = useState(false);
   const [isViewInvoiceModalOpen, setIsViewInvoiceModalOpen] = useState(false);
   const { success: toastSuccess, error: toastError } = useToast();
-  const { can } = usePermission();
+  const { can, permissionContext } = usePermission();
   const canTrial = can((p) => p.trial.enabled);
   const canPayment = can((p) => p.payment.enabled);
   const canAddPayment = can((p) => p.payment.enabled && p.payment.add);
@@ -144,9 +144,23 @@ function EmployeeLeadDrawerContent({
   const canSms = can((p) => p.sms.enabled);
   const canShowTimeline = can((p) => !p.leads.sections.hideTimeline);
   const canUpdateLead = can((p) => p.leadUpdate.enabled);
+  const shouldHideMobile = Boolean(
+    permissionContext &&
+      !permissionContext.bypassAll &&
+      permissionContext.effective.leads.sections.hideMobile
+  );
+  const canEditMobile =
+    !permissionContext ||
+    permissionContext.bypassAll ||
+    Boolean(
+      permissionContext.effective.leadUpdate.enabled &&
+        permissionContext.effective.leadUpdate.editMobile &&
+        !shouldHideMobile
+    );
 
   // Form states across tabs
   const [name, setName] = useState<string>("");
+  const [mobile, setMobile] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [altMobile, setAltMobile] = useState<string>("");
   const [dob, setDob] = useState<string>("");
@@ -157,6 +171,7 @@ function EmployeeLeadDrawerContent({
   const [district, setDistrict] = useState<string>("");
 
   const [pan, setPan] = useState<string>("");
+  const [aadhar, setAadhar] = useState<string>("");
   const [gstin, setGstin] = useState<string>("");
   const [occupation, setOccupation] = useState<string>("");
   const [description, setDescription] = useState<string>("");
@@ -206,6 +221,7 @@ function EmployeeLeadDrawerContent({
           const l = leadRes.lead;
           setLead(l);
           setName(l.name || "");
+          setMobile(l.mobile || "");
           setEmail(l.email || "");
           setAltMobile(l.alternateMobile || "");
           setDob(l.dob ? l.dob.slice(0, 10) : "");
@@ -216,6 +232,7 @@ function EmployeeLeadDrawerContent({
           setDistrict(l.district || "");
 
           setPan(l.pan || "");
+          setAadhar(l.aadhar || "");
           setGstin(l.gstin || "");
           setOccupation(l.occupation || "");
           setDescription(l.description || "");
@@ -267,6 +284,7 @@ function EmployeeLeadDrawerContent({
         const res = await updateEmployeeLeadDetailsAction({
           leadId,
           name: name || null,
+          ...(canEditMobile ? { mobile: mobile || null } : {}),
           email: email || null,
           alternateMobile: altMobile || null,
           dob: dob || null,
@@ -275,6 +293,7 @@ function EmployeeLeadDrawerContent({
           state: state || null,
           district: district || null,
           pan: pan || null,
+          aadhar: aadhar || null,
           gstin: gstin || null,
           occupation: occupation || null,
           segment: segment || null,
@@ -860,9 +879,19 @@ function EmployeeLeadDrawerContent({
                     <Field label="Mobile Number">
                       <Input
                         type="text"
-                        readOnly
-                        value={lead?.mobile || ""}
-                        className="text-xs font-mono opacity-70 cursor-not-allowed select-none bg-slate-100 dark:bg-slate-900/80"
+                        readOnly={!canEditMobile || shouldHideMobile}
+                        value={canEditMobile && !shouldHideMobile ? mobile : lead?.mobile || ""}
+                        onChange={(e) => {
+                          if (canEditMobile && !shouldHideMobile) {
+                            setMobile(e.target.value);
+                          }
+                        }}
+                        placeholder="10-digit mobile number"
+                        className={cn(
+                          "text-xs font-mono",
+                          (!canEditMobile || shouldHideMobile) &&
+                            "opacity-70 cursor-not-allowed select-none bg-slate-100 dark:bg-slate-900/80"
+                        )}
                       />
                     </Field>
 
@@ -955,6 +984,16 @@ function EmployeeLeadDrawerContent({
                       />
                     </Field>
 
+                    <Field label="Aadhaar">
+                      <Input
+                        type="text"
+                        value={aadhar}
+                        onChange={(e) => setAadhar(e.target.value)}
+                        placeholder="12-digit Aadhaar"
+                        className="text-xs font-mono"
+                      />
+                    </Field>
+
                     <Field label="GSTIN">
                       <Input
                         type="text"
@@ -1018,17 +1057,6 @@ function EmployeeLeadDrawerContent({
               className="px-6 rounded-xl font-bold bg-[#4F6DF5] hover:bg-[#3b5bd9]"
             >
               Save
-            </Button>
-
-            <Button
-              variant="sec"
-              size="md"
-              disabled={isPending || loading}
-              loading={isPending}
-              onClick={() => handleSave(true)}
-              className="px-6 rounded-xl font-bold"
-            >
-              Save & Next
             </Button>
           </div>
 

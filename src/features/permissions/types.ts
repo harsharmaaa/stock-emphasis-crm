@@ -63,6 +63,7 @@ export interface LeadUpdateModulePermissions {
   leadFetch: boolean;
   leadDelete: boolean;
   clickToCall: boolean;
+  editMobile: boolean;
 }
 
 export interface LeadUploadModulePermissions {

@@ -60,6 +60,7 @@ export function getDefaultMasterPermissions(): PermissionMatrix {
       leadFetch: true,
       leadDelete: true,
       clickToCall: true,
+      editMobile: true,
     },
     leadUpload: {
       enabled: true,
@@ -231,6 +232,7 @@ export function getDefaultProfilePermissions(): PermissionMatrix {
       leadFetch: false,
       leadDelete: false,
       clickToCall: false,
+      editMobile: false,
     },
     leadUpload: {
       enabled: false,
@@ -372,6 +374,7 @@ export function getDefaultEmployeeStarterPermissions(): PermissionMatrix {
       enabled: true,
       leadFetch: true,
       clickToCall: true,
+      editMobile: false,
     },
     trial: {
       ...base.trial,

@@ -532,6 +532,9 @@ export async function getEmployeeLeadsAction(
           team: {
             select: { id: true, name: true },
           },
+          allotTo: {
+            select: { id: true, name: true, email: true },
+          },
         },
         orderBy: { updatedAt: "desc" },
         skip,
@@ -540,10 +543,10 @@ export async function getEmployeeLeadsAction(
       skipStatusCounts
         ? Promise.resolve(null)
         : prisma.lead.groupBy({
-            by: ["status"],
-            where: employeeBoundary,
-            _count: { _all: true },
-          }),
+          by: ["status"],
+          where: employeeBoundary,
+          _count: { _all: true },
+        }),
     ]);
 
     let statusCounts: EmployeeStatusCounts | undefined;
@@ -603,11 +606,13 @@ export async function getEmployeeLeadsAction(
       createdById: l.createdById,
       createdAt: l.createdAt.toISOString(),
       updatedAt: l.updatedAt.toISOString(),
-      assignedTo: {
-        id: employee.id,
-        name: employee.name,
-        email: employee.email,
-      },
+      assignedTo: l.allotTo
+        ? {
+          id: l.allotTo.id,
+          name: l.allotTo.name,
+          email: l.allotTo.email,
+        }
+        : null,
       team: l.team ? { id: l.team.id, name: l.team.name } : null,
     }));
 
@@ -1230,8 +1235,13 @@ export async function disposeEmployeeLeadAction(input: {
     }
     const { leadId, reason } = input;
 
+    const scopeWhere =
+      (await buildCustomLeadScopeWhere(employee.id, permCtx)) ?? {
+        allotToId: employee.id,
+      };
+
     const existingLead = await prisma.lead.findFirst({
-      where: { id: leadId, allotToId: employee.id },
+      where: { AND: [{ id: leadId }, scopeWhere] },
       select: { id: true, name: true, mobile: true },
     });
 
@@ -1281,8 +1291,13 @@ export async function restoreEmployeeLeadAction(input: {
       return { success: false, error: "Lead ID is required." };
     }
 
+    const scopeWhere =
+      (await buildCustomLeadScopeWhere(employee.id, permCtx)) ?? {
+        allotToId: employee.id,
+      };
+
     const existingLead = await prisma.lead.findFirst({
-      where: { id: leadId, allotToId: employee.id },
+      where: { AND: [{ id: leadId }, scopeWhere] },
       select: { id: true, name: true, mobile: true },
     });
 
@@ -1327,10 +1342,16 @@ export async function getEmployeeLeadDetailsAction(
       !permCtx.bypassAll &&
       permCtx.effective.leads.sections.hideMobile;
 
+    const scopeWhere =
+      (await buildCustomLeadScopeWhere(employee.id, permCtx)) ?? {
+        allotToId: employee.id,
+      };
+
     const l = await prisma.lead.findFirst({
-      where: { id: leadId, allotToId: employee.id },
+      where: { AND: [{ id: leadId }, scopeWhere] },
       include: {
         team: { select: { id: true, name: true } },
+        allotTo: { select: { id: true, name: true, email: true } },
       },
     });
 
@@ -1369,11 +1390,13 @@ export async function getEmployeeLeadDetailsAction(
       createdById: l.createdById,
       createdAt: l.createdAt.toISOString(),
       updatedAt: l.updatedAt.toISOString(),
-      assignedTo: {
-        id: employee.id,
-        name: employee.name,
-        email: employee.email,
-      },
+      assignedTo: l.allotTo
+        ? {
+          id: l.allotTo.id,
+          name: l.allotTo.name,
+          email: l.allotTo.email,
+        }
+        : null,
       team: l.team ? { id: l.team.id, name: l.team.name } : null,
     };
 
@@ -1386,12 +1409,14 @@ export async function getEmployeeLeadDetailsAction(
 export interface UpdateEmployeeLeadDetailsInput {
   leadId: string;
   name?: string | null;
+  mobile?: string | null;
   email?: string | null;
   state?: string | null;
   city?: string | null;
   district?: string | null;
   alternateMobile?: string | null;
   dob?: string | null;
+  aadhar?: string | null;
   fatherName?: string | null;
   pan?: string | null;
   gstin?: string | null;
@@ -1427,8 +1452,13 @@ export async function updateEmployeeLeadDetailsAction(
       return { success: false, error: "Lead ID is required." };
     }
 
+    const scopeWhere =
+      (await buildCustomLeadScopeWhere(employee.id, permCtx)) ?? {
+        allotToId: employee.id,
+      };
+
     const existingLead = await prisma.lead.findFirst({
-      where: { id: leadId, allotToId: employee.id },
+      where: { AND: [{ id: leadId }, scopeWhere] },
       select: {
         id: true,
         name: true,
@@ -1451,6 +1481,45 @@ export async function updateEmployeeLeadDetailsAction(
 
     if (input.name !== undefined) {
       updateData.name = input.name?.trim() || existingLead.name;
+    }
+
+    if (input.mobile !== undefined) {
+      const normalizedMobile = normalizePhoneNumber(input.mobile || "");
+      if (normalizedMobile !== existingLead.mobile) {
+        const canEditMobile =
+          permCtx.bypassAll ||
+          Boolean(
+            permCtx.effective.leadUpdate.enabled &&
+              permCtx.effective.leadUpdate.editMobile &&
+              !permCtx.effective.leads.sections.hideMobile
+          );
+        if (!canEditMobile) {
+          return {
+            success: false,
+            error: "Forbidden: Primary mobile editing is disabled for your profile.",
+          };
+        }
+        if (normalizedMobile.length < 10) {
+          return {
+            success: false,
+            error: "Valid 10-digit mobile number is required.",
+          };
+        }
+        const duplicateLead = await prisma.lead.findFirst({
+          where: {
+            mobile: normalizedMobile,
+            id: { not: leadId },
+          },
+          select: { id: true },
+        });
+        if (duplicateLead) {
+          return {
+            success: false,
+            error: "A lead with this mobile number already exists.",
+          };
+        }
+        updateData.mobile = normalizedMobile;
+      }
     }
 
     if (input.email !== undefined) {
@@ -1480,6 +1549,10 @@ export async function updateEmployeeLeadDetailsAction(
       } else {
         updateData.dob = null;
       }
+    }
+
+    if (input.aadhar !== undefined) {
+      updateData.aadhar = input.aadhar?.trim() || null;
     }
 
     if (input.fatherName !== undefined) {
@@ -1603,10 +1676,23 @@ export async function updateEmployeeLeadDetailsAction(
       updateData.status = input.status.trim();
     }
 
-    await prisma.lead.update({
-      where: { id: leadId },
-      data: updateData as Prisma.LeadUpdateInput,
-    });
+    try {
+      await prisma.lead.update({
+        where: { id: leadId },
+        data: updateData as Prisma.LeadUpdateInput,
+      });
+    } catch (updateErr) {
+      if (
+        updateErr instanceof Prisma.PrismaClientKnownRequestError &&
+        updateErr.code === "P2002"
+      ) {
+        return {
+          success: false,
+          error: "A lead with this mobile number already exists.",
+        };
+      }
+      throw updateErr;
+    }
 
     await logActivity({
       actorId: employee.id,
